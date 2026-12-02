@@ -236,8 +236,10 @@ the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migr
   - `analytics_content_days`: per day, environment, source (`posthog` or `chartbeat`) and content (`post`, `production`, `clip` and its id):
     views, uniques, quality views, attention views, read, listen and watch seconds, the sum of deepest scrolls, engaged reads, audio and video
     starts and completions, appeals seen and clicked, and visits in which it came before a click to the donation form.
-  - `analytics_site_days`: per day the `total` row and breakdowns by `source` (search, social, direct, email, internal, links), `device`,
-    `region`, `frequency`, `length` (of a story: short under 400 words, medium under 1,000, long) and `format` (text, audio, video, show, clip):
+  - `analytics_site_days`: per day the `total` row and breakdowns by `source` (search, social, ai, direct, email, internal, links; AI
+    assistants are ChatGPT, Perplexity, Claude, Gemini, Copilot and a few more, `classify.ts`), `referrer` (the referring site's host name,
+    the day's 50 busiest by name and the rest as `other`), `device`, `region`, `frequency`, `length` (of a story: short under 400 words,
+    medium under 1,000, long under 2,000, very long) and `format` (text, audio, video, show, clip):
     views, uniques, visits, recirculated visits, quality views, read, listen and watch seconds.
   - `analytics_support_days`: per day the `total` row and breakdowns by `surface`, `format` (of the story an appeal was on), `frequency`,
     `choice` (monthly, one time) and `arrival`: appeals seen and clicked, Give page visits, clicks to the donation form, visits. The total row

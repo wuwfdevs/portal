@@ -3,7 +3,7 @@
 
 // ── Source ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const SOURCES = ['search', 'social', 'direct', 'email', 'internal', 'links'] as const
+export const SOURCES = ['search', 'social', 'ai', 'direct', 'email', 'internal', 'links'] as const
 export type SourceCategory = (typeof SOURCES)[number]
 
 /** Search engines, by the end of their domain (PostHog's `$referring_domain` is the referrer's host). */
@@ -13,6 +13,8 @@ const SOCIAL = [
   'facebook.com', 'fb.com', 'fb.me', 'm.facebook.com', 'l.facebook.com', 'lm.facebook.com', 'instagram.com', 'l.instagram.com', 'threads.net', 'threads.com',
   't.co', 'twitter.com', 'x.com', 'linkedin.com', 'lnkd.in', 'reddit.com', 'bsky.app', 'nextdoor.com', 'youtube.com', 'tiktok.com', 'pinterest.com', 'mastodon.social',
 ]
+/** AI assistants and answer engines that link to their sources. Before search: gemini.google.com is Google, but it is not a search page. */
+const AI = ['chatgpt.com', 'chat.openai.com', 'perplexity.ai', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com', 'you.com', 'phind.com', 'meta.ai', 'grok.com']
 /** Webmail and newsletter tools, when a link arrives without campaign tags. */
 const EMAIL = ['mail.google.com', 'outlook.live.com', 'outlook.office.com', 'mail.yahoo.com', 'mailchi.mp', 'list-manage.com', 'constantcontact.com', 'beehiiv.com']
 /** The station's own sites: a visit that arrives from one of these is internal. */
@@ -31,11 +33,14 @@ export function sourceOf(referringDomain: string | null | undefined, utmMedium?:
   if (/^(organic|cpc|search|paid-search)$/.test(medium)) return 'search'
   const source = (utmSource ?? '').trim().toLowerCase()
   if (source === 'newsletter') return 'email'
+  // ChatGPT and Perplexity tag their links (`utm_source=chatgpt.com`), and their app sends no referrer.
+  if (source && endsWithAny(source, AI)) return 'ai'
   const host = (referringDomain ?? '').trim().toLowerCase().replace(/^www\./, '')
   if (!host || host === '$direct') return 'direct'
   if (endsWithAny(host, OWN_DOMAINS.map((d) => d.replace(/^www\./, ''))) || host.endsWith('.vercel.app')) return 'internal'
   // Webmail first: mail.google.com is Google, but a visit from it is an email.
   if (endsWithAny(host, EMAIL)) return 'email'
+  if (endsWithAny(host, AI)) return 'ai'
   if (endsWithAny(host, SEARCH)) return 'search'
   if (endsWithAny(host, SOCIAL)) return 'social'
   return 'links'
@@ -108,15 +113,30 @@ export function frequencyOf(priorDays: number): FrequencyCategory {
 
 // ── Story length and format (from the record, joined by content id) ──────────────────────────────────────────────────────────────────────
 
-export const LENGTHS = ['short', 'medium', 'long', 'none'] as const
+export const LENGTHS = ['short', 'medium', 'long', 'very_long', 'none'] as const
 export type LengthCategory = (typeof LENGTHS)[number]
 
-/** Words: short under 400, medium under 1,000, long from 1,000; `none` for a page with no story text (a show page, a clip, an episode with no body). */
+/** Words: short under 400, medium under 1,000, long under 2,000, very long from 2,000; `none` for a page with no story text (a show page, a clip, an episode with no body). */
 export function lengthOf(words: number | null): LengthCategory {
   if (words === null || !(words > 0)) return 'none'
   if (words < 400) return 'short'
-  return words < 1000 ? 'medium' : 'long'
+  if (words < 1000) return 'medium'
+  return words < 2000 ? 'long' : 'very_long'
 }
+
+/**
+ * A referring site's host for the Referrers list: lowercased, without `www.`, and only if it is a plain host name (letters, digits, dots and
+ * dashes, at most 100 characters). Direct visits, the station's own sites and anything else are null: they are not referrers.
+ */
+export function referrerHostOf(referringDomain: string | null | undefined): string | null {
+  const host = (referringDomain ?? '').trim().toLowerCase().replace(/^www\./, '')
+  if (!host || host === '$direct' || host.length > 100 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(host)) return null
+  if (endsWithAny(host, OWN_DOMAINS.map((d) => d.replace(/^www\./, ''))) || host.endsWith('.vercel.app')) return null
+  return host
+}
+
+/** How many referring sites a day keeps by name; the rest are added up as `other`. */
+export const REFERRERS_KEPT = 50
 
 export const FORMATS = ['text', 'audio', 'video', 'live', 'show', 'clip'] as const
 export type FormatCategory = (typeof FORMATS)[number]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { chartbeatDays, dayOf, parseChartbeat, parseCsv, pathOf } from './chartbeat'
-import { deviceOf, formatOf, frequencyOf, lengthOf, regionOf, sourceOf } from './classify'
+import { deviceOf, formatOf, frequencyOf, lengthOf, referrerHostOf, regionOf, sourceOf } from './classify'
 import { addDays, dayCount, daysBetween, isDay, stationDayOf, stationYesterday } from './days'
 import { GIVE_PATH, QUALITY_SECONDS, rangeUniquesQuery, rollupQueries } from './queries'
 import { postIdsOf, rollupEnvironments } from './run'
@@ -58,6 +58,11 @@ describe('sorting visits', () => {
     expect(sourceOf(null, 'email')).toBe('email')
     expect(sourceOf('l.facebook.com', 'newsletter')).toBe('email')
     expect(sourceOf('mail.google.com')).toBe('email')
+    expect(sourceOf('chatgpt.com')).toBe('ai')
+    expect(sourceOf('gemini.google.com')).toBe('ai')
+    expect(sourceOf(null, null, 'chatgpt.com')).toBe('ai')
+    expect(referrerHostOf('www.PNJ.com')).toBe('pnj.com')
+    for (const bad of [null, '$direct', 'wuwf.org', 'x.vercel.app', 'a b.com', 'localhost', `${'a'.repeat(100)}.com`]) expect(referrerHostOf(bad)).toBeNull()
   })
   it('sorts the Pensacola area, Okaloosa, Florida, the US and the world from GeoIP', () => {
     expect(regionOf('US', 'FL', 'Pensacola')).toBe('pensacola')
@@ -73,7 +78,7 @@ describe('sorting visits', () => {
     expect(deviceOf('Mobile')).toBe('mobile')
     expect(deviceOf('Console')).toBe('unknown')
     expect([0, 1, 7, 8, 30].map(frequencyOf)).toEqual(['new', 'returning', 'returning', 'loyal', 'loyal'])
-    expect([null, 0, 399, 400, 999, 1000].map(lengthOf)).toEqual(['none', 'none', 'short', 'medium', 'medium', 'long'])
+    expect([null, 0, 399, 400, 999, 1000, 1999, 2000].map(lengthOf)).toEqual(['none', 'none', 'short', 'medium', 'medium', 'long', 'long', 'very_long'])
     expect(formatOf('post', 'web')).toBe('text')
     expect(formatOf('post', 'audio')).toBe('audio')
     expect(formatOf('clip', null)).toBe('clip')
@@ -149,11 +154,22 @@ describe('shaping a day', () => {
       ['search', 3],
       ['social', 2],
     ])
+    expect(site.filter((r) => r.dimension === 'referrer').map((r) => [r.value, r.views])).toEqual([
+      ['google.com', 3],
+      ['l.facebook.com', 2],
+    ])
     expect(site.find((r) => r.dimension === 'region' && r.value === 'pensacola')).toMatchObject({ views: 4, uniques: 1, sessions: 2 })
     expect(site.find((r) => r.dimension === 'frequency' && r.value === 'loyal')).toMatchObject({ views: 4, uniques: 1 })
     expect(site.find((r) => r.dimension === 'frequency' && r.value === 'new')).toMatchObject({ views: 2, uniques: 1 })
     expect(site.find((r) => r.dimension === 'length' && r.value === 'medium')).toMatchObject({ views: 11, readSeconds: 300 })
     expect(site.find((r) => r.dimension === 'format' && r.value === 'audio')).toMatchObject({ listenSeconds: 600 })
+  })
+  it('keeps the 50 busiest referring sites by name and adds up the rest', () => {
+    const sessions: Rows = Array.from({ length: 60 }, (_, i) => [`s${i}`, `w${i}`, `site${i}.com`, null, null, 'Desktop', 'US', 'FL', 'Pensacola', 60 - i, 0, 0, 0, 0, 0, 0, 0])
+    const refs = shapeSite({ sessions }, [], new Map()).filter((r) => r.dimension === 'referrer')
+    expect(refs).toHaveLength(51)
+    expect(refs[0]).toMatchObject({ value: 'site0.com', views: 60 })
+    expect(refs[50]).toMatchObject({ value: 'other', views: 10 + 9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1, sessions: 10 })
   })
   it('writes a total row even for a day with no visits', () => {
     expect(shapeSite({}, [], new Map()).filter((r) => r.dimension === 'total')).toHaveLength(1)

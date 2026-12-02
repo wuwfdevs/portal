@@ -3,7 +3,7 @@
 // Totals only: a browser's anonymous id is used here to count browsers and their frequency and is never kept. Titles, authors and sections are
 // never stored: the screens join them from Payload by content id.
 
-import { deviceOf, formatOf, frequencyOf, lengthOf, regionOf, sourceOf, type FrequencyCategory } from './classify'
+import { REFERRERS_KEPT, deviceOf, formatOf, frequencyOf, lengthOf, referrerHostOf, regionOf, sourceOf, type FrequencyCategory } from './classify'
 import { ROW_LIMIT, type RollupQueryName } from './queries'
 
 export type Rows = unknown[][]
@@ -35,7 +35,7 @@ export interface ContentDayRow {
   supportSessions: number
 }
 
-export const SITE_DIMENSIONS = ['total', 'source', 'device', 'region', 'frequency', 'length', 'format'] as const
+export const SITE_DIMENSIONS = ['total', 'source', 'referrer', 'device', 'region', 'frequency', 'length', 'format'] as const
 export type SiteDimension = (typeof SITE_DIMENSIONS)[number]
 
 /** One day of one breakdown value (`analytics_site_days`). For `length` and `format`, `uniques` is the sum of each item's browsers and sessions are not known (0). */
@@ -183,6 +183,7 @@ export function shapeContent(results: Partial<Record<RollupQueryName, Rows>>): C
 interface Visit {
   who: string | null
   source: string
+  referrer: string | null
   device: string
   region: string
   frequency: FrequencyCategory
@@ -207,6 +208,7 @@ function visitsOf(results: Partial<Record<RollupQueryName, Rows>>): Visit[] {
     return {
       who: id,
       source: sourceOf(str(referrer), str(medium), str(utmSource)),
+      referrer: referrerHostOf(str(referrer)),
       device: deviceOf(str(device)),
       region: regionOf(str(country), str(state), str(city)),
       frequency: frequencyOf(id ? (priorDays.get(id) ?? 0) : 0),
@@ -264,9 +266,17 @@ export function shapeSite(results: Partial<Record<RollupQueryName, Rows>>, conte
     }
     return [...groups.values()].sort((a, b) => a.value.localeCompare(b.value))
   }
+  // Referring sites: the busiest by name, the rest as `other`, so a day's rows stay few.
+  const referrers = siteRowsBy('referrer', visits.filter((v) => v.referrer), (v) => v.referrer!).sort((a, b) => b.views - a.views || a.value.localeCompare(b.value))
+  const kept = referrers.slice(0, REFERRERS_KEPT)
+  const rest = referrers.slice(REFERRERS_KEPT)
+  if (rest.length > 0) {
+    kept.push(rest.reduce((o, r) => ({ ...o, views: o.views + r.views, uniques: o.uniques + r.uniques, sessions: o.sessions + r.sessions, recirculated: o.recirculated + r.recirculated, readSeconds: o.readSeconds + r.readSeconds, listenSeconds: o.listenSeconds + r.listenSeconds, watchSeconds: o.watchSeconds + r.watchSeconds }), { dimension: 'referrer' as const, value: 'other', views: 0, uniques: 0, sessions: 0, recirculated: 0, qualityViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0 }))
+  }
   return [
     ...total,
     ...siteRowsBy('source', visits, (v) => v.source),
+    ...kept,
     ...siteRowsBy('device', visits, (v) => v.device),
     ...siteRowsBy('region', visits, (v) => v.region),
     ...siteRowsBy('frequency', visits, (v) => v.frequency),
