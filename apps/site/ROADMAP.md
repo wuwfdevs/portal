@@ -7,7 +7,7 @@ Keep it current: update it in the same commit as the work.
 Branch: the current work is on `claude/charming-gauss-p7xx51` in `wuwfdevs/portal` (board 27, see *Resume here*); earlier session branches were merged (PRs 320 to 337). The brief this follows (the "project brief") and the
 design canvas are described under *Sources* below.
 
-## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
+## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
 
 **The brief:** Analytics > Content and Analytics > Support in the admin, replacing Chartbeat for editorial and development staff, with reading,
 story audio and video measured together and a view of what leads to support. Four phases, one pull request each: (1) events, (2) the nightly
@@ -20,7 +20,15 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   `video_progressed` on clip pages (`components/Video/ClipVideo`); the appeal events carry the story's id. `ANALYTICS.md`, "Attention", has
   the rules. **Not yet seen on a deployment:** check in PostHog's live events on the branch preview that a story page sends one
   `content_attention` on hiding the tab, that audio sends one a minute, and that a decline sends none.
-- **Next: phase 2**, the rollup (a Payload job on the Vercel cron, HogQL once a night, America/Chicago days, aggregates only in new plain tables).
+- **Phase 2, built (2026-12-02, `claude/youthful-dirac-15fl5r-rollup`):** `lib/analytics-rollup` (queries, shaping, classification, thresholds,
+  surge, uniques plan, Chartbeat parsing; pure and tested), the `analyticsRollup` job and `/api/analytics/rollup` on the Vercel cron, three
+  plain tables (`analytics_content_days`, `analytics_site_days`, `analytics_support_days`; migration `20261202_224100_analytics_days`, applied to
+  staging), `pnpm analytics:backfill` and `pnpm analytics:chartbeat`. `ANALYTICS.md`, "The rollup". **Off until `ANALYTICS_ROLLUP=on`** (and
+  `ANALYTICS_ROLLUP_STAGING=on` for staging's events). **Not yet done:** a run against real PostHog data and the Chartbeat comparison over the
+  same days (this session had no PostHog read key and no Chartbeat export): set the key on staging, run
+  `pnpm analytics:backfill --env preview --from <first day of content_attention> --apply`, import a Chartbeat export for the same days, and
+  compare views and engaged minutes per story.
+- **Next: phase 3**, Analytics > Content.
 
 ## Listens: the query is the core (2026-11-27; built on `claude/vibrant-hamilton-biappb`; design: Portal `audience-listening-suite-design.md` §13)
 
