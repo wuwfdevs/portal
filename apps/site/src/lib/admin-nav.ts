@@ -51,7 +51,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     // The Chartbeat replacement (owner, 2026-12-02): how stories, episodes and clips did, and what leads to support. Custom views only, so it
     // has no dashboard card (`ANALYTICS.md`, "The Analytics screens"). Who may open them is `VIEW_ACCESS` in `components/admin/Nav`.
     label: 'Analytics',
-    items: [v('analytics', 'Content', '/analytics')],
+    items: [v('analytics', 'Content', '/analytics'), v('analyticsSupport', 'Support', '/analytics/support')],
   },
   {
     label: 'Shows & series',
@@ -158,6 +158,22 @@ export type NavNode = { type: 'link'; label: string; href: string; id: string } 
 
 /** Whether `pathname` is this address or somewhere under it (`/admin/collections/posts` and `/admin/collections/posts/12`, not `/admin/collections/posts-extra`). */
 export const isActivePath = (pathname: string, href: string): boolean => pathname.startsWith(href) && ['/', undefined].includes(pathname[href.length])
+
+/**
+ * The one link the page being shown belongs to: the longest href that `isActivePath` accepts, so Analytics > Support
+ * (`/admin/analytics/support`) is not also shown as Content (`/admin/analytics`). Null when the page is in no link.
+ */
+export function currentHref(nodes: readonly NavNode[], pathname: string): string | null {
+  let best: string | null = null
+  const walk = (list: readonly NavNode[]) => {
+    for (const n of list) {
+      if (n.type === 'group') walk(n.items)
+      else if (isActivePath(pathname, n.href) && (best === null || n.href.length > best.length)) best = n.href
+    }
+  }
+  walk(nodes)
+  return best
+}
 
 /** Whether the page being shown is somewhere under this node, at any depth. */
 export const holdsCurrentPage = (node: NavNode, pathname: string): boolean =>

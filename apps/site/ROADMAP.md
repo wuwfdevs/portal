@@ -7,7 +7,7 @@ Keep it current: update it in the same commit as the work.
 Branch: the current work is on `claude/charming-gauss-p7xx51` in `wuwfdevs/portal` (board 27, see *Resume here*); earlier session branches were merged (PRs 320 to 337). The brief this follows (the "project brief") and the
 design canvas are described under *Sources* below.
 
-## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`, phase 3 on `claude/youthful-dirac-15fl5r-content`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
+## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`, phase 3 on `claude/youthful-dirac-15fl5r-content`, phase 4 on `claude/youthful-dirac-15fl5r-support`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
 
 **The brief:** Analytics > Content and Analytics > Support in the admin, replacing Chartbeat for editorial and development staff, with reading,
 story audio and video measured together and a view of what leads to support. Four phases, one pull request each: (1) events, (2) the nightly
@@ -37,7 +37,15 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   today's figures, the hourly chart and range uniques need PostHog's read key, and the Chartbeat comparison waits for the same run as phase 2.
   Left out on purpose: the home and section pages in the table (not content), a "Low social" flag (no source per story) and live-stream
   listening (out of scope).
-- **Next: phase 4**, Analytics > Support (`/admin/analytics/support`).
+- **Phase 4, built (2026-12-02, `claude/youthful-dirac-15fl5r-support`):** **Support** at `/admin/analytics/support`
+  (`components/admin/Analytics/SupportView.tsx`; `lib/analytics-screen/support.ts` pure and tested; `loadSupportScreen`; the store's
+  `readSupportRange`, `readSupportDay` and `formClicksBefore`): the funnel tiles, clicks to the form by day with the 28-day usual and surge
+  days, a surge day's content and arrivals, the content that led to support, appeal click rates and the note that the site sees the click,
+  not the gift. The sidebar marks only the longest matching link (`currentHref`). Checked in a browser on seeded local rows. **Not yet seen
+  with real data**, as phase 3. Left out: a day-of-week usual (the board's "usual for a Tuesday"; the brief's rule is the trailing 28-day
+  mean, which the rollup already stores).
+- **After the four phases:** set the PostHog read key and `ANALYTICS_ROLLUP_STAGING=on` on staging, backfill, import a Chartbeat export for
+  the same days and compare (phase 2's note); then switch on `ANALYTICS_ROLLUP` for production at launch.
 
 ## Listens: the query is the core (2026-11-27; built on `claude/vibrant-hamilton-biappb`; design: Portal `audience-listening-suite-design.md` §13)
 

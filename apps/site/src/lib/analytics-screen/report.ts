@@ -279,7 +279,7 @@ export interface Breakdown {
   empty: string | null
 }
 
-const LABELS: Record<string, Record<string, string>> = {
+export const LABELS: Record<string, Record<string, string>> = {
   frequency: { new: 'New', returning: 'Returning', loyal: 'Loyal' },
   source: { internal: 'Internal', search: 'Search', social: 'Social', ai: 'AI', direct: 'Direct', email: 'Email', links: 'Links' },
   region: { pensacola: 'Pensacola area', okaloosa: 'Okaloosa', florida: 'Rest of Florida', out: 'Out of state', unknown: 'Unknown' },
@@ -475,7 +475,7 @@ export function completionOf(r: Pick<ContentDayRow, 'audioStarts' | 'audioComple
   return parts.length ? parts.join(', ') : null
 }
 
-const chipOf = (i: ContentInfo | undefined): TableRow['chip'] => {
+export const chipOf = (i: ContentInfo | undefined): TableRow['chip'] => {
   if (!i) return null
   if (i.kind === 'show') return 'Show'
   if (i.kind === 'clip' || i.format === 'video') return 'Watch'
@@ -509,7 +509,7 @@ const rowOf = (key: string, r: ContentDayRow, extra: Omit<TableRow, 'key' | 'att
 const matchesFormat = (a: Attention, f: FormatFilter) => f === 'all' || (f === 'read' ? a.readSeconds : f === 'listen' ? a.listenSeconds : a.watchSeconds) > 0
 const sortKey = (a: Attention, f: FormatFilter) => (f === 'all' ? a.seconds : f === 'read' ? a.readSeconds : f === 'listen' ? a.listenSeconds : a.watchSeconds)
 
-function metaOf(i: ContentInfo | undefined, dayLabel: (d: string) => string): string | null {
+export function metaOf(i: ContentInfo | undefined, dayLabel: (d: string) => string): string | null {
   if (!i) return null
   const bits = [i.authors.map((a) => a.name).join(', '), i.publishedDay ? dayLabel(i.publishedDay) : '']
   if (i.kind === 'show') bits.unshift('Show page')
@@ -591,7 +591,7 @@ export const shownCount = (n: number): string => countLabel(n)
 
 // ── CSV ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const csvCell = (v: string): string => {
+export const csvCell = (v: string): string => {
   // A cell a spreadsheet would read as a formula is written as text.
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe

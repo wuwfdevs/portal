@@ -5,7 +5,7 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ContentDayRow, SiteDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
-import { earliestDay, readPostDays, readRange, replaceDay, rolledUpDays } from '@/lib/analytics-rollup/store'
+import { earliestDay, formClicksBefore, readPostDays, readRange, readSupportDay, readSupportRange, replaceDay, rolledUpDays } from '@/lib/analytics-rollup/store'
 
 // The Analytics daily tables end to end on a real database: a day is replaced whole (a rerun gives the same rows), the surge test reads the
 // days before it, and a range reads PostHog's rows for a day that has them and Chartbeat's only for a day that does not, never both.
@@ -81,5 +81,34 @@ describe('the Analytics daily tables', () => {
     expect(await replaceDay(payload, { day: '2003-04-09', environment: ENV, source: 'posthog', content: [], site: [total(1, 0)], support: support(10) })).toEqual({ surge: true, trailingMean: 4 })
     expect(await replaceDay(payload, { day: '2003-04-09', environment: ENV, source: 'posthog', content: [], site: [total(1, 0)], support: support(9) })).toEqual({ surge: false, trailingMean: 4 })
     expect(await replaceDay(payload, { day: '2003-05-30', environment: ENV, source: 'posthog', content: [], site: [total(1, 0)], support: support(50) })).toEqual({ surge: false, trailingMean: null })
+  })
+
+  it('reads support for the Support screen: days with their surge test, breakdowns summed, and one day’s arrivals and content', async () => {
+    // After the surge test above: eight days of 4 clicks (Apr. 1 to 8) and Apr. 9 with 9.
+    await replaceDay(payload, {
+      day: '2003-04-10',
+      environment: ENV,
+      source: 'posthog',
+      content: [{ ...content(1, 50, 500), supportSessions: 7 }, { ...content(2, 20, 100), supportSessions: 0 }],
+      site: [total(70, 600)],
+      support: [
+        ...support(12),
+        { dimension: 'arrival', value: 'email', appealsSeen: 0, appealsClicked: 0, giveVisits: 0, formClicks: 8, sessions: 6 },
+        { dimension: 'surface', value: 'story', appealsSeen: 40, appealsClicked: 2, giveVisits: 0, formClicks: 0, sessions: 0 },
+      ],
+    })
+    const r = await readSupportRange(payload, ENV, '2003-04-08', '2003-04-10')
+    expect(r.days.map((d) => [d.day, d.formClicks, d.surge])).toEqual([
+      ['2003-04-08', 4, false],
+      ['2003-04-09', 9, false],
+      ['2003-04-10', 12, true],
+    ])
+    expect(r.days[2]!.trailingMean).toBeCloseTo(41 / 9)
+    expect(r.rows.find((x) => x.dimension === 'total')?.formClicks).toBe(25)
+    expect(r.rows.find((x) => x.dimension === 'surface')).toMatchObject({ value: 'story', appealsSeen: 40, appealsClicked: 2 })
+    const one = await readSupportDay(payload, ENV, '2003-04-10')
+    expect(one.arrival).toEqual([expect.objectContaining({ value: 'email', sessions: 6 })])
+    expect(one.content).toEqual([{ contentType: 'post', contentId: 1, visits: 7 }])
+    expect(await formClicksBefore(payload, ENV, '2003-04-10')).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 9])
   })
 })

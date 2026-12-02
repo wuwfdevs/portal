@@ -85,6 +85,8 @@ export default buildConfig({
         // Analytics > Content: the Chartbeat replacement (`components/admin/Analytics`, `lib/analytics-screen`; `ANALYTICS.md`, "The Analytics screens").
         // `exact`, so `/analytics/support` is its own view. The old Audience > Analytics address redirects here (`redirects.ts`).
         analytics: { Component: '@/components/admin/Analytics/ContentView#ContentView', path: '/analytics', exact: true, meta: { title: 'Content' } },
+        // Analytics > Support: what leads to the donation form (`components/admin/Analytics/SupportView`, `lib/analytics-screen/support.ts`).
+        analyticsSupport: { Component: '@/components/admin/Analytics/SupportView#SupportView', path: '/analytics/support', exact: true, meta: { title: 'Support' } },
       },
     },
     importMap: {

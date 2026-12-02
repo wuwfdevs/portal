@@ -1,7 +1,7 @@
 // Addresses for the Analytics screens. Pure, and safe in the browser: the toolbar builds its links with it too.
 
 /** The parameters the screens understand; anything else in the address is dropped from the links they build. */
-export const SCREEN_PARAMS = ['range', 'from', 'to', 'compare', 'env', 'section', 'author', 'tab', 'format', 'by', 'day', 'show'] as const
+export const SCREEN_PARAMS = ['range', 'from', 'to', 'compare', 'env', 'section', 'author', 'tab', 'format', 'by', 'day', 'chart', 'rank'] as const
 export type ScreenParam = (typeof SCREEN_PARAMS)[number]
 
 export type ScreenParams = Partial<Record<ScreenParam, string>>

@@ -231,3 +231,100 @@ export async function earliestDay(payload: Payload, environment: RollupEnvironme
   const day = ((result.rows ?? []) as { day: string | null }[])[0]?.day ?? null
   return day && isDay(day) ? day : null
 }
+
+// ── Reading support, for Analytics > Support ─────────────────────────────────────────────────────────────────────────────────────────────
+//
+// Support rows come from PostHog only (Chartbeat has none), so there is no choice of source per day.
+
+/** One day's support totals, with the surge test the rollup stored for it. */
+export interface SupportDay {
+  day: string
+  appealsSeen: number
+  appealsClicked: number
+  giveVisits: number
+  formClicks: number
+  /** Visits that day (the total row's `sessions`). */
+  sessions: number
+  trailingMean: number | null
+  historyDays: number
+  surge: boolean
+}
+
+const supportRow = (r: Record<string, unknown>): SupportDayRow => ({
+  dimension: String(r.dimension) as SupportDayRow['dimension'],
+  value: String(r.value),
+  appealsSeen: n(r.appeals_seen),
+  appealsClicked: n(r.appeals_clicked),
+  giveVisits: n(r.give_visits),
+  formClicks: n(r.form_clicks),
+  sessions: n(r.sessions),
+})
+
+/** Every day's total row in `from`–`to`, and every breakdown summed over the range. */
+export async function readSupportRange(payload: Payload, environment: RollupEnvironment, from: string, to: string): Promise<{ days: SupportDay[]; rows: SupportDayRow[] }> {
+  if (!isDay(from) || !isDay(to)) throw new Error('Not a day')
+  const d = db(payload)
+  const days = await d.execute(sql`
+    SELECT to_char(day, 'YYYY-MM-DD') AS day, appeals_seen, appeals_clicked, give_visits, form_clicks, sessions, trailing_mean, history_days, surge
+    FROM analytics_support_days
+    WHERE environment = ${environment} AND dimension = 'total' AND day BETWEEN ${from}::date AND ${to}::date
+    ORDER BY day`)
+  const rows = await d.execute(sql`
+    SELECT dimension, value, sum(appeals_seen) appeals_seen, sum(appeals_clicked) appeals_clicked, sum(give_visits) give_visits,
+      sum(form_clicks) form_clicks, sum(sessions) sessions
+    FROM analytics_support_days
+    WHERE environment = ${environment} AND day BETWEEN ${from}::date AND ${to}::date
+    GROUP BY dimension, value`)
+  return {
+    days: ((days.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+      day: String(r.day),
+      appealsSeen: n(r.appeals_seen),
+      appealsClicked: n(r.appeals_clicked),
+      giveVisits: n(r.give_visits),
+      formClicks: n(r.form_clicks),
+      sessions: n(r.sessions),
+      trailingMean: r.trailing_mean === null || r.trailing_mean === undefined ? null : n(r.trailing_mean),
+      historyDays: n(r.history_days),
+      surge: r.surge === true,
+    })),
+    rows: ((rows.rows ?? []) as Record<string, unknown>[]).map(supportRow),
+  }
+}
+
+/**
+ * One day, for the surge panel: how the visits that clicked through to the donation form arrived (`arrival` rows), and the content seen
+ * earlier in those visits (`support_sessions` per story, episode or clip, PostHog rows only).
+ */
+export async function readSupportDay(
+  payload: Payload,
+  environment: RollupEnvironment,
+  day: string,
+): Promise<{ arrival: SupportDayRow[]; content: { contentType: ContentDayRow['contentType']; contentId: number; visits: number }[] }> {
+  if (!isDay(day)) throw new Error('Not a day')
+  const d = db(payload)
+  const arrival = await d.execute(sql`
+    SELECT dimension, value, appeals_seen, appeals_clicked, give_visits, form_clicks, sessions FROM analytics_support_days
+    WHERE environment = ${environment} AND day = ${day}::date AND dimension = 'arrival'`)
+  const content = await d.execute(sql`
+    SELECT content_type, content_id, support_sessions FROM analytics_content_days
+    WHERE environment = ${environment} AND day = ${day}::date AND source = 'posthog' AND support_sessions > 0
+    ORDER BY support_sessions DESC, content_type, content_id LIMIT 200`)
+  return {
+    arrival: ((arrival.rows ?? []) as Record<string, unknown>[]).map(supportRow),
+    content: ((content.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+      contentType: String(r.content_type) as ContentDayRow['contentType'],
+      contentId: n(r.content_id),
+      visits: n(r.support_sessions),
+    })),
+  }
+}
+
+/** The form clicks of the stored days before `day` (at most the surge window), oldest first: today's surge test uses them as the rollup does. */
+export async function formClicksBefore(payload: Payload, environment: RollupEnvironment, day: string): Promise<number[]> {
+  if (!isDay(day)) throw new Error('Not a day')
+  const earlier = await db(payload).execute(sql`
+    SELECT form_clicks FROM analytics_support_days
+    WHERE environment = ${environment} AND dimension = 'total' AND day >= ${addDays(day, -SURGE_WINDOW_DAYS)}::date AND day < ${day}::date
+    ORDER BY day`)
+  return ((earlier.rows ?? []) as { form_clicks: unknown }[]).map((r) => n(r.form_clicks))
+}
