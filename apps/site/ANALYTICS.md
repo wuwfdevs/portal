@@ -48,9 +48,11 @@ Names are `object_action`, past tense, snake case.
 |---|---|---|
 | `content_viewed` | A story, episode or show page is shown (**built**: `components/Analytics/ContentSeen`, from the catch-all route) | `content_id`, `content_kind` (story, episode, show), `format`, `show_id`, `topic_id` (the first category) |
 | `content_engaged` | Meaningful engagement: scrolled to 75% **and** at least 30 s visible, or play pressed on the page (**built**, once per view) | `content_id`, `content_kind`, `engagement_kind` (read, play) |
-| `listen_started` / `listen_stopped` | The site's player: from the first sound to a pause, close, error, switch or leaving the site (**built**: `components/ListenLive/useListenAnalytics`) | `source` (live, on_demand), `stream_id` (the channel's key or the track's id); `seconds` on stop |
-| `audio_progressed` | On-demand audio at 25/50/75/100%, once per listen each (**built**) | `audio_id` (the track's id), `percent` |
-| `video_progressed` | 25/50/75/100% (not built) | `content_id`, `percent` |
+| `content_attention` | Attention seconds for one piece of content in one page view (**built**: `lib/analytics/attention.ts`, `attention-clock.ts`, `components/Analytics/AttentionClock`): sent when the tab is hidden or the page is left (beacon), and about every 60 s while audio or video plays. Additive: each event holds the seconds since the last one for that content and view. **The only source of time** for the Analytics screens; see "Attention" | `content_id`, `content_kind` (story, episode, show, clip), `view_id` (random per page view), `read_seconds`, `listen_seconds`, `watch_seconds`, `max_scroll_pct` (0 to 100, the deepest so far; null for content that only played on the page) |
+| `listen_started` / `listen_stopped` | The site's player: from the first sound to a pause, close, error, switch or leaving the site (**built**: `components/ListenLive/useListenAnalytics`) | `source` (live, on_demand), `stream_id` (the channel's key or the track's id), `content_id` and `content_kind` (the story or episode the track was started from; **null for a live stream**); `seconds` on stop (not used for time: see `content_attention`) |
+| `audio_progressed` | On-demand audio at 25/50/75/100%, once per listen each (**built**) | `audio_id` (the track's id), `percent`, `content_id`, `content_kind` |
+| `video_started` | A clip's video first plays in a page view (**built**: `components/Video/ClipVideo`, the native player on `/video` and `/video/<slug>`; the decorative autoplay `VideoMedia` is not measured) | `content_id` (the clip), `video_id` (its file in the video library), `series_id` |
+| `video_progressed` | A clip at 25/50/75/100%, once per page view each (**built**) | `content_id`, `video_id`, `series_id`, `percent` |
 | `newsletter_subscribed` | Signup confirmed | `newsletter_id`, `surface` |
 | `listening_started` / `listening_answered` / `listening_submitted` | Listening flow steps | `listening_query_id`, `answer_mode`; **never** the answer |
 | `follow_toggled` / `save_toggled` | Follow a topic/show, save an item | `target_kind`, `target_id`, `on` |
@@ -59,11 +61,39 @@ Names are `object_action`, past tense, snake case.
 | `sponsor_placement_viewable` | The unit met the viewable definition below (**built**) | same |
 | `sponsor_placement_clicked` | A person clicked or middle-clicked the unit's link (**built**) | same |
 | `acknowledgment_shown` | An underwriting line was rendered | `agreement_id`, `content_id` |
-| `membership_appeal_shown` / `membership_appeal_clicked` | A member-support ask half in view / its button clicked (**built**: `components/Analytics/AppealWatch` on the membership appeal and the Support section) | `appeal_kind` (membership, support), `surface` (story, home, section) |
+| `membership_appeal_shown` / `membership_appeal_clicked` | A member-support ask half in view / its button clicked (**built**: `components/Analytics/AppealWatch` on the membership appeal and the Support section) | `appeal_kind` (membership, support), `surface` (story, home, section), `content_id` (the story, when the surface is a story; else null) |
 | `conversion_started` | The Give page's button to the donation form (**built**, in `DonateCard`) | `surface` (give_page), `frequency`; never the amount |
 | `gift_completed` | **Server-side, verified** | `attribution_code`, `level`; no donor identity |
 | `feed_activated` | A member added a private feed in a podcast app or the site | `show_id` |
 | `account_created` | A public account was created | `method` |
+
+**Changed 2026-12-02 (the Analytics screens, phase 1):** `listen_started`, `listen_stopped`, `audio_progressed` and the two appeal events gained
+`content_id` (and the listening ones `content_kind`); `parseEvent` refuses the old shapes, so an event without them is never mixed in. A track
+carries its story or episode (`Track.content`, set where the play button is made: a card, a story, an episode list, a show's latest); a button
+that does not know it (an audio block in a story's body) takes the page's own content at the moment play is pressed. `content_viewed` and
+`content_engaged` are unchanged.
+
+## Attention
+
+The Chartbeat replacement's measure of time (`lib/analytics/attention.ts`, pure and tested; the clock is `attention-clock.ts`; the browser is
+wired to it once, in the root layout, by `components/Analytics/AttentionClock`). A custom measure, not an audited standard.
+
+- **Each active second is counted once per tab, in one bucket**, in this order: **watching** (a clip's video playing in a visible tab), then
+  **listening** (the site's player playing on-demand audio from a story or an episode), then **reading** (the tab visible and the reader active
+  within the last 5 s: scroll, pointer, key, touch, or arriving on the page). A second with none of these is not counted.
+- **Watching and listening seconds go to the content that is playing, wherever the reader is on the site** (audio from a story keeps earning for
+  that story while the reader is on the home page, and in a background tab). **Reading seconds go to the page's own content** (`ContentSeen`
+  tells the clock; a clip's page is the clip). A page that is not a piece of content (the home page, a section page) earns no reading.
+- **Live streams earn nothing** here (`content_id` null), and are left out of the Analytics screens.
+- **A page view** is one path from arriving to leaving, with a random `view_id` (16 characters, nothing about the visitor). Content that keeps
+  playing through several page views is credited in each one it played through.
+- **When it is sent:** on hiding the tab and on leaving the page (with the browser's beacon, `posthog.ts`), on moving to another page, and
+  about every 60 s while audio or video plays. Seconds build in milliseconds and go as whole seconds; the part of a second not yet sent waits
+  for the next event, so nothing is counted twice. **A hidden tab sends nothing unless audio is playing in it**, and a draft preview is not
+  measured. Like every product event it goes through `analytics.track`, so **a visitor who declined sends none**.
+- **What the screens derive from it:** reading minutes and avg. engaged time (reading seconds ÷ pageviews) are **reading only**, so they compare
+  with Chartbeat's engaged time; attention minutes are all three buckets. A **quality view** is a page view of a piece of content (an event
+  for it with `max_scroll_pct` not null) in which that content earned at least 15 attention seconds.
 
 ## Definitions
 
@@ -76,7 +106,9 @@ Kept apart, because they are not the same number:
 | **Placement measurable** | The client could observe it (JS ran, element exists) | custom |
 | **Viewable exposure** | At least 50% of the unit's pixels in view for at least 1 continuous second | modelled on the common display standard; **not audited** |
 | **Click** | A trusted user-initiated activation of the unit | custom |
-| **Audio/video engagement** | Play start and percent milestones, plus seconds played | custom |
+| **Audio/video engagement** | Play start and percent milestones; seconds come from `content_attention` only | custom |
+| **Attention seconds** | Each active second once per tab, in one bucket: watching, then listening, then reading (see "Attention") | custom; modelled on Chartbeat's engaged time, **not audited** |
+| **Quality view** | A page view of a piece of content in which it earned at least 15 attention seconds | custom |
 | **Delivery vs commitment** | Valid viewable exposures ÷ contracted exposures for the period | custom |
 
 The site has no `campaign_id`: it knows nothing of how a placement was sold (`PLACEMENTS.md`), so a placement event carries the placement
@@ -211,7 +243,10 @@ public: the admin login is the lock (a shared PostHog dashboard would be readabl
 4. **Next:** ask counsel the counting question, and take the notice's wording and the opt-out model through the university's privacy
    review and the UWF IT-04 notice. Put the privacy-page paragraphs (`lib/analytics/notice.ts`) on the privacy page. Watch the first weeks of
    counts against PostHog's page views, and tighten the counter's filter (a new `FILTER_VERSION`) if automated traffic shows through.
-5. **The rest of the taxonomy** (newsletter signup, event registration, listening steps, follows and saves, acknowledgment shown, video
-   progress), each added to `events.ts` when something emits it.
+5. **The rest of the taxonomy** (newsletter signup, event registration, listening steps, follows and saves, acknowledgment shown), each
+   added to `events.ts` when something emits it.
 6. **The Portal's proof of performance:** a signed contract for the Portal to read a placement's daily totals, designed with the Portal's
    booking work.
+7. **The Analytics screens (Chartbeat replacement), in phases:** (1) **built 2026-12-02:** `content_attention`, story audio carrying its
+   content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) the nightly rollup into the site's own tables and the
+   Chartbeat history import; (3) Analytics > Content; (4) Analytics > Support.

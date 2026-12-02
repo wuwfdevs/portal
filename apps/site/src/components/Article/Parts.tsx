@@ -82,12 +82,12 @@ export const AuthorBox: React.FC<{ contributor: Contributor; photo?: MediaDoc | 
  * The membership appeal. Its words are the Shared text global's (`membershipAppealOf`); with none, it is not drawn. It is the site's call-to-action card (`Kit/CtaCard`), the same one Support and
  * Closing band draw, as wide as the place it sits in. It sets its own page theme because a story page has none, and the card's tone rules are written under one.
  */
-export const MembershipAppeal: React.FC<{ appeal: MembershipAppealWords | null; surface: 'story' | 'home' }> = ({ appeal, surface }) => {
+export const MembershipAppeal: React.FC<{ appeal: MembershipAppealWords | null; surface: 'story' | 'home'; contentId?: string | null }> = ({ appeal, surface, contentId }) => {
   if (!appeal) return null
   return (
     <aside aria-label="Support WUWF" data-page-theme="wuwf">
       {/* Reports that the appeal was seen and clicked (`membership_appeal_shown` / `_clicked`). */}
-      <AppealWatch kind="membership" surface={surface}>
+      <AppealWatch contentId={contentId} kind="membership" surface={surface}>
         <CtaCard actions={appeal.button ? [appeal.button] : []} as="p" size="md" title={appeal.text} tone="plain" />
       </AppealWatch>
     </aside>

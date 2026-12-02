@@ -2,6 +2,7 @@
 // page was in a visible tab for 30 seconds in all. A custom rule, not an audited standard (`ANALYTICS.md`, "Events"). Pure.
 
 import type { ContentFormat, ContentKind, ContentRef } from './events'
+import type { TrackContent } from './listening'
 
 export const READ_DEPTH = 0.75
 export const READ_VISIBLE_MS = 30_000
@@ -30,6 +31,22 @@ export function storyContentRef(post: { id: number | string; format?: string | n
   const format = (['web', 'audio', 'video', 'live'] as const).find((f) => f === post.format) ?? null
   const kind: ContentKind = showId && format === 'audio' ? 'episode' : 'story'
   return { content_id: String(post.id), content_kind: kind, format: format as ContentFormat | null, show_id: showId, topic_id: idOf(post.categories?.[0]) }
+}
+
+/**
+ * The story or episode a piece of audio belongs to, for the player (`Track.content`): an episode when it is audio from a show, else a story.
+ * A record read without its show (a card) is taken as a story; the Analytics screens read the kind from the record, not the event.
+ */
+export function storyTrackContent(post: { id?: number | string | null; format?: string | null; production?: unknown } | null | undefined): TrackContent | null {
+  if (!post || post.id == null || post.id === '') return null
+  const { content_id, content_kind } = storyContentRef({ id: post.id, format: post.format, production: post.production })
+  return { content_id, content_kind }
+}
+
+/** The story an entry of a List is (`post-<id>`), for the player; nothing for a show or an artist. */
+export function listItemTrackContent(itemId: string): TrackContent | null {
+  const m = /^post-([A-Za-z0-9_-]{1,64})$/.exec(itemId)
+  return m ? { content_id: m[1]!, content_kind: 'story' } : null
 }
 
 /** The content reference for a show's own page. */

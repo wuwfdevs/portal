@@ -312,6 +312,10 @@ Run typecheck, lint and tests before calling a change done.
   `components/Placements/Tracked`, its card's own outer element; do not add tracking to a tile any other way. **`placement_counts` is touched
   only through `lib/analytics/counts.ts`**, and a count takes its zone, kind and sponsor from the placement record, never from the browser.
   A change to what the counter accepts (`lib/analytics/filter.ts`) is a new `FILTER_VERSION`, because sponsors' reports print it.
+  **Time comes only from `content_attention`** (`lib/analytics/attention.ts`; `ANALYTICS.md`, "Attention"): never sum `listen_stopped.seconds`
+  or video events for time. A play button that hands the player a story's or episode's audio passes its content (`trackFromAudio(..., { content })`,
+  `storyTrackContent`), so listening is credited to it; a page that is a piece of content tells the clock through `ContentSeen` (or, for a clip,
+  `ClipVideo`).
 - The site must stay usable if analytics, sponsorship serving or personalization is down. The site banner
   (above) is how an emergency is shown, so it is a first-class state of the site.
 - Distinguish what is implemented from what is a demonstration. Incomplete integrations are represented

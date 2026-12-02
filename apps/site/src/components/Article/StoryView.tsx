@@ -6,6 +6,7 @@ import React, { cache } from 'react'
 import type { Contributor, Media, Post } from '@/payload-types'
 
 import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
+import { storyTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { Acknowledgment } from '@/components/Acknowledgment'
 import { Avatar, AuthorBox, Chip, MembershipAppeal, TopicLinks } from '@/components/Article/Parts'
@@ -75,7 +76,7 @@ export async function StoryView({ post, draft, url }: { post: Post; draft: boole
   const related = draft ? [] : await loadRelatedStories(post, new Date(), resolveTuning(settings))
   const featuredAudio = named(post.featuredAudio)
   // The story's own headline is already on the page, so the button carries only the length: no box, no repeated title.
-  const featuredTrack = trackFromAudio(featuredAudio, { title: post.title, href: post.path })
+  const featuredTrack = trackFromAudio(featuredAudio, { title: post.title, href: post.path, content: storyTrackContent(post) })
   const hasFeaturedMedia = Boolean(post.featuredMedia?.length)
   // A members-only story read by the public comes back without its body and audio (field access, fail closed).
   const locked = post.membersOnly !== false && post.content == null
@@ -213,7 +214,7 @@ export async function StoryView({ post, draft, url }: { post: Post; draft: boole
           {byline.map((c) => (
             <AuthorBox contributor={c} key={c.id} photo={bylinePhotos.get(c.id)} />
           ))}
-          <MembershipAppeal appeal={membershipAppealOf(sharedText?.membershipAppeal)} surface="story" />
+          <MembershipAppeal appeal={membershipAppealOf(sharedText?.membershipAppeal)} contentId={String(post.id)} surface="story" />
         </div>
       </div>
 

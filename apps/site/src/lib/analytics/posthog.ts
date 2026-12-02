@@ -142,6 +142,9 @@ export interface PostHogDestination {
   resetIdentity(): void
 }
 
+/** Events sent with the browser's beacon, which survives the page closing. */
+const BEACON_EVENTS: ReadonlySet<string> = new Set(['content_attention'])
+
 /** Events held while PostHog loads, at most this many; the rest are dropped rather than queued without end. */
 const MAX_WAITING = 50
 
@@ -170,7 +173,9 @@ export function createPostHogDestination({
 
   const capture = (ph: PostHogClient, event: AnalyticsEvent) => {
     const { name, ...properties } = event
-    ph.capture(name, properties)
+    // Attention is sent as the tab is hidden or the page left, the moment an ordinary request is cancelled: it goes by beacon.
+    if (BEACON_EVENTS.has(name)) ph.capture(name, properties, { transport: 'sendBeacon' })
+    else ph.capture(name, properties)
   }
 
   const ready = (ph: PostHogClient) => {

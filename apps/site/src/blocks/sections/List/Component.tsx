@@ -4,6 +4,7 @@ import React from 'react'
 import { ImagePlaceholder } from '@/components/Kit'
 import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { ClipRail } from '@/components/Video/ClipRail'
+import { listItemTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { listSpecOf } from '@/lib/section-data/specs'
 import { storyScopeOf } from '../slots'
@@ -66,7 +67,7 @@ function Summary({ item }: { item: ListItem }) {
  * button colours, so it is right on every tone. Nothing when the entry has no audio the public may play.
  */
 function Play({ item }: { item: ListItem }) {
-  const track = item.audio ? trackFromAudio(item.audio as Parameters<typeof trackFromAudio>[0], { title: item.title, href: item.href }) : null
+  const track = item.audio ? trackFromAudio(item.audio as Parameters<typeof trackFromAudio>[0], { title: item.title, href: item.href, content: listItemTrackContent(item.id) }) : null
   return track ? (
     <div className="relative z-10 self-start pt-1">
       <PlayAudioButton toned track={track} />
