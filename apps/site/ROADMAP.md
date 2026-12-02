@@ -7,7 +7,7 @@ Keep it current: update it in the same commit as the work.
 Branch: the current work is on `claude/charming-gauss-p7xx51` in `wuwfdevs/portal` (board 27, see *Resume here*); earlier session branches were merged (PRs 320 to 337). The brief this follows (the "project brief") and the
 design canvas are described under *Sources* below.
 
-## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
+## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`, phase 3 on `claude/youthful-dirac-15fl5r-content`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
 
 **The brief:** Analytics > Content and Analytics > Support in the admin, replacing Chartbeat for editorial and development staff, with reading,
 story audio and video measured together and a view of what leads to support. Four phases, one pull request each: (1) events, (2) the nightly
@@ -28,7 +28,16 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   same days (this session had no PostHog read key and no Chartbeat export): set the key on staging, run
   `pnpm analytics:backfill --env preview --from <first day of content_attention> --apply`, import a Chartbeat export for the same days, and
   compare views and engaged minutes per story.
-- **Next: phase 3**, Analytics > Content.
+- **Phase 3, built (2026-12-02, `claude/youthful-dirac-15fl5r-content`):** the **Analytics** sidebar heading after Pages, with **Content** at
+  `/admin/analytics` (`components/admin/Analytics`; `lib/analytics-screen`: `range.ts`, `report.ts`, `url.ts` and `queries.ts` pure and tested,
+  `load.ts` the server read). The old Audience > Analytics screen (`components/admin/AudienceReport`, `lib/audience-report` but its PostHog
+  reader) is removed and `/admin/audience` redirects to the new address. The date menu, Section and Author, Export CSV
+  (`/api/analytics/export`) and Open in PostHog; days before today from the daily tables, today from PostHog behind a five-minute shared
+  cache. `ANALYTICS.md`, "The Analytics screens". Checked in a browser on seeded local rows at three widths. **Not yet seen with real data:**
+  today's figures, the hourly chart and range uniques need PostHog's read key, and the Chartbeat comparison waits for the same run as phase 2.
+  Left out on purpose: the home and section pages in the table (not content), a "Low social" flag (no source per story) and live-stream
+  listening (out of scope).
+- **Next: phase 4**, Analytics > Support (`/admin/analytics/support`).
 
 ## Listens: the query is the core (2026-11-27; built on `claude/vibrant-hamilton-biappb`; design: Portal `audience-listening-suite-design.md` §13)
 
@@ -52,9 +61,9 @@ clicked, the Give page's click through). `ANALYTICS.md`, "Consent" and "PostHog"
 - **Set up (2026-11-26):** PostHog project WUWF.org (id 768664; one project on this plan, staging and production told apart by
   `environment`, insights default to production), and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` on wuwf-site (Production and Preview). At launch:
   set replay's authorized domains to wuwf.org.
-- **The Audience screen** (2026-11-26): Audience > Analytics in the admin (the "Members & accounts" heading, renamed by the owner) reads PostHog's query API from the server with a read-only key
-  (`ANALYTICS.md`, "The Audience screen"); any staff role sees it. Needs `POSTHOG_PERSONAL_API_KEY` (Sensitive, set by the owner) and
-  `POSTHOG_PROJECT_ID` on Vercel.
+- **The Audience screen** (2026-11-26): Audience > Analytics in the admin (the "Members & accounts" heading, renamed by the owner) read PostHog's query API from the server with a read-only key;
+  any staff role saw it. **Replaced on 2026-12-02 by Analytics > Content** (above; `ANALYTICS.md`, "The Analytics screens"), which still needs
+  `POSTHOG_PERSONAL_API_KEY` (Sensitive, set by the owner) and `POSTHOG_PROJECT_ID` on Vercel for today's figures.
 - **Open:** the university's privacy review and the UWF IT-04 notice for the wording and the opt-out model; the privacy page needs the
   paragraphs in `lib/analytics/notice.ts`; counsel's counting question (unchanged).
 

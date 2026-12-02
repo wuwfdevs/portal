@@ -82,8 +82,9 @@ export default buildConfig({
       Nav: '@/components/admin/Nav#AdminNav',
       // Screens of our own that are not a collection or a global; each is a `view` link in `lib/admin-nav.ts` and checks its own access.
       views: {
-        // How readers and listeners use the site, from PostHog (`lib/audience-report`).
-        audience: { Component: '@/components/admin/AudienceReport#AudienceReportView', path: '/audience', meta: { title: 'Analytics' } },
+        // Analytics > Content: the Chartbeat replacement (`components/admin/Analytics`, `lib/analytics-screen`; `ANALYTICS.md`, "The Analytics screens").
+        // `exact`, so `/analytics/support` is its own view. The old Audience > Analytics address redirects here (`redirects.ts`).
+        analytics: { Component: '@/components/admin/Analytics/ContentView#ContentView', path: '/analytics', exact: true, meta: { title: 'Content' } },
       },
     },
     importMap: {

@@ -95,3 +95,139 @@ export async function rolledUpDays(payload: Payload, environment: RollupEnvironm
     WHERE environment = ${environment} AND source = 'posthog' AND dimension = 'total' AND day BETWEEN ${from}::date AND ${to}::date`)
   return new Set(((result.rows ?? []) as { day: string }[]).map((r) => r.day))
 }
+
+// ── Reading, for the Analytics screens ───────────────────────────────────────────────────────────────────────────────────────────────────
+//
+// A day is read from PostHog's rows when it has them, else from Chartbeat's: the two never add up for the same day.
+
+const CHOSEN_DAYS = (environment: RollupEnvironment, from: string, to: string) => sql`
+  SELECT t.day, t.source FROM analytics_site_days t
+  WHERE t.environment = ${environment} AND t.dimension = 'total' AND t.day BETWEEN ${from}::date AND ${to}::date
+    AND (t.source = 'posthog' OR NOT EXISTS (
+      SELECT 1 FROM analytics_site_days p WHERE p.environment = t.environment AND p.dimension = 'total' AND p.source = 'posthog' AND p.day = t.day))`
+
+const n = (v: unknown): number => {
+  const x = Number(v)
+  return Number.isFinite(x) ? x : 0
+}
+
+export interface StoredRange {
+  content: ContentDayRow[]
+  site: SiteDayRow[]
+  /** Per day: the total, each source and each format (for the chart). */
+  series: { bucket: string; dimension: 'total' | 'source' | 'format'; value: string; readSeconds: number; listenSeconds: number; watchSeconds: number }[]
+  hasChartbeat: boolean
+  daysWithData: number
+}
+
+/** Reading, listening and watching per day for some stories (the chart under a section or author filter): ids are checked integers. */
+export async function readPostDays(
+  payload: Payload,
+  environment: RollupEnvironment,
+  from: string,
+  to: string,
+  postIds: readonly number[],
+): Promise<{ day: string; readSeconds: number; listenSeconds: number; watchSeconds: number }[]> {
+  if (!isDay(from) || !isDay(to)) throw new Error('Not a day')
+  const ids = [...new Set(postIds.filter((id) => Number.isSafeInteger(id) && id > 0))]
+  if (!ids.length) return []
+  const out = new Map<string, { day: string; readSeconds: number; listenSeconds: number; watchSeconds: number }>()
+  const d = db(payload)
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK)
+    const res = await d.execute(sql`
+      SELECT to_char(c.day, 'YYYY-MM-DD') AS day, sum(c.read_seconds) read_seconds, sum(c.listen_seconds) listen_seconds, sum(c.watch_seconds) watch_seconds
+      FROM analytics_content_days c JOIN (${CHOSEN_DAYS(environment, from, to)}) ch ON ch.day = c.day AND ch.source = c.source
+      WHERE c.environment = ${environment} AND c.content_type = 'post' AND c.content_id IN (${sql.join(
+        chunk.map((id) => sql`${id}`),
+        sql`, `,
+      )})
+      GROUP BY c.day`)
+    for (const r of (res.rows ?? []) as Record<string, unknown>[]) {
+      const day = String(r.day)
+      const o = out.get(day) ?? { day, readSeconds: 0, listenSeconds: 0, watchSeconds: 0 }
+      o.readSeconds += n(r.read_seconds)
+      o.listenSeconds += n(r.listen_seconds)
+      o.watchSeconds += n(r.watch_seconds)
+      out.set(day, o)
+    }
+  }
+  return [...out.values()].sort((a, b) => a.day.localeCompare(b.day))
+}
+
+/** The daily tables summed over `from`–`to` for one environment. */
+export async function readRange(payload: Payload, environment: RollupEnvironment, from: string, to: string): Promise<StoredRange> {
+  if (!isDay(from) || !isDay(to)) throw new Error('Not a day')
+  const d = db(payload)
+  const chosen = await d.execute(sql`SELECT to_char(day, 'YYYY-MM-DD') AS day, source FROM (${CHOSEN_DAYS(environment, from, to)}) c`)
+  const days = (chosen.rows ?? []) as { day: string; source: string }[]
+  const content = await d.execute(sql`
+    SELECT c.content_type, c.content_id, sum(c.views) views, sum(c.uniques) uniques, sum(c.quality_views) quality_views, sum(c.attention_views) attention_views,
+      sum(c.read_seconds) read_seconds, sum(c.listen_seconds) listen_seconds, sum(c.watch_seconds) watch_seconds, sum(c.scroll_pct_sum) scroll_pct_sum,
+      sum(c.engaged_reads) engaged_reads, sum(c.audio_starts) audio_starts, sum(c.audio_completes) audio_completes, sum(c.video_starts) video_starts,
+      sum(c.video_completes) video_completes, sum(c.appeals_seen) appeals_seen, sum(c.appeals_clicked) appeals_clicked, sum(c.support_sessions) support_sessions
+    FROM analytics_content_days c JOIN (${CHOSEN_DAYS(environment, from, to)}) ch ON ch.day = c.day AND ch.source = c.source
+    WHERE c.environment = ${environment}
+    GROUP BY c.content_type, c.content_id`)
+  const site = await d.execute(sql`
+    SELECT s.dimension, s.value, sum(s.views) views, sum(s.uniques) uniques, sum(s.sessions) sessions, sum(s.recirculated) recirculated,
+      sum(s.quality_views) quality_views, sum(s.read_seconds) read_seconds, sum(s.listen_seconds) listen_seconds, sum(s.watch_seconds) watch_seconds
+    FROM analytics_site_days s JOIN (${CHOSEN_DAYS(environment, from, to)}) ch ON ch.day = s.day AND ch.source = s.source
+    WHERE s.environment = ${environment}
+    GROUP BY s.dimension, s.value`)
+  const series = await d.execute(sql`
+    SELECT to_char(s.day, 'YYYY-MM-DD') AS day, s.dimension, s.value, s.read_seconds, s.listen_seconds, s.watch_seconds
+    FROM analytics_site_days s JOIN (${CHOSEN_DAYS(environment, from, to)}) ch ON ch.day = s.day AND ch.source = s.source
+    WHERE s.environment = ${environment} AND s.dimension IN ('total', 'source', 'format')`)
+  return {
+    content: ((content.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+      contentType: String(r.content_type) as ContentDayRow['contentType'],
+      contentId: n(r.content_id),
+      views: n(r.views),
+      uniques: n(r.uniques),
+      qualityViews: n(r.quality_views),
+      attentionViews: n(r.attention_views),
+      readSeconds: n(r.read_seconds),
+      listenSeconds: n(r.listen_seconds),
+      watchSeconds: n(r.watch_seconds),
+      scrollPctSum: n(r.scroll_pct_sum),
+      engagedReads: n(r.engaged_reads),
+      audioStarts: n(r.audio_starts),
+      audioCompletes: n(r.audio_completes),
+      videoStarts: n(r.video_starts),
+      videoCompletes: n(r.video_completes),
+      appealsSeen: n(r.appeals_seen),
+      appealsClicked: n(r.appeals_clicked),
+      supportSessions: n(r.support_sessions),
+    })),
+    site: ((site.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+      dimension: String(r.dimension) as SiteDayRow['dimension'],
+      value: String(r.value),
+      views: n(r.views),
+      uniques: n(r.uniques),
+      sessions: n(r.sessions),
+      recirculated: n(r.recirculated),
+      qualityViews: n(r.quality_views),
+      readSeconds: n(r.read_seconds),
+      listenSeconds: n(r.listen_seconds),
+      watchSeconds: n(r.watch_seconds),
+    })),
+    series: ((series.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+      bucket: String(r.day),
+      dimension: String(r.dimension) as 'total' | 'source' | 'format',
+      value: String(r.value),
+      readSeconds: n(r.read_seconds),
+      listenSeconds: n(r.listen_seconds),
+      watchSeconds: n(r.watch_seconds),
+    })),
+    hasChartbeat: days.some((x) => x.source === 'chartbeat'),
+    daysWithData: days.length,
+  }
+}
+
+/** The first day the tables hold for an environment (any source), for All time; null when they are empty. */
+export async function earliestDay(payload: Payload, environment: RollupEnvironment): Promise<string | null> {
+  const result = await db(payload).execute(sql`SELECT to_char(min(day), 'YYYY-MM-DD') AS day FROM analytics_site_days WHERE environment = ${environment} AND dimension = 'total'`)
+  const day = ((result.rows ?? []) as { day: string | null }[])[0]?.day ?? null
+  return day && isDay(day) ? day : null
+}

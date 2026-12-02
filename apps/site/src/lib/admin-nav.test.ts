@@ -40,9 +40,18 @@ describe('the admin sidebar tree', () => {
   })
 
   it('puts a heading made only of globals after every heading that has a collection (the dashboard lists collections first)', () => {
-    const hasCollection = ADMIN_NAV.map((top) => navEntries([top]).some((e) => e.kind === 'collection'))
+    // A heading of custom views only (Analytics) has no dashboard card, so it does not count either way.
+    const hasCollection = ADMIN_NAV.filter((top) => navEntries([top]).length > 0).map((top) => navEntries([top]).some((e) => e.kind === 'collection'))
     const firstGlobalOnly = hasCollection.indexOf(false)
     if (firstGlobalOnly !== -1) expect(hasCollection.slice(firstGlobalOnly).every((x) => !x), 'a global-only heading sits above a collection heading').toBe(true)
+  })
+
+  it('puts Analytics right after Pages, as custom views (no entity, no dashboard card)', () => {
+    const labels = ADMIN_NAV.map((g) => g.label)
+    expect(labels.indexOf('Analytics')).toBe(labels.indexOf('Pages') + 1)
+    const analytics = ADMIN_NAV.find((g) => g.label === 'Analytics')!
+    expect(analytics.items).toEqual([{ kind: 'view', slug: 'analytics', label: 'Content', path: '/analytics' }])
+    expect(navEntries([analytics])).toEqual([])
   })
 
   it('answers which heading a collection is under, whatever its depth', () => {
@@ -57,9 +66,10 @@ describe('the admin sidebar tree', () => {
 
 describe('pruneNav', () => {
   it('drops links a person cannot read and the headings left empty', () => {
-    const staffOnly = new Set(['audience', 'audience-profiles', 'memberships', 'member-feeds', 'giving-settings'])
+    const staffOnly = new Set(['analytics', 'audience-profiles', 'memberships', 'member-feeds', 'giving-settings'])
     const pruned = pruneNav(ADMIN_NAV, (_k, slug) => !staffOnly.has(slug))
     expect(pruned.map((g) => g.label)).not.toContain('Audience')
+    expect(pruned.map((g) => g.label)).not.toContain('Analytics')
     expect(pruned.map((g) => g.label)).toContain('Stories')
   })
 

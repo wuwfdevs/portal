@@ -18,7 +18,7 @@ import { AdminNavClient } from './Client'
 
 /** Who may open each custom view (`NavViewItem`): the same rule the view itself checks. A view missing here is shown to nobody. */
 const VIEW_ACCESS: Record<string, (user: unknown) => boolean> = {
-  audience: (user) => canSeeAudience(user as Parameters<typeof canSeeAudience>[0]),
+  analytics: (user) => canSeeAudience(user as Parameters<typeof canSeeAudience>[0]),
 }
 
 type Label = string | Record<string, string> | ((args: { t: (key: string) => string }) => string) | undefined

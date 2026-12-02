@@ -1,0 +1,363 @@
+// Server only: it reads the database and PostHog's key. (No `server-only` marker, so its callers can be tested with it mocked; it imports the
+// Payload config, which no browser bundle can.)
+
+import configPromise from '@payload-config'
+import { unstable_cache } from 'next/cache'
+import { getPayload, type Payload } from 'payload'
+
+import { lengthOf } from '@/lib/analytics-rollup/classify'
+import { addDays, stationDayOf } from '@/lib/analytics-rollup/days'
+import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment, type RollupQueryName } from '@/lib/analytics-rollup/queries'
+import { loadContentMeta, postIdsOf } from '@/lib/analytics-rollup/run'
+import { shapeDay, type ContentDayRow, type ContentMeta, type Rows } from '@/lib/analytics-rollup/shape'
+import { earliestDay, readPostDays, readRange } from '@/lib/analytics-rollup/store'
+import { retentionDays, uniquesPlan } from '@/lib/analytics-rollup/uniques'
+import { posthogProjectUrl, posthogReadConfig, runHogQL, type PostHogReadConfig } from '@/lib/audience-report/posthog-api'
+
+import { hourlyQuery, HOURLY_MAX_IDS, shapeHourly } from './queries'
+import { dayLabel, parseRange, type ScreenRange } from './range'
+import {
+  attentionOf,
+  breakdownsOf,
+  chartOf,
+  seriesOfDays,
+  emptyRows,
+  filterContent,
+  figuresOf,
+  FORMAT_FILTERS,
+  isFiltered,
+  keyOf,
+  mergeRows,
+  rowsOfDay,
+  TABS,
+  tableOf,
+  tilesOf,
+  type Attention,
+  type Breakdown,
+  type Chart,
+  type ChartBy,
+  type ContentFilter,
+  type ContentInfo,
+  type ContentKey,
+  type FormatFilter,
+  type RangeRows,
+  type Tab,
+  type TableRow,
+  type Tile,
+  type Uniques,
+} from './report'
+
+/**
+ * The Content screen's data (`components/admin/Analytics`). Past days come from the daily tables (`lib/analytics-rollup/store.ts`); today has
+ * no row until tonight's rollup, so it is asked from PostHog with the rollup's own queries and shaped the same way, behind a five-minute
+ * shared cache; a one-day range's chart is asked by hour. Names, sections, authors and topics are joined from Payload by id. Every part that
+ * reads PostHog can fail on its own: the screen says which, and shows the rest.
+ */
+
+/** How long today's figures are kept: the screen is not real time (real time is out of scope), and PostHog's API is rate-limited. */
+export const TODAY_CACHE_SECONDS = 5 * 60
+const PAST_CACHE_SECONDS = 60 * 60
+
+const pick = <T extends string>(value: unknown, list: readonly T[], fallback: T): T => (typeof value === 'string' && (list as readonly string[]).includes(value) ? (value as T) : fallback)
+const idParam = (value: unknown): number | null => (typeof value === 'string' && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null)
+
+/** Which data a screen shows: the public site's or staging's. A deployment shows its own unless asked (`?env=`). */
+export function environmentOf(value: unknown): RollupEnvironment {
+  const own: RollupEnvironment = process.env.VERCEL_ENV === 'production' ? 'production' : 'preview'
+  return pick(value, ROLLUP_ENVIRONMENTS, own)
+}
+
+export interface ScreenChoices {
+  environment: RollupEnvironment
+  range: ScreenRange
+  filter: ContentFilter
+  tab: Tab
+  format: FormatFilter
+  by: ChartBy
+}
+
+/** Everything the address may say, checked. `today` and `earliest` are the station's today and the first day the tables hold. */
+export function choicesOf(params: Record<string, unknown>, today: string, earliest: string | null): ScreenChoices {
+  const range = parseRange(params, today, earliest)
+  const filter = { section: idParam(params.section), author: idParam(params.author) }
+  return {
+    environment: environmentOf(params.env),
+    range,
+    filter,
+    tab: pick(params.tab, TABS, 'stories'),
+    format: pick(params.format, FORMAT_FILTERS, 'all'),
+    // By source is site-wide: under a filter the chart is by format.
+    by: isFiltered(filter) ? 'format' : pick(params.by, ['source', 'format'] as const, 'source'),
+  }
+}
+
+// ── PostHog, cached ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const cached = <T>(key: string[], seconds: number, fn: () => Promise<T>) => unstable_cache(fn, ['analytics-screen', ...key], { revalidate: seconds, tags: ['analytics-screen'] })()
+
+/** Today's rows, live: the rollup's queries for today, shaped as the rollup would store them. */
+async function todayRows(config: PostHogReadConfig, environment: RollupEnvironment, today: string): Promise<{ rows: RangeRows; meta: [string, ContentMeta][] }> {
+  return cached(['today', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
+    const queries = rollupQueries(today, environment)
+    const results: Partial<Record<RollupQueryName, Rows>> = {}
+    // One at a time, as the rollup does: PostHog limits concurrent queries per project.
+    for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) results[name] = await runHogQL(config, query)
+    const payload = await getPayload({ config: configPromise })
+    const meta = await loadContentMeta(payload, postIdsOf(results))
+    const shaped = shapeDay(results, meta)
+    return { rows: rowsOfDay(today, shaped.content, shaped.site), meta: [...meta.entries()] }
+  })
+}
+
+async function hourlyRows(config: PostHogReadConfig, environment: RollupEnvironment, day: string, today: string, postIds: number[] | null): Promise<RangeRows['series']> {
+  const key = postIds ? postIds.slice(0, HOURLY_MAX_IDS).join('.') : 'all'
+  return cached(['hourly', config.projectId, environment, day, key], day === today ? TODAY_CACHE_SECONDS : PAST_CACHE_SECONDS, async () =>
+    shapeHourly(await runHogQL(config, hourlyQuery(day, environment, postIds))),
+  )
+}
+
+async function rangeUniques(config: PostHogReadConfig, environment: RollupEnvironment, from: string, to: string, today: string): Promise<number> {
+  return cached(['uniques', config.projectId, environment, from, to], to >= today ? TODAY_CACHE_SECONDS : PAST_CACHE_SECONDS, async () => {
+    const rows = await runHogQL(config, rangeUniquesQuery(from, to, environment))
+    const n = Number(rows[0]?.[0])
+    return Number.isFinite(n) ? n : 0
+  })
+}
+
+// ── Rows for a range ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+type Failure = 'today' | 'hourly' | 'uniques' | 'names'
+
+async function rowsFor(
+  payload: Payload,
+  config: PostHogReadConfig | null,
+  environment: RollupEnvironment,
+  from: string,
+  to: string,
+  today: string,
+  failed: Set<Failure>,
+  meta: Map<string, ContentMeta>,
+  liveContent?: ContentDayRow[],
+): Promise<RangeRows> {
+  const yesterday = addDays(today, -1)
+  let rows = from <= yesterday ? await readRange(payload, environment, from, to < today ? to : yesterday) : emptyRows()
+  if (to >= today) {
+    if (!config) failed.add('today')
+    else
+      try {
+        const live = await todayRows(config, environment, today)
+        rows = mergeRows(rows, live.rows)
+        liveContent?.push(...live.rows.content)
+        for (const [k, m] of live.meta) meta.set(k, m)
+      } catch {
+        failed.add('today')
+      }
+  }
+  return rows
+}
+
+// ── Names ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const relId = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null)
+const ids = (v: unknown): number[] => (Array.isArray(v) ? v.map(relId).filter((x): x is number => x !== null) : [])
+
+async function titles(payload: Payload, collection: 'sections' | 'contributors' | 'categories', list: number[], field: 'title' | 'name'): Promise<Map<number, string>> {
+  const out = new Map<number, string>()
+  if (!list.length) return out
+  const found = await payload.find({ collection, depth: 0, limit: list.length, pagination: false, overrideAccess: true, select: { [field]: true } as never, where: { id: { in: list } } })
+  for (const d of found.docs as unknown as Record<string, unknown>[]) out.set(Number(d.id), String(d[field] ?? ''))
+  return out
+}
+
+/** Titles, addresses, sections, authors and topics for the content in the rows. A staff screen: drafts are named too (`overrideAccess` stated). */
+async function contentInfo(payload: Payload, keys: Iterable<ContentKey>): Promise<Map<ContentKey, ContentInfo>> {
+  const byType = { post: [] as number[], show: [] as number[], clip: [] as number[] }
+  for (const k of keys) {
+    const [type, id] = k.split(':') as [keyof typeof byType, string]
+    byType[type]?.push(Number(id))
+  }
+  const info = new Map<ContentKey, ContentInfo>()
+  const posts: Record<string, unknown>[] = []
+  for (let i = 0; i < byType.post.length; i += 200) {
+    const found = await payload.find({
+      collection: 'posts',
+      depth: 0,
+      limit: 200,
+      pagination: false,
+      overrideAccess: true,
+      draft: false,
+      select: { title: true, path: true, publishedAt: true, section: true, contributors: true, categories: true, format: true, production: true },
+      where: { id: { in: byType.post.slice(i, i + 200) } },
+    })
+    posts.push(...(found.docs as unknown as Record<string, unknown>[]))
+  }
+  const sectionIds = [...new Set(posts.map((p) => relId(p.section)).filter((x): x is number => x !== null))]
+  const authorIds = [...new Set(posts.flatMap((p) => ids(p.contributors)))]
+  const topicIds = [...new Set(posts.flatMap((p) => ids(p.categories)))]
+  const [sections, authors, topics] = await Promise.all([
+    titles(payload, 'sections', sectionIds, 'title'),
+    titles(payload, 'contributors', authorIds, 'name'),
+    titles(payload, 'categories', topicIds, 'title'),
+  ])
+  for (const p of posts) {
+    const sid = relId(p.section)
+    const format = typeof p.format === 'string' ? p.format : null
+    info.set(`post:${Number(p.id)}`, {
+      title: String(p.title ?? ''),
+      href: typeof p.path === 'string' && p.path.startsWith('/') ? p.path : null,
+      adminHref: `/admin/collections/posts/${p.id}`,
+      kind: relId(p.production) !== null && format === 'audio' ? 'episode' : 'story',
+      format,
+      publishedDay: typeof p.publishedAt === 'string' ? stationDayOf(new Date(p.publishedAt)) : null,
+      section: sid !== null && sections.has(sid) ? { id: sid, title: sections.get(sid)! } : null,
+      authors: ids(p.contributors).filter((a) => authors.has(a)).map((a) => ({ id: a, name: authors.get(a)! })),
+      topics: ids(p.categories).filter((t) => topics.has(t)).map((t) => ({ id: t, title: topics.get(t)! })),
+    })
+  }
+  for (const [type, collection, base] of [
+    ['show', 'productions', '/shows/'],
+    ['clip', 'clips', '/video/'],
+  ] as const) {
+    if (!byType[type].length) continue
+    const found = await payload.find({ collection, depth: 0, limit: byType[type].length, pagination: false, overrideAccess: true, select: { title: true, slug: true } as never, where: { id: { in: byType[type] } } })
+    for (const d of found.docs as unknown as Record<string, unknown>[]) {
+      info.set(`${type}:${Number(d.id)}`, {
+        title: String(d.title ?? ''),
+        href: typeof d.slug === 'string' && d.slug ? `${base}${d.slug}` : null,
+        adminHref: `/admin/collections/${collection}/${d.id}`,
+        kind: type,
+        format: null,
+        publishedDay: null,
+        section: null,
+        authors: [],
+        topics: [],
+      })
+    }
+  }
+  return info
+}
+
+// ── The screen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface ContentScreen {
+  choices: ScreenChoices
+  today: string
+  /** The first day the tables hold, for All time. */
+  earliest: string | null
+  attention: Attention
+  tiles: Tile[]
+  breakdowns: Breakdown[]
+  chart: Chart
+  /** Every row of the chosen tab (the screen shows the first `TABLE_ROWS`; the CSV has them all). */
+  table: TableRow[]
+  sections: { id: number; title: string }[]
+  authors: { id: number; name: string }[]
+  hasChartbeat: boolean
+  /** Whether the range has any rolled-up day or live figures at all. */
+  hasData: boolean
+  failed: Failure[]
+  posthogUrl: string | null
+  /** Whether the nightly rollup is switched on here (`ANALYTICS_ROLLUP`). */
+  rollupOn: boolean
+}
+
+export const TABLE_ROWS = 100
+
+export async function loadContentScreen(params: Record<string, unknown>, now = new Date()): Promise<ContentScreen> {
+  const payload = await getPayload({ config: configPromise })
+  const config = posthogReadConfig()
+  const today = stationDayOf(now)
+  const environment = environmentOf(params.env)
+  const earliest = await earliestDay(payload, environment).catch(() => null)
+  const choices = choicesOf(params, today, earliest)
+  const { range, filter } = choices
+  const failed = new Set<Failure>()
+  const meta = new Map<string, ContentMeta>()
+
+  const liveContent: ContentDayRow[] = []
+  const rows = await rowsFor(payload, config, environment, range.from, range.to, today, failed, meta, liveContent)
+  const before = range.against ? await rowsFor(payload, config, environment, range.against.from, range.against.to, today, failed, meta) : null
+
+  let info = new Map<ContentKey, ContentInfo>()
+  try {
+    info = await contentInfo(payload, new Set([...rows.content, ...(before?.content ?? [])].map(keyOf)))
+  } catch {
+    failed.add('names')
+  }
+
+  const content = filterContent(rows.content, info, filter)
+  const beforeContent = before ? filterContent(before.content, info, filter) : []
+
+  // One day: the chart is by hour, asked from PostHog.
+  if (range.grain === 'hour') {
+    if (!config) failed.add('hourly')
+    else
+      try {
+        rows.series = await hourlyRows(config, environment, range.from, today, isFiltered(filter) ? content.filter((r) => r.contentType === 'post').map((r) => r.contentId) : null)
+      } catch {
+        rows.series = []
+        failed.add('hourly')
+      }
+  }
+
+  // Several days under a filter: the chart is the filtered stories' own minutes per day (the stored series are site-wide).
+  if (range.grain !== 'hour' && isFiltered(filter)) {
+    const ids = content.map((r) => r.contentId)
+    const keep = new Set(ids)
+    const yesterday = addDays(today, -1)
+    const stored = range.from <= yesterday ? await readPostDays(payload, environment, range.from, range.to < today ? range.to : yesterday, ids) : []
+    const live = liveContent
+      .filter((r) => r.contentType === 'post' && keep.has(r.contentId))
+      .map((r) => ({ day: today, readSeconds: r.readSeconds, listenSeconds: r.listenSeconds, watchSeconds: r.watchSeconds }))
+    rows.series = seriesOfDays([...stored, ...live])
+  }
+
+  // Uniques over the range: one count from PostHog when it can be asked (`uniquesPlan`), else the sum of days, labelled.
+  const uniquesFor = async (from: string, to: string, r: RangeRows): Promise<Uniques | null> => {
+    if (isFiltered(filter)) return null
+    const plan = uniquesPlan(from, to, today, retentionDays(), { hasChartbeatDays: r.hasChartbeat })
+    if (plan.kind === 'day') return { value: r.site.find((s) => s.dimension === 'total')?.uniques ?? 0, summed: r.hasChartbeat }
+    if (plan.kind === 'sum' || !config) return null
+    try {
+      return { value: await rangeUniques(config, environment, plan.from, plan.to, today), summed: false }
+    } catch {
+      failed.add('uniques')
+      return null
+    }
+  }
+  const now_ = figuresOf(rows, content, filter, await uniquesFor(range.from, range.to, rows))
+  const then = before && range.against ? figuresOf(before, beforeContent, filter, await uniquesFor(range.against.from, range.against.to, before)) : null
+  const beforeViews = then?.figures.pageviews ?? null
+
+  // Under a filter, story length is read from the filtered stories themselves.
+  if (isFiltered(filter)) {
+    const missing = content.filter((r) => r.contentType === 'post' && !meta.has(`post:${r.contentId}`)).map((r) => r.contentId)
+    if (missing.length) for (const [k, m] of await loadContentMeta(payload, missing).catch(() => new Map<string, ContentMeta>())) meta.set(k, m)
+  }
+  const lengthFor = (r: { contentType: string; contentId: number }) => (r.contentType === 'post' ? lengthOf(meta.get(`post:${r.contentId}`)?.words ?? null) : null)
+
+  const sectionsList = await payload
+    .find({ collection: 'sections', depth: 0, limit: 200, pagination: false, overrideAccess: true, select: { title: true }, sort: 'title' })
+    .then((r) => r.docs.map((d) => ({ id: Number(d.id), title: String((d as { title?: string }).title ?? '') })))
+    .catch(() => [])
+  const authorsList = new Map<number, string>()
+  for (const i of info.values()) for (const a of i.authors) authorsList.set(a.id, a.name)
+
+  return {
+    choices,
+    today,
+    earliest,
+    attention: attentionOf(rows, content, filter),
+    tiles: tilesOf(now_.figures, then?.figures ?? null, { uniquesSummed: now_.uniquesSummed, beforeViews }),
+    breakdowns: breakdownsOf(rows, content, filter, lengthFor),
+    chart: chartOf(rows, range.from, range.to, range.grain, choices.by),
+    table: tableOf(choices.tab, choices.format, choices.tab === 'referrers' && isFiltered(filter) ? [] : content, rows.site, info, (d) => dayLabel(d, d.slice(0, 4) !== today.slice(0, 4))),
+    sections: sectionsList,
+    authors: [...authorsList.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+    hasChartbeat: rows.hasChartbeat,
+    hasData: rows.daysWithData > 0,
+    failed: [...failed],
+    posthogUrl: config ? posthogProjectUrl(config.projectId) : null,
+    rollupOn: process.env.ANALYTICS_ROLLUP === 'on',
+  }
+}
