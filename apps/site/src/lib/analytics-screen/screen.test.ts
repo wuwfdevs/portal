@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { canSeeAudience } from '@/access/permissions'
 import { ADMIN_NAV, pruneNav } from '@/lib/admin-nav'
-import type { ContentDayRow, ContentVisitRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
+import type { ContentDayRow, ContentVisitRow, PageDayRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
 import { posthogReadConfig, runHogQL } from '@/lib/audience-report/posthog-api'
 
 import { hourlyQuery, shapeHourly } from './queries'
@@ -29,6 +29,8 @@ import {
   tilesOf,
   type ContentInfo,
   type ContentKey,
+  type PageInfo,
+  type PageKey,
   type RangeRows,
 } from './report'
 import { hrefWith, screenParamsOf } from './url'
@@ -125,6 +127,7 @@ const infos = new Map<ContentKey, ContentInfo>([
 ])
 const rows: RangeRows = {
   content,
+  pages: [],
   site: [
     site('total', 'all', { views: 300, uniques: 200, sessions: 150, recirculated: 120, qualityViews: 75, readSeconds: 9000, listenSeconds: 3000, watchSeconds: 300 }),
     site('source', 'search', { views: 200 }),
@@ -312,6 +315,24 @@ describe('the table', () => {
     // On the Stories tab, after the engagement flags.
     const t = tableOf('stories', 'all', content, rows.site, infos, (d) => d, mix)
     expect(t.find((r) => r.key === 'post:1')!.flags).toEqual(['High social', 'Low search', 'Low mobile'])
+  })
+  it('lists pages beside the stories, marked Page, reading only, with engagement and share flags but never under another tab', () => {
+    const page = (pageKind: PageDayRow['pageKind'], pageId: string, dimension: PageDayRow['dimension'], value: string, v: Partial<PageDayRow>): PageDayRow => ({
+      pageKind, pageId, dimension, value, views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, scrollPctSum: 0, supportSessions: 0, appealsSeen: 0, appealsClicked: 0, ...v,
+    })
+    const home = page('home', '3', 'total', 'all', { views: 300, uniques: 160, qualityViews: 80, attentionViews: 290, readSeconds: 300 * 2, scrollPctSum: 290 * 5 })
+    const pageInfo = new Map<PageKey, PageInfo>([['page:home:3', { title: 'Homepage', href: '/', adminHref: '/admin/collections/pages/3', label: 'Front page' }]])
+    // The site: every story's and page's views together; the home page has almost no social.
+    const mix = mixOf([visit(1, 'source', 'social', { views: 100 }), visit(1, 'source', 'direct', { views: 100 })], [page('home', '3', 'source', 'direct', { views: 290 }), page('home', '3', 'source', 'social', { views: 10 })])
+    const t = tableOf('stories', 'all', content, rows.site, infos, (d) => d, { byContent: mix.byContent, site: mix.site }, { rows: [home], info: pageInfo })
+    const r = t.find((x) => x.key === 'page:home:3')!
+    expect(r).toMatchObject({ title: 'Homepage', chip: 'Page', meta: 'Front page', views: 300, completion: null, href: '/' })
+    expect(r.attention).toEqual({ seconds: 600, readSeconds: 600, listenSeconds: 0, watchSeconds: 0 })
+    // 2 seconds a view against the stories' 50: low engagement; no scroll flag on a page; social 3% against the site's 22%.
+    expect(r.flags).toEqual(['Low engagement', 'Low social'])
+    expect(tableOf('stories', 'read', content, rows.site, infos, (d) => d, null, { rows: [home], info: pageInfo }).some((x) => x.chip === 'Page')).toBe(true)
+    expect(tableOf('stories', 'listen', content, rows.site, infos, (d) => d, null, { rows: [home], info: pageInfo }).some((x) => x.chip === 'Page')).toBe(false)
+    for (const tab of ['sections', 'authors', 'topics'] as const) expect(tableOf(tab, 'all', content, rows.site, infos, (d) => d, null, { rows: [home], info: pageInfo }).some((x) => x.chip === 'Page')).toBe(false)
   })
   it('lists a filter’s referring sites from its stories’ visit rows, with quality views and no visit count', () => {
     const refs = referrerRowsOf([

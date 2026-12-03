@@ -4,8 +4,8 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { ContentDayRow, ContentVisitRow, SiteDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
-import { earliestDay, formClicksBefore, readContentVisits, readPostSeries, readRange, readSupportDay, readSupportRange, replaceDay, rolledUpDays } from '@/lib/analytics-rollup/store'
+import type { ContentDayRow, ContentVisitRow, PageDayRow, SiteDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
+import { earliestDay, formClicksBefore, readContentVisits, readPages, readPostSeries, readRange, readSupportDay, readSupportRange, replaceDay, rolledUpDays } from '@/lib/analytics-rollup/store'
 
 // The Analytics daily tables end to end on a real database: a day is replaced whole (a rerun gives the same rows), the surge test reads the
 // days before it, and a range reads PostHog's rows for a day that has them and Chartbeat's only for a day that does not, never both.
@@ -23,13 +23,16 @@ const total = (views: number, read: number): SiteDayRow => ({ dimension: 'total'
 const visit = (id: number, dimension: ContentVisitRow['dimension'], value: string, views: number, read = 0): ContentVisitRow => ({
   contentType: 'post', contentId: id, dimension, value, views, qualityViews: 0, uniques: views, readSeconds: read, listenSeconds: 0, watchSeconds: 0,
 })
+const page = (pageKind: PageDayRow['pageKind'], pageId: string, dimension: PageDayRow['dimension'], value: string, v: Partial<PageDayRow> = {}): PageDayRow => ({
+  pageKind, pageId, dimension, value, views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, scrollPctSum: 0, supportSessions: 0, appealsSeen: 0, appealsClicked: 0, ...v,
+})
 const support = (clicks: number): SupportDayRow[] => [{ dimension: 'total', value: 'all', appealsSeen: 0, appealsClicked: 0, giveVisits: 0, formClicks: clicks, sessions: 0 }]
 
 describe('the Analytics daily tables', () => {
   let payload: Payload
   const clear = () =>
     Promise.all(
-      ['analytics_content_days', 'analytics_site_days', 'analytics_support_days', 'analytics_content_visit_days'].map((t) =>
+      ['analytics_content_days', 'analytics_site_days', 'analytics_support_days', 'analytics_content_visit_days', 'analytics_page_days'].map((t) =>
         (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }).drizzle.execute(
           sql`DELETE FROM ${sql.raw(t)} WHERE environment = ${ENV} AND day BETWEEN '2003-01-01'::date AND '2003-12-31'::date`,
         ),
@@ -156,5 +159,30 @@ describe('the Analytics daily tables', () => {
     expect(one.arrival).toEqual([expect.objectContaining({ value: 'email', sessions: 6 })])
     expect(one.content).toEqual([{ contentType: 'post', contentId: 1, visits: 7 }])
     expect(await formClicksBefore(payload, ENV, '2003-04-10')).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 9])
+  })
+  it('keeps pages in their own table: written and replaced with the PostHog day, summed over a range, untouched by Chartbeat, never content', async () => {
+    const pages = [
+      page('home', '3', 'total', 'all', { views: 40, readSeconds: 600, supportSessions: 2, appealsSeen: 20, appealsClicked: 1 }),
+      page('home', '3', 'source', 'social', { views: 10 }),
+      page('list', 'latest', 'total', 'all', { views: 5 }),
+    ]
+    await replaceDay(payload, { day: '2003-06-01', environment: ENV, source: 'posthog', content: [content(1, 10, 100)], site: [total(55, 700)], support: support(2), pages })
+    await replaceDay(payload, { day: '2003-06-02', environment: ENV, source: 'posthog', content: [], site: [total(10, 10)], support: support(0), pages: [page('home', '3', 'total', 'all', { views: 10, readSeconds: 60 })] })
+    // A rerun replaces the day's pages; a Chartbeat run leaves them be.
+    await replaceDay(payload, { day: '2003-06-01', environment: ENV, source: 'posthog', content: [content(1, 10, 100)], site: [total(55, 700)], support: support(2), pages })
+    await replaceDay(payload, { day: '2003-06-01', environment: ENV, source: 'chartbeat', content: [content(1, 900, 9000)], site: [total(900, 9000)] })
+    const totals = await readPages(payload, ENV, '2003-06-01', '2003-06-02', ['total'])
+    expect(totals.map((p) => [p.pageKind, p.pageId, p.views, p.readSeconds])).toEqual(
+      expect.arrayContaining([
+        ['home', '3', 50, 660],
+        ['list', 'latest', 5, 0],
+      ]),
+    )
+    expect(totals).toHaveLength(2)
+    expect(await readPages(payload, ENV, '2003-06-01', '2003-06-02', ['source'])).toEqual([expect.objectContaining({ pageKind: 'home', value: 'social', views: 10 })])
+    // No content row was made of a page.
+    expect((await readRange(payload, ENV, '2003-06-01', '2003-06-02')).content.map((r) => r.contentId)).toEqual([1])
+    const one = await readSupportDay(payload, ENV, '2003-06-01')
+    expect(one.pages).toEqual([{ pageKind: 'home', pageId: '3', visits: 2 }])
   })
 })

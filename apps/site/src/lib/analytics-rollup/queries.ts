@@ -35,6 +35,13 @@ export type RollupQueryName =
   | 'visitDevice'
   | 'visitRegion'
   | 'visitFrequency'
+  | 'pageViews'
+  | 'pageEvents'
+  | 'pagePaths'
+  | 'pageVisitSource'
+  | 'pageVisitDevice'
+  | 'pageVisitRegion'
+  | 'pageVisitFrequency'
 
 const check = (day: string, environment: string) => {
   if (!isDay(day) || !(ROLLUP_ENVIRONMENTS as readonly string[]).includes(environment)) throw new Error('Unknown day or environment')
@@ -62,6 +69,12 @@ export function rollupQueries(day: string, environment: RollupEnvironment): Reco
         countIf(properties.max_scroll_pct is not null) as on_page
       from events where ${w} and event = 'content_attention' and properties.view_id is not null and properties.content_id is not null
       group by view, kind, id`
+  // The same for pages that are not content (`page_attention`): reading only, and every view is on the page itself.
+  const pageViews = `select properties.view_id as view, properties.page_kind as kind, properties.page_id as id,
+        any($session_id) as session, any(distinct_id) as who,
+        sum(${int('read_seconds')}) as read, 0 as listen, 0 as watch, count() as on_page, max(${int('max_scroll_pct')}) as scroll
+      from events where ${w} and event = 'page_attention' and properties.view_id is not null and properties.page_id is not null
+      group by view, kind, id`
   const entry = `select $session_id as session,
         argMin(properties.$referring_domain, timestamp) as referrer, argMin(properties.utm_medium, timestamp) as medium,
         argMin(properties.utm_source, timestamp) as utm_source, argMin(properties.$device_type, timestamp) as device,
@@ -73,9 +86,29 @@ export function rollupQueries(day: string, environment: RollupEnvironment): Reco
   // audio heard while reading another page is the story's, and the visit it was heard in is the visit's).
   const measures = `countIf(v.on_page > 0), countIf(v.on_page > 0 and v.read + v.listen + v.watch >= ${QUALITY_SECONDS}),
         count(distinct if(v.on_page > 0, v.who, null)), sum(v.read), sum(v.listen), sum(v.watch)`
-  const byVisit = (columns: string) => `select v.kind, v.id, ${columns}, ${measures}
-      from (${contentViews}) as v left join (${entry}) as s on v.session = s.session
+  const byVisit = (columns: string, views = contentViews) => `select v.kind, v.id, ${columns}, ${measures}
+      from (${views}) as v left join (${entry}) as s on v.session = s.session
       group by v.kind, v.id, ${columns} ${L}`
+  const byFrequency = (views: string, event: string) => `select v.kind, v.id, f.days, ${measures}
+      from (${views}) as v left join (
+        select distinct_id as who, count(distinct toDate(toTimeZone(timestamp, '${STATION_TIME_ZONE}'))) as days
+        from events where ${prior} and event = '$pageview'
+          and distinct_id in (select distinct_id from events where ${w} and event = '${event}')
+        group by who
+      ) as f on v.who = f.who
+      group by v.kind, v.id, f.days ${L}`
+  // Visits in which something was seen before a click through to the donation form.
+  const pathsOf = (event: string, kind: string, id: string) => `select seen.kind, seen.id, count(distinct seen.session)
+      from (
+        select $session_id as session, properties.${kind} as kind, properties.${id} as id, timestamp as at
+        from events where ${w} and event = '${event}' and $session_id is not null
+      ) as seen
+      join (
+        select $session_id as session, min(timestamp) as at
+        from events where ${w} and event = 'conversion_started' and $session_id is not null group by session
+      ) as clicks on seen.session = clicks.session
+      where seen.at < clicks.at
+      group by seen.kind, seen.id ${L}`
   return {
     // Attention seconds per piece of content, all page views together.
     attention: `select properties.content_kind, properties.content_id,
@@ -106,23 +139,13 @@ export function rollupQueries(day: string, environment: RollupEnvironment): Reco
         countIf(event = 'video_started'), countIf(event = 'video_progressed' and toInt(properties.percent) = 100)
       from events where ${w} and event in ('listen_started', 'audio_progressed', 'video_started', 'video_progressed') and properties.content_id is not null
       group by 1, 2 ${L}`,
-    // Membership appeals seen and clicked, by where and on which story.
-    appeals: `select properties.surface, properties.content_id,
+    // Membership appeals seen and clicked, by where, on which story, and on which page when it was a page.
+    appeals: `select properties.surface, properties.content_id, properties.page_kind, properties.page_id,
         countIf(event = 'membership_appeal_shown'), countIf(event = 'membership_appeal_clicked')
       from events where ${w} and event in ('membership_appeal_shown', 'membership_appeal_clicked')
-      group by 1, 2 ${L}`,
+      group by 1, 2, 3, 4 ${L}`,
     // Content seen earlier in the same visit as a click through to the donation form: visits per piece of content.
-    paths: `select seen.kind, seen.id, count(distinct seen.session)
-      from (
-        select $session_id as session, properties.content_kind as kind, properties.content_id as id, timestamp as at
-        from events where ${w} and event = 'content_viewed' and $session_id is not null
-      ) as seen
-      join (
-        select $session_id as session, min(timestamp) as at
-        from events where ${w} and event = 'conversion_started' and $session_id is not null group by session
-      ) as clicks on seen.session = clicks.session
-      where seen.at < clicks.at
-      group by seen.kind, seen.id ${L}`,
+    paths: pathsOf('content_viewed', 'content_kind', 'content_id'),
     // One row per visit: who (the browser's anonymous id, to count browsers and their frequency), how it arrived, the device and GeoIP place of
     // its first page view, and its totals. The site-level breakdowns are made from these in `shape.ts`.
     sessions: `select $session_id, any(distinct_id),
@@ -134,7 +157,7 @@ export function rollupQueries(day: string, environment: RollupEnvironment): Reco
         argMinIf(properties.$geoip_subdivision_1_code, timestamp, event = '$pageview'),
         argMinIf(properties.$geoip_city_name, timestamp, event = '$pageview'),
         countIf(event = '$pageview'),
-        sumIf(${int('read_seconds')}, event = 'content_attention'),
+        sumIf(${int('read_seconds')}, event in ('content_attention', 'page_attention')),
         sumIf(${int('listen_seconds')}, event = 'content_attention'),
         sumIf(${int('watch_seconds')}, event = 'content_attention'),
         countIf(event = '$pageview' and properties.$pathname = '${GIVE_PATH}'),
@@ -142,7 +165,7 @@ export function rollupQueries(day: string, environment: RollupEnvironment): Reco
         countIf(event = 'membership_appeal_clicked'),
         countIf(event = 'conversion_started')
       from events where ${w} and $session_id is not null
-        and event in ('$pageview', 'content_attention', 'membership_appeal_shown', 'membership_appeal_clicked', 'conversion_started')
+        and event in ('$pageview', 'content_attention', 'page_attention', 'membership_appeal_shown', 'membership_appeal_clicked', 'conversion_started')
       group by 1 ${L}`,
     // For each browser seen on the day, on how many of the 30 days before it was it seen. A browser not listed was not seen: new.
     frequency: `select distinct_id, count(distinct toDate(toTimeZone(timestamp, '${STATION_TIME_ZONE}')))
@@ -173,14 +196,23 @@ export function rollupQueries(day: string, environment: RollupEnvironment): Reco
     // By the visit's GeoIP place (`regionOf`).
     visitRegion: byVisit('s.country, s.state, s.city'),
     // By how many of the 30 days before it the viewing browser was seen (`frequencyOf`); a browser not seen before joins as 0, new.
-    visitFrequency: `select v.kind, v.id, f.days, ${measures}
-      from (${contentViews}) as v left join (
-        select distinct_id as who, count(distinct toDate(toTimeZone(timestamp, '${STATION_TIME_ZONE}'))) as days
-        from events where ${prior} and event = '$pageview'
-          and distinct_id in (select distinct_id from events where ${w} and event = 'content_attention')
-        group by who
-      ) as f on v.who = f.who
-      group by v.kind, v.id, f.days ${L}`,
+    visitFrequency: byFrequency(contentViews, 'content_attention'),
+
+    // Pages that are not content (`page_viewed`, `page_attention`), kept apart from content so no editorial figure counts them.
+    // Attention's page views of each page: how many, how many quality views, the sum of their deepest scrolls, browsers, and reading seconds.
+    pageViews: `select kind, id, count(), countIf(read >= ${QUALITY_SECONDS}), sum(scroll), count(distinct who), sum(read)
+      from (${pageViews}) group by kind, id ${L}`,
+    // Views and browsers of each page (`PageSeen`).
+    pageEvents: `select properties.page_kind, properties.page_id, count(), count(distinct distinct_id)
+      from events where ${w} and event = 'page_viewed' and properties.page_id is not null
+      group by 1, 2 ${L}`,
+    // Pages seen earlier in the same visit as a click through to the donation form.
+    pagePaths: pathsOf('page_viewed', 'page_kind', 'page_id'),
+    // Each page's views and reading by its visits' source, device, place and the browser's frequency, as for content.
+    pageVisitSource: byVisit('s.referrer, s.medium, s.utm_source', pageViews),
+    pageVisitDevice: byVisit('s.device', pageViews),
+    pageVisitRegion: byVisit('s.country, s.state, s.city', pageViews),
+    pageVisitFrequency: byFrequency(pageViews, 'page_attention'),
   }
 }
 

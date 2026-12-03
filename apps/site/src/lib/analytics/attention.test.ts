@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { ACTIVE_WINDOW_MS, addCredit, creditFor, drain, newViewId, noteScroll, PLAYING_FLUSH_MS, type AttentionRef, type AttentionState, type Ledger } from './attention'
+import { ACTIVE_WINDOW_MS, addCredit, creditFor, drain, newViewId, noteScroll, PLAYING_FLUSH_MS, type AttentionRef, type AttentionState, type Ledger, type PageAttentionRef } from './attention'
 import { createAttentionClock } from './attention-clock'
 import { listItemTrackContent, storyTrackContent } from './engagement'
-import { parseEvent, type ContentAttentionEvent } from './events'
+import { parseEvent, type ContentAttentionEvent, type PageAttentionEvent } from './events'
 
 const story: AttentionRef = { content_id: '881', content_kind: 'story' }
 const episode: AttentionRef = { content_id: '902', content_kind: 'episode' }
 const clip: AttentionRef = { content_id: '12', content_kind: 'clip' }
+const home: PageAttentionRef = { page_id: '3', page_kind: 'home' }
 
 const state = (over: Partial<AttentionState> = {}): AttentionState => ({ visible: true, lastActivityAt: 0, page: story, audio: null, video: null, ...over })
 
@@ -68,7 +69,8 @@ describe('the ledger', () => {
 function harness({ visible = true } = {}) {
   let now = 1_000_000
   let byte = 0
-  const sent: ContentAttentionEvent[] = []
+  const sent: (ContentAttentionEvent | PageAttentionEvent)[] = []
+  const content = () => sent.filter((e): e is ContentAttentionEvent => e.name === 'content_attention')
   const clock = createAttentionClock({
     now: () => now,
     send: (e) => sent.push(e),
@@ -76,7 +78,13 @@ function harness({ visible = true } = {}) {
     path: '/2026-12-01/a-story',
     visible,
   })
-  return { clock, sent, wait: (ms: number) => (now += ms), total: (field: 'read_seconds' | 'listen_seconds' | 'watch_seconds', ref: AttentionRef) => sent.filter((e) => e.content_id === ref.content_id).reduce((n, e) => n + e[field], 0) }
+  return {
+    clock,
+    sent,
+    content,
+    wait: (ms: number) => (now += ms),
+    total: (field: 'read_seconds' | 'listen_seconds' | 'watch_seconds', ref: AttentionRef) => content().filter((e) => e.content_id === ref.content_id).reduce((n, e) => n + e[field], 0),
+  }
 }
 
 describe('the clock', () => {
@@ -130,7 +138,7 @@ describe('the clock', () => {
     expect(total('listen_seconds', episode)).toBe(120)
   })
   it('gives each page view its own id, and credits audio to the view it played through', () => {
-    const { clock, sent, wait } = harness()
+    const { clock, sent, wait, content } = harness()
     clock.setPage(story, '/2026-12-01/a-story')
     clock.setAudio(episode)
     wait(10_000)
@@ -138,14 +146,14 @@ describe('the clock', () => {
     clock.navigate('/')
     wait(10_000)
     clock.flush()
-    expect(sent.map((e) => [e.content_id, e.listen_seconds])).toEqual([
+    expect(content().map((e) => [e.content_id, e.listen_seconds])).toEqual([
       ['902', 10],
       ['902', 10],
     ])
     expect(sent[0]!.view_id).not.toBe(sent[1]!.view_id)
   })
   it('starts a new view when a page names a new path before the layout does', () => {
-    const { clock, sent, wait } = harness()
+    const { clock, wait, content } = harness()
     clock.setPage(story, '/2026-12-01/a-story')
     wait(2_000)
     const first = clock.viewId
@@ -155,7 +163,7 @@ describe('the clock', () => {
     clock.navigate('/shows/x/2026-12-01/ep')
     wait(2_000)
     clock.flush()
-    expect(sent.map((e) => [e.content_id, e.read_seconds])).toEqual([
+    expect(content().map((e) => [e.content_id, e.read_seconds])).toEqual([
       ['881', 2],
       ['902', 2],
     ])
@@ -173,6 +181,50 @@ describe('the clock', () => {
     clock.flush()
     expect(total('watch_seconds', clip)).toBe(30)
     expect(total('read_seconds', clip)).toBe(1)
+  })
+})
+
+describe('a page that is not content', () => {
+  it('earns reading as page_attention, apart from content, with its scroll', () => {
+    const { clock, sent, wait } = harness()
+    clock.navigate('/')
+    clock.setPage(home, '/')
+    clock.scroll(0.4)
+    wait(6_000)
+    clock.flush()
+    expect(sent).toEqual([{ name: 'page_attention', view_id: clock.viewId, page_id: '3', page_kind: 'home', read_seconds: 5, max_scroll_pct: 40 }])
+    expect(sent.every((e) => parseEvent(e) !== null)).toBe(true)
+  })
+  it('never earns listening: audio started on the home page is credited to its story, and the page keeps only the seconds nothing played', () => {
+    const { clock, sent, wait, total } = harness()
+    clock.navigate('/')
+    clock.setPage(home, '/')
+    wait(3_000)
+    clock.activity()
+    clock.setAudio(episode)
+    wait(30_000)
+    clock.flush()
+    expect(total('listen_seconds', episode)).toBe(30)
+    expect(sent.filter((e) => e.name === 'page_attention').map((e) => e.read_seconds)).toEqual([3])
+  })
+  it('keeps a page and a story with the same id apart, and moving from one to the other is a new view', () => {
+    const { clock, sent, wait } = harness()
+    const section: PageAttentionRef = { page_id: '881', page_kind: 'section' }
+    clock.navigate('/local-news')
+    clock.setPage(section, '/local-news')
+    wait(2_000)
+    clock.clearPage(section)
+    clock.setPage(story, '/2026-12-01/a-story')
+    wait(2_000)
+    clock.flush()
+    expect(sent.map((e) => [e.name, e.read_seconds])).toEqual([
+      ['page_attention', 2],
+      ['content_attention', 2],
+    ])
+  })
+  it('is a reading credit only, never a listening or watching one', () => {
+    expect(creditFor(state({ page: home }), 0, 1000)).toEqual({ bucket: 'read', ref: home, ms: 1000 })
+    expect(drain(addCredit(new Map(), { bucket: 'read', ref: home, ms: 2500 })).events).toEqual([{ page_id: '3', page_kind: 'home', read_seconds: 2, max_scroll_pct: 0 }])
   })
 })
 

@@ -21,6 +21,7 @@ export interface RollupSummary {
   siteRows: number
   supportRows: number
   visitRows: number
+  pageRows: number
   surge: boolean
   /** Queries that reached the row limit (`ROW_LIMIT`); the day is written, but those totals may be low. */
   truncated: RollupQueryName[]
@@ -75,7 +76,7 @@ export async function rollupDay(
   for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) results[name] = await runHogQL(posthog, query, fetchImpl)
   const meta = await loadContentMeta(payload, postIdsOf(results))
   const shaped = shapeDay(results, meta)
-  const stored = await replaceDay(payload, { day, environment, source: 'posthog', content: shaped.content, site: shaped.site, support: shaped.support, visits: shaped.visits })
+  const stored = await replaceDay(payload, { day, environment, source: 'posthog', content: shaped.content, site: shaped.site, support: shaped.support, visits: shaped.visits, pages: shaped.pages })
   return {
     day,
     environment,
@@ -83,6 +84,7 @@ export async function rollupDay(
     siteRows: shaped.site.length,
     supportRows: shaped.support.length,
     visitRows: shaped.visits.length,
+    pageRows: shaped.pages.length,
     surge: stored?.surge ?? false,
     truncated: shaped.truncated,
   }

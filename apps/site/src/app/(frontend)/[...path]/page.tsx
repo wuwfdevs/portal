@@ -13,6 +13,8 @@ import { EventView } from '@/components/Events/EventView'
 import { PayloadRedirects } from '@/components/PayloadRedirects'
 import { ShowView } from '@/components/Show/ShowView'
 import { ContentSeen } from '@/components/Analytics/ContentSeen'
+import { PageSeen } from '@/components/Analytics/PageSeen'
+import { listPageRef, pageRefOf } from '@/lib/analytics/pages'
 import { showContentRef, storyContentRef } from '@/lib/analytics/engagement'
 import { ThemedListView } from '@/components/Show/themed/ThemedListView'
 import { ThemedShowView } from '@/components/Show/themed/ThemedShowView'
@@ -148,8 +150,11 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
     // A list the hub's strip links to (the Voyager's Campus, Sports...) is one of the hub's pages, so it keeps the strip; later pages of the list count as the list.
     const base = listHref(kind, result.data.slug, 1)
     const hub = await hubSetLinkingTo(base)
+    // A list is a page, not content: every page of it counts as the one list (`PageSeen`).
+    const seen = kind === 'latest' ? listPageRef('latest') : pageRefOf(kind, targetId)
     return (
       <>
+        {!draft && <PageSeen page={seen} />}
         {hub && <HubNav setId={hub} url={base} />}
         <StoryListView clips={clips} data={result.data} rail={placements.rail} top={top} />
       </>
@@ -165,7 +170,13 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
       </>
     )
   }
-  if (result.kind === 'event') return <EventView data={result.data} />
+  if (result.kind === 'event')
+    return (
+      <>
+        {!draft && <PageSeen page={pageRefOf('event', result.data.event.id)} />}
+        <EventView data={result.data} />
+      </>
+    )
   if (result.kind === 'themed-show')
     return (
       <>
@@ -187,7 +198,14 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
       </>
     )
   }
-  return <PageView draft={draft} page={result.doc as Page} url={result.url} />
+  // Any other page record (a page of sections, the giving and sponsor pages) is a page, not content.
+  const page = result.doc as Page
+  return (
+    <>
+      {!draft && <PageSeen page={pageRefOf(page.isHome ? 'home' : 'page', page.id)} />}
+      <PageView draft={draft} page={page} url={result.url} />
+    </>
+  )
 }
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {

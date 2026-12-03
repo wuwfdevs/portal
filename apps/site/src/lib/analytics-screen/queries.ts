@@ -14,7 +14,8 @@ export const HOURLY_MAX_IDS = 500
 
 /**
  * Attention seconds for one day by hour (station time) and by how the visit arrived (PostHog's session table: the visit's first referrer and
- * campaign tags, the same inputs `sourceOf` reads in the rollup). With `postIds`, only those stories' and episodes' attention.
+ * campaign tags, the same inputs `sourceOf` reads in the rollup): the whole site's, pages' reading included, as the site totals count it. With
+ * `postIds`, only those stories' and episodes' attention.
  */
 export function hourlyQuery(day: string, environment: RollupEnvironment, postIds: readonly number[] | null = null): string {
   const w = between(day, addDays(day, 1), environment)
@@ -28,7 +29,7 @@ export function hourlyQuery(day: string, environment: RollupEnvironment, postIds
   return `select toHour(toTimeZone(timestamp, '${STATION_TIME_ZONE}')) as hour,
       session.$entry_referring_domain, session.$entry_utm_medium, session.$entry_utm_source,
       sum(coalesce(toInt(properties.read_seconds), 0)), sum(coalesce(toInt(properties.listen_seconds), 0)), sum(coalesce(toInt(properties.watch_seconds), 0))
-    from events where ${w} and event = 'content_attention'${only}
+    from events where ${w} and ${postIds ? `event = 'content_attention'${only}` : `event in ('content_attention', 'page_attention')`}
     group by 1, 2, 3, 4 limit 50000`
 }
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { currentHref, type NavNode } from '@/lib/admin-nav'
-import type { ContentDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
+import type { ContentDayRow, PageDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
 import type { SupportDay } from '@/lib/analytics-rollup/store'
 
-import type { ContentInfo, ContentKey } from './report'
+import type { ContentInfo, ContentKey, PageInfo, PageKey } from './report'
 import {
   fmtPerThousand,
   rateGroupsOf,
@@ -15,6 +15,8 @@ import {
   surgeDaysOf,
   surgePanelOf,
   totalsOf,
+  weekdayUsualOf,
+  whoClicksOf,
   withSurge,
   type SupportTotals,
 } from './support'
@@ -137,6 +139,36 @@ describe('a surge day', () => {
       ['Direct', 0.15],
     ])
   })
+  it('names arrivals by network and newsletter, ranks pages with the content, and compares the day with its weekday', () => {
+    const pageInfo = new Map<PageKey, PageInfo>([['page:home:3', { title: 'Homepage', href: '/', adminHref: '/admin/collections/pages/3', label: 'Front page' }]])
+    const p = surgePanelOf(
+      day('2026-11-17', 21, { trailingMean: 5.8, surge: true }),
+      {
+        arrival: [row('arrival', 'facebook', { sessions: 9 }), row('arrival', 'newsletter', { sessions: 3 })],
+        content: [{ contentType: 'post', contentId: 1, visits: 11 }],
+        pages: [
+          { pageKind: 'home', pageId: '3', visits: 4 },
+          { pageKind: 'page', pageId: '40', visits: 12 },
+        ],
+      },
+      info,
+      label,
+      10,
+      { pageInfo, weekdayUsual: { mean: 6, days: 4 } },
+    )
+    expect(p.weekday).toBe('Usual for a Tuesday: 6 · 15 more than expected')
+    expect(p.content.map((c) => [c.title, c.chip, c.meta])).toEqual([
+      ['Page (page 40)', 'Page', null],
+      ['Bridge reopens', 'Read', 'Jo Reporter · 2026-11-17'],
+      ['Homepage', 'Page', 'Front page'],
+    ])
+    expect(p.arrival.map((a) => a.label)).toEqual(['Facebook', 'Newsletter'])
+  })
+  it('makes a weekday usual from at least two of the four same weekdays before', () => {
+    const days = [day('2026-11-10', 8), day('2026-11-03', 4), day('2026-11-16', 50), day('2026-10-20', 6)]
+    expect(weekdayUsualOf(days, '2026-11-17')).toEqual({ mean: 6, days: 3 })
+    expect(weekdayUsualOf([day('2026-11-10', 8)], '2026-11-17')).toBeNull()
+  })
   it('shows no arrival shares from fewer than 10 visits', () => {
     expect(surgePanelOf(day('2026-11-18', 12), { arrival: [row('arrival', 'email', { sessions: 9 })], content: [] }, info, label).arrival).toEqual([])
   })
@@ -155,6 +187,21 @@ describe('content that led to support', () => {
       ['post:2', null],
     ])
     expect(supportTableOf(rows, info, 'appeal', label).map((r) => r.key)).toEqual(['post:2', 'post:1'])
+  })
+  it('lists pages beside the content, marked Page, with the appeals seen on them', () => {
+    const page = (pageKind: PageDayRow['pageKind'], pageId: string, v: Partial<PageDayRow>): PageDayRow => ({
+      pageKind, pageId, dimension: 'total', value: 'all', views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, scrollPctSum: 0, supportSessions: 0, appealsSeen: 0, appealsClicked: 0, ...v,
+    })
+    const pageInfo = new Map<PageKey, PageInfo>([['page:home:3', { title: 'Homepage', href: '/', adminHref: '/admin/collections/pages/3', label: 'Front page' }]])
+    const pages = [page('home', '3', { views: 4000, appealsSeen: 4300, appealsClicked: 96, supportSessions: 14 }), page('section', '9', { views: 10 })]
+    const t = supportTableOf(rows, info, 'form', label, { rows: pages, info: pageInfo })
+    expect(t.map((r) => [r.title, r.chip, r.meta, r.toForm])).toEqual([
+      ['Bridge reopens', 'Read', 'Jo Reporter · 2026-11-17', 16],
+      ['Homepage', 'Page', 'Front page', 14],
+      ['Story 2 (no longer found)', null, null, 2],
+    ])
+    expect(t[1]).toMatchObject({ seen: 4300, clicked: 96, perThousand: 3.5 })
+    expect(supportTableOf(rows, info, 'appeal', label, { rows: pages, info: pageInfo })[0]!.title).toBe('Homepage')
     expect(fmtPerThousand(5)).toBe('5.0')
     expect(fmtPerThousand(null)).toBe('—')
   })
@@ -166,20 +213,39 @@ describe('content that led to support', () => {
 })
 
 describe('appeal click rates', () => {
-  it('gives a rate by place, format and frequency only from 500 appeals seen', () => {
+  it('gives a rate by place and format only from 500 appeals seen, then who clicks to give', () => {
     const g = rateGroupsOf([
       row('surface', 'home', { appealsSeen: 400, appealsClicked: 8 }),
       row('surface', 'story', { appealsSeen: 1000, appealsClicked: 20 }),
       row('surface', 'story', { appealsSeen: 1000, appealsClicked: 30 }),
       row('format', 'audio', { appealsSeen: 600, appealsClicked: 18 }),
     ])
-    expect(g.map((x) => x.title)).toEqual(['Appeal click rate by place', 'Appeal click rate by format', 'Appeal click rate by visitor frequency'])
+    expect(g.map((x) => x.title)).toEqual(['Appeal click rate by place', 'Appeal click rate by format', 'Who clicks to give'])
     expect(g[0]!.rows).toEqual([
-      { value: 'story', label: 'In a story', seen: '2,000', rate: 0.025 },
-      { value: 'home', label: 'Home page', seen: '400', rate: null },
+      { value: 'story', label: 'In a story', sub: '2,000 seen', rate: 0.025, held: null },
+      { value: 'home', label: 'Home page', sub: '400 seen', rate: null, held: 'Under 500 seen' },
     ])
     expect(g[1]!.rows[0]).toMatchObject({ label: 'Audio stories and episodes', rate: 0.03 })
-    expect(g[2]).toMatchObject({ rows: [], empty: 'No appeals seen in this range.' })
+    expect(g[2]).toMatchObject({ rows: [], empty: 'No clicks to the donation form in this range.' })
+  })
+  it('shares the clicks to the form by visitor frequency, loyal first, only from 10 clicks in all', () => {
+    const who = whoClicksOf([
+      row('frequency', 'new', { formClicks: 2 }),
+      row('frequency', 'loyal', { formClicks: 7 }),
+      row('frequency', 'returning', { formClicks: 3 }),
+      row('frequency', 'loyal', { formClicks: 0, appealsSeen: 40 }),
+    ])
+    expect(who.measure).toBe('share')
+    expect(who.rows.map((r) => [r.label, r.sub, Math.round((r.rate ?? 0) * 100)])).toEqual([
+      ['Loyal', 'fewer than 10 clicks', 58],
+      ['Returning', 'fewer than 10 clicks', 25],
+      ['New', 'fewer than 10 clicks', 17],
+    ])
+    const few = whoClicksOf([row('frequency', 'loyal', { formClicks: 4 }), row('frequency', 'new', { formClicks: 1 })])
+    expect(few.rows.map((r) => [r.rate, r.held])).toEqual([
+      [null, 'Fewer than 10 clicks in all'],
+      [null, 'Fewer than 10 clicks in all'],
+    ])
   })
 })
 
