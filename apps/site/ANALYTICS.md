@@ -233,7 +233,7 @@ the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migr
   the donation form in the same visit; one row per visit (`$session_id`: arrival, device and GeoIP of its first page view, its totals); each
   browser's days seen in the 30 days before; clicks to the form by frequency chosen. Only checked days and fixed words reach a query.
 - **What is kept** (aggregates only: no browser id, visit id, address or page path):
-  - `analytics_content_days`: per day, environment, source (`posthog` or `chartbeat`) and content (`post`, `production`, `clip` and its id):
+  - `analytics_content_days`: per day, environment, source (`posthog` or `chartbeat`) and content (`post`, `show`, `clip` and its id):
     views, uniques, quality views, attention views, read, listen and watch seconds, the sum of deepest scrolls, engaged reads, audio and video
     starts and completions, appeals seen and clicked, and visits in which it came before a click to the donation form.
   - `analytics_site_days`: per day the `total` row and breakdowns by `source` (search, social, ai, direct, email, internal, links; AI
@@ -263,24 +263,47 @@ the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migr
   pages) count in the day's total only, and the script prints the largest. Chartbeat counts every visitor; PostHog counts only those who did
   not decline, so PostHog days are lower than the Chartbeat days before them.
 
-## The Audience screen
+## The Analytics screens
 
-Staff read the numbers in the admin, not in PostHog: **Audience > Analytics** (`/admin/audience`, owner, 2026-11-26; the heading was "Members & accounts"), a custom admin
-view (`components/admin/AudienceReport`, registered in `payload.config.ts` under `admin.components.views` and linked from the sidebar tree as
-a `view` item, `lib/admin-nav.ts`). The site's server asks PostHog's query API with a **read-only personal key** (`POSTHOG_PERSONAL_API_KEY`,
-scope `query:read`, server only; `POSTHOG_PROJECT_ID`) and draws the answers in the admin's own look. Nothing is embedded and nothing is
-public: the admin login is the lock (a shared PostHog dashboard would be readable by anyone with its link).
+Staff read the numbers in the admin, not in PostHog. **Analytics** is its own sidebar heading, after Pages (owner's brief, 2026-12-02; it
+replaces the old Audience > Analytics screen, and `/admin/audience` redirects to it): **Content** (`/admin/analytics`) and, in phase 4,
+**Support**. Each is a custom admin view (`components/admin/Analytics`, registered in `payload.config.ts` under `admin.components.views` with
+`exact: true`, and a `view` item in `lib/admin-nav.ts`). Nothing is embedded and nothing is public: the admin login is the lock.
 
-- **Who sees it:** any staff member with any site permission (`canSeeAudience`, `access/permissions.ts`); the screen checks it itself and the
-  sidebar hides the link from anyone else.
-- **What it shows** (`lib/audience-report/queries.ts`, HogQL; `shape.ts`, pure): page views, visitors, visits, listening hours and listens;
-  page views by day; listening by stream (channel or on-demand audio, named from the CMS); the top stories, episodes and shows with how many
-  views became engaged reads or plays; membership appeals seen and clicked by place; clicks to the donation form by frequency; and where
-  visits come from. Totals only: never a person, an address or a replay ("Open in PostHog" goes to those).
-- **Range:** the last 7, 28 or 90 days, the public site or staging (`?days=&env=`; only those values ever reach a query). Answers are kept
-  15 minutes per range (`unstable_cache`); a failed query is never kept, and only its panel says so.
-- **Counts only visitors who did not decline**, and PostHog drops bots, so it is lower than raw traffic; the sponsor placement counts stay the
-  sponsor figures.
+- **Who sees it:** any staff member with any site permission (`canSeeAudience`, `access/permissions.ts`), in `VIEW_ACCESS`
+  (`components/admin/Nav`); the screen checks it itself (`Analytics/Frame.tsx`) and the sidebar hides the links from anyone else. The CSV
+  export (`/api/analytics/export`) checks the same rule: 401 without a sign-in, 403 without the permission.
+- **Where the figures come from** (`lib/analytics-screen/load.ts`): every day before today from the daily tables ("The rollup",
+  `readRange`, a Chartbeat day only where no PostHog day exists); **today** from PostHog directly, by running the rollup's own nine queries for
+  today and shaping them as the rollup would (`todayRows`), kept five minutes for every viewer (`unstable_cache`, `TODAY_CACHE_SECONDS`). A
+  one-day range's chart is by hour, asked from PostHog (`hourlyQuery`, by the visit's arrival; kept an hour for a past day). Uniques over
+  several days are one PostHog count where it can be asked (`rangeUniquesQuery`), else the labelled sum of days. A failed part is named in a
+  notice and the rest is shown; a failed read is never cached.
+- **The toolbar** (`Toolbar.tsx`, `DateRangeMenu.tsx`): the date button opens the range menu (Today, Yesterday, Last 7, 28 and 90 days, This
+  year, Last 12 months, All time; two months to pick a custom range; Compare with the previous period, the same period last year or nothing;
+  Apply). Every preset but Today ends yesterday, because today is partial. Then Section and Author, and the ⋯ menu: Export CSV (the table
+  as shown, every row), Open in PostHog, and the public site or staging. **The range is in the address** (`?range=` or `?from=&to=`,
+  `?compare=`), checked again on the server (`parseRange`, `range.ts`): a custom range needs two real days, from before to, neither after
+  today, nothing before 2000, at most ten years; anything else falls back to yesterday. Every other choice (`?section=`, `?author=`, `?tab=`,
+  `?format=`, `?by=`, `?env=`) is checked against a fixed list or as a whole number (`url.ts`).
+- **What Content shows** (`lib/analytics-screen/report.ts`, pure and tested): attention minutes with the reading, listening and watching split;
+  six tiles (page views, quality views, uniques, average engaged time, recirculation, reading minutes) with the change against the comparison
+  (none when the comparison has fewer than 10 views); engaged minutes over time by source or by format, by hour, day, week (from Sunday) or
+  month as the range's length decides (`grainOf`); breakdowns by visitor frequency, source, region (Pensacola area, Okaloosa, rest of
+  Florida, out of state), device, story length and format; and the table, with tabs Stories, Sections, Authors, Topics and Referrers and a
+  format filter (all, read, listen, watch): attention minutes with a split bar, views, quality views, uniques, average engaged time,
+  completion (audio heard to the end, with at least 10 starts) and flags. **Titles, authors, sections, topics and dates are joined from
+  Payload by id** (`contentInfo`); the daily tables hold none of them.
+- **A section or author filter** keeps only stories (`filterContent`): the tiles, the chart (the stories' own minutes per day,
+  `readPostDays`) and the table follow it; recirculation and the site-wide breakdowns (frequency, source, region, device) say "Site-wide only",
+  because a visit is not kept per story; story length is read from the filtered stories; uniques are the labelled sum.
+- **Flags** (25 views or more in the range, `FLAG_MIN_VIEWS`): Strong engagement (average engaged time at least 1.5 times the range's),
+  Low engagement (at most half), Shallow scroll (average deepest scroll under 25%), Few finish (under 20% of audio starts heard to the end).
+  Any count under 10 shows as "fewer than 10", on screen and in the CSV.
+- **Not on Content, on purpose:** the home page and section pages (they are not content, so they count in the totals only), a "Low social"
+  flag (the source of a visit is not kept per story), and live-stream listening (the old screen's panel: live streams are out of scope here).
+- **Counts only visitors who did not decline**, and PostHog drops bots, so it is lower than Chartbeat's history; the sponsor placement counts
+  stay the sponsor figures.
 
 ## Order of work
 
@@ -299,4 +322,5 @@ public: the admin login is the lock (a shared PostHog dashboard would be readabl
    booking work.
 7. **The Analytics screens (Chartbeat replacement), in phases:** (1) **built 2026-12-02:** `content_attention`, story audio carrying its
    content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) **built 2026-12-02:** the nightly rollup into the
-   site's own tables and the Chartbeat history import ("The rollup"); (3) Analytics > Content; (4) Analytics > Support.
+   site's own tables and the Chartbeat history import ("The rollup"); (3) **built 2026-12-02:** Analytics > Content ("The Analytics
+   screens"); (4) Analytics > Support.

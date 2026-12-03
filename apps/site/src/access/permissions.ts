@@ -40,7 +40,7 @@ export const publishedOrContentStaff: Access = ({ req }) => {
 export const isStaff = ({ req }: { req: PayloadRequest }): boolean => Boolean(req.user)
 
 /**
- * Who may see the Audience screen (`components/admin/AudienceReport`): any staff member holding any site permission (every role has one), so
+ * Who may see the Analytics screens (`components/admin/Analytics`): any staff member holding any site permission (every role has one), so
  * editors, publishers, sponsorship and membership staff all see how the site is used. It shows totals only, never a person. Narrow it here.
  */
 export function canSeeAudience(user: WithRoles): boolean {
