@@ -22,8 +22,12 @@ describe('the product-analytics events', () => {
       { name: 'audio_progressed', audio_id: 'audio-12', percent: 50, content_id: '881', content_kind: 'episode' },
       { name: 'content_viewed', content_id: '881', content_kind: 'episode', format: 'audio', show_id: '4', topic_id: null },
       { name: 'content_engaged', content_id: '881', content_kind: 'story', engagement_kind: 'read' },
-      { name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'story', content_id: '881' },
-      { name: 'membership_appeal_clicked', appeal_kind: 'support', surface: 'section', content_id: null },
+      { name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'story', content_id: '881', page_kind: null, page_id: null },
+      { name: 'membership_appeal_clicked', appeal_kind: 'support', surface: 'section', content_id: null, page_kind: 'page', page_id: '14' },
+      { name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'home', content_id: null, page_kind: 'home', page_id: '3' },
+      { name: 'page_viewed', page_kind: 'home', page_id: '3' },
+      { name: 'page_viewed', page_kind: 'list', page_id: 'latest' },
+      { name: 'page_attention', page_kind: 'section', page_id: '7', view_id: 'Ab3dEf6hIj9kLm0p', read_seconds: 13, max_scroll_pct: 40 },
       { name: 'content_attention', content_id: '881', content_kind: 'story', view_id: 'Ab3dEf6hIj9kLm0p', read_seconds: 42, listen_seconds: 0, watch_seconds: 0, max_scroll_pct: 80 },
       { name: 'content_attention', content_id: '12', content_kind: 'clip', view_id: 'Ab3dEf6hIj9kLm0p', read_seconds: 0, listen_seconds: 0, watch_seconds: 60, max_scroll_pct: null },
       { name: 'video_started', content_id: '12', video_id: '40', series_id: null },
@@ -40,7 +44,15 @@ describe('the product-analytics events', () => {
     expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1', content_id: null, content_kind: null, seconds: 90_000 })).toBeNull()
     expect(parseEvent({ name: 'audio_progressed', audio_id: 'audio-1', percent: 33, content_id: null, content_kind: null })).toBeNull()
     expect(parseEvent({ name: 'conversion_started', surface: 'give_page', frequency: 'monthly', amount: 50 })).toBeNull()
-    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'popup', content_id: null })).toBeNull()
+    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'popup', content_id: null, page_kind: null, page_id: null })).toBeNull()
+    // An appeal without the page it sat on (the shape before pages were measured) is refused, as is a page that is not a kind of page.
+    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'home', content_id: null })).toBeNull()
+    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'home', content_id: null, page_kind: 'story', page_id: '3' })).toBeNull()
+    // Pages: a kind from the list, an id that is an id, reading only (no listening or watching rides along), and a scroll depth always.
+    expect(parseEvent({ name: 'page_viewed', page_kind: 'story', page_id: '3' })).toBeNull()
+    expect(parseEvent({ name: 'page_viewed', page_kind: 'page', page_id: 'Support WUWF today' })).toBeNull()
+    expect(parseEvent({ name: 'page_attention', page_kind: 'home', page_id: '3', view_id: 'v1', read_seconds: 4, listen_seconds: 2, max_scroll_pct: 10 })).toBeNull()
+    expect(parseEvent({ name: 'page_attention', page_kind: 'home', page_id: '3', view_id: 'v1', read_seconds: 4, max_scroll_pct: null })).toBeNull()
     // The appeal and listening events now carry the content's id: one sent without it is refused, so an old shape never mixes in.
     expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'story' })).toBeNull()
     expect(parseEvent({ name: 'listen_started', source: 'live', stream_id: 'channel-1' })).toBeNull()

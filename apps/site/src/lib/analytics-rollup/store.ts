@@ -3,7 +3,7 @@ import type { Payload } from 'payload'
 
 import { addDays, isDay } from './days'
 import type { RollupEnvironment } from './queries'
-import type { ContentDayRow, ContentVisitRow, SiteDayRow, SupportDayRow, VisitDimension } from './shape'
+import type { ContentDayRow, ContentVisitRow, PageDayRow, SiteDayRow, SupportDayRow, VisitDimension } from './shape'
 import { isSurge, SURGE_WINDOW_DAYS, trailingMean } from './thresholds'
 
 /**
@@ -36,6 +36,8 @@ export interface DayWrite {
   support?: readonly SupportDayRow[]
   /** PostHog only: Chartbeat has no visits. */
   visits?: readonly ContentVisitRow[]
+  /** PostHog only: Chartbeat's history has no pages that are not content. */
+  pages?: readonly PageDayRow[]
 }
 
 /**
@@ -67,6 +69,15 @@ export async function replaceDay(payload: Payload, write: DayWrite): Promise<{ s
         sql`INSERT INTO analytics_content_visit_days (day, environment, content_type, content_id, dimension, value, views, quality_views, uniques, read_seconds, listen_seconds, watch_seconds)`,
         (r) => sql`(${day}::date, ${environment}, ${r.contentType}, ${r.contentId}, ${r.dimension}, ${r.value}, ${r.views}, ${r.qualityViews}, ${r.uniques}, ${r.readSeconds},
           ${r.listenSeconds}, ${r.watchSeconds})`,
+      )
+      await tx.execute(sql`DELETE FROM analytics_page_days WHERE day = ${day}::date AND environment = ${environment}`)
+      await insertChunks(
+        tx,
+        write.pages ?? [],
+        sql`INSERT INTO analytics_page_days (day, environment, page_kind, page_id, dimension, value, views, uniques, quality_views, attention_views, read_seconds,
+          scroll_pct_sum, support_sessions, appeals_seen, appeals_clicked)`,
+        (r) => sql`(${day}::date, ${environment}, ${r.pageKind}, ${r.pageId}, ${r.dimension}, ${r.value}, ${r.views}, ${r.uniques}, ${r.qualityViews}, ${r.attentionViews},
+          ${r.readSeconds}, ${r.scrollPctSum}, ${r.supportSessions}, ${r.appealsSeen}, ${r.appealsClicked})`,
       )
     }
     await insertChunks(
@@ -235,6 +246,41 @@ export async function readContentVisits(
   return out
 }
 
+/**
+ * The page rows summed over `from`–`to`, per page, dimension and value: the totals (`total`), and for the share flags or a page's breakdowns its
+ * visit dimensions. PostHog's days only (pages were not measured before).
+ */
+export async function readPages(payload: Payload, environment: RollupEnvironment, from: string, to: string, dimensions: readonly PageDayRow['dimension'][]): Promise<PageDayRow[]> {
+  if (!isDay(from) || !isDay(to)) throw new Error('Not a day')
+  const dims = dimensions.filter((x) => ['total', 'source', 'referrer', 'device', 'region', 'frequency'].includes(x))
+  if (!dims.length) return []
+  const res = await db(payload).execute(sql`
+    SELECT page_kind, page_id, dimension, value, sum(views) views, sum(uniques) uniques, sum(quality_views) quality_views, sum(attention_views) attention_views,
+      sum(read_seconds) read_seconds, sum(scroll_pct_sum) scroll_pct_sum, sum(support_sessions) support_sessions, sum(appeals_seen) appeals_seen,
+      sum(appeals_clicked) appeals_clicked
+    FROM analytics_page_days
+    WHERE environment = ${environment} AND day BETWEEN ${from}::date AND ${to}::date AND dimension IN (${sql.join(
+      dims.map((x) => sql`${x}`),
+      sql`, `,
+    )})
+    GROUP BY page_kind, page_id, dimension, value`)
+  return ((res.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+    pageKind: String(r.page_kind) as PageDayRow['pageKind'],
+    pageId: String(r.page_id),
+    dimension: String(r.dimension) as PageDayRow['dimension'],
+    value: String(r.value),
+    views: n(r.views),
+    uniques: n(r.uniques),
+    qualityViews: n(r.quality_views),
+    attentionViews: n(r.attention_views),
+    readSeconds: n(r.read_seconds),
+    scrollPctSum: n(r.scroll_pct_sum),
+    supportSessions: n(r.support_sessions),
+    appealsSeen: n(r.appeals_seen),
+    appealsClicked: n(r.appeals_clicked),
+  }))
+}
+
 /** The daily tables summed over `from`–`to` for one environment. */
 export async function readRange(payload: Payload, environment: RollupEnvironment, from: string, to: string): Promise<StoredRange> {
   if (!isDay(from) || !isDay(to)) throw new Error('Not a day')
@@ -374,15 +420,22 @@ export async function readSupportRange(payload: Payload, environment: RollupEnvi
   }
 }
 
+/** A page seen before a click through to the donation form, on a surge day. */
+export interface SupportPage {
+  pageKind: PageDayRow['pageKind']
+  pageId: string
+  visits: number
+}
+
 /**
- * One day, for the surge panel: how the visits that clicked through to the donation form arrived (`arrival` rows), and the content seen
- * earlier in those visits (`support_sessions` per story, episode or clip, PostHog rows only).
+ * One day, for the surge panel: how the visits that clicked through to the donation form arrived (`arrival` rows), and the content and pages
+ * seen earlier in those visits (`support_sessions` per story, episode, clip or page, PostHog rows only).
  */
 export async function readSupportDay(
   payload: Payload,
   environment: RollupEnvironment,
   day: string,
-): Promise<{ arrival: SupportDayRow[]; content: { contentType: ContentDayRow['contentType']; contentId: number; visits: number }[] }> {
+): Promise<{ arrival: SupportDayRow[]; content: { contentType: ContentDayRow['contentType']; contentId: number; visits: number }[]; pages: SupportPage[] }> {
   if (!isDay(day)) throw new Error('Not a day')
   const d = db(payload)
   const arrival = await d.execute(sql`
@@ -392,7 +445,12 @@ export async function readSupportDay(
     SELECT content_type, content_id, support_sessions FROM analytics_content_days
     WHERE environment = ${environment} AND day = ${day}::date AND source = 'posthog' AND support_sessions > 0
     ORDER BY support_sessions DESC, content_type, content_id LIMIT 200`)
+  const pages = await d.execute(sql`
+    SELECT page_kind, page_id, support_sessions FROM analytics_page_days
+    WHERE environment = ${environment} AND day = ${day}::date AND dimension = 'total' AND support_sessions > 0
+    ORDER BY support_sessions DESC, page_kind, page_id LIMIT 200`)
   return {
+    pages: ((pages.rows ?? []) as Record<string, unknown>[]).map((r) => ({ pageKind: String(r.page_kind) as SupportPage['pageKind'], pageId: String(r.page_id), visits: n(r.support_sessions) })),
     arrival: ((arrival.rows ?? []) as Record<string, unknown>[]).map(supportRow),
     content: ((content.rows ?? []) as Record<string, unknown>[]).map((r) => ({
       contentType: String(r.content_type) as ContentDayRow['contentType'],

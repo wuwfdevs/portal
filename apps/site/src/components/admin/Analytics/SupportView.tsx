@@ -259,7 +259,13 @@ function SurgeDetail({ panel, base, params }: { panel: SurgePanel; base: string;
           <span className="wuwf-analytics__eyebrow">Surge</span>
           <h2 id="surge-title">{panel.heading}</h2>
         </div>
-        {panel.usual && <p>{panel.usual}</p>}
+        {(panel.weekday || panel.usual) && (
+          <p>
+            {panel.weekday}
+            {panel.weekday && panel.usual && <br />}
+            {panel.usual && <span className={panel.weekday ? 'wuwf-analytics__muted wuwf-analytics__small' : undefined}>{panel.usual}</span>}
+          </p>
+        )}
         <a className="wuwf-analytics__small" href={hrefWith(base, params, { day: null })}>
           Close
         </a>
@@ -267,7 +273,7 @@ function SurgeDetail({ panel, base, params }: { panel: SurgePanel; base: string;
       <div className="wuwf-analytics__surge-body">
         <div>
           <h3>What people read, heard or watched before clicking</h3>
-          <p className="wuwf-analytics__muted wuwf-analytics__small">Content seen in the same visit, before the click. A visit can include more than one item.</p>
+          <p className="wuwf-analytics__muted wuwf-analytics__small">Content and pages seen in the same visit, before the click. A visit can include more than one item.</p>
           {panel.content.length ? (
             <table className="wuwf-analytics__table">
               <thead>
@@ -307,7 +313,7 @@ function SurgeDetail({ panel, base, params }: { panel: SurgePanel; base: string;
               </tbody>
             </table>
           ) : (
-            <p className="wuwf-analytics__muted">No story, episode or clip was seen before the clicks that day: the visits went straight to the Give page.</p>
+            <p className="wuwf-analytics__muted">No story, episode, clip or page was seen before the clicks that day: the visits went straight to the Give page.</p>
           )}
         </div>
         <div>
@@ -377,7 +383,8 @@ function LedTable({ rows, rank }: { rows: SupportRow[]; rank: 'form' | 'appeal' 
 }
 
 function RateList({ group }: { group: RateGroup }) {
-  const top = Math.max(0, ...group.rows.map((r) => r.rate ?? 0))
+  // A rate's bar is against the highest rate; a share's bar is the share itself.
+  const top = group.measure === 'share' ? 1 : Math.max(0, ...group.rows.map((r) => r.rate ?? 0))
   return (
     <Panel id={`rate-${group.key}`} title={group.title}>
       {group.rows.length ? (
@@ -386,17 +393,17 @@ function RateList({ group }: { group: RateGroup }) {
             <div key={r.value}>
               <dt>
                 {r.label}
-                <span className="wuwf-analytics__muted wuwf-analytics__small wuwf-analytics__sub">{r.seen} seen</span>
+                <span className="wuwf-analytics__muted wuwf-analytics__small wuwf-analytics__sub">{r.sub}</span>
               </dt>
               <dd>
                 {r.rate === null ? (
-                  <span className="wuwf-analytics__muted wuwf-analytics__small">Under 500 seen</span>
+                  <span className="wuwf-analytics__muted wuwf-analytics__small">{r.held}</span>
                 ) : (
                   <>
                     <span aria-hidden="true" className="wuwf-analytics__share-bar">
                       <span style={{ width: `${top > 0 ? Math.round((r.rate / top) * 100) : 0}%` }} />
                     </span>
-                    <strong>{(Math.round(r.rate * 1000) / 10).toFixed(1)}%</strong>
+                    <strong>{group.measure === 'share' ? `${Math.round(r.rate * 100)}%` : `${(Math.round(r.rate * 1000) / 10).toFixed(1)}%`}</strong>
                   </>
                 )}
               </dd>

@@ -46,6 +46,39 @@ export function sourceOf(referringDomain: string | null | undefined, utmMedium?:
   return 'links'
 }
 
+/** Social networks a visit to the donation form is named by, by the end of the referrer's host (or the campaign's `utm_source`). */
+const NETWORKS: { name: string; hosts: readonly string[] }[] = [
+  { name: 'facebook', hosts: ['facebook.com', 'fb.com', 'fb.me', 'm.facebook.com', 'l.facebook.com', 'lm.facebook.com', 'facebook'] },
+  { name: 'instagram', hosts: ['instagram.com', 'l.instagram.com', 'instagram'] },
+  { name: 'threads', hosts: ['threads.net', 'threads.com', 'threads'] },
+  { name: 'x', hosts: ['t.co', 'twitter.com', 'x.com', 'twitter'] },
+  { name: 'linkedin', hosts: ['linkedin.com', 'lnkd.in', 'linkedin'] },
+  { name: 'reddit', hosts: ['reddit.com', 'reddit'] },
+  { name: 'bluesky', hosts: ['bsky.app', 'bluesky'] },
+  { name: 'nextdoor', hosts: ['nextdoor.com', 'nextdoor'] },
+  { name: 'youtube', hosts: ['youtube.com', 'youtube'] },
+  { name: 'tiktok', hosts: ['tiktok.com', 'tiktok'] },
+]
+export const ARRIVAL_NETWORKS = NETWORKS.map((n) => n.name)
+
+/**
+ * How a visit arrived, named as the Support screen names it: a social network by name (`facebook`), a tagged station email as `newsletter`
+ * (untagged webmail stays `email`), otherwise the source (`sourceOf`). Fixed words only.
+ */
+export function arrivalOf(referringDomain: string | null | undefined, utmMedium?: string | null, utmSource?: string | null): string {
+  const source = sourceOf(referringDomain, utmMedium, utmSource)
+  if (source === 'email') {
+    const medium = (utmMedium ?? '').trim().toLowerCase()
+    const tagged = /^(e-?mail|newsletter)$/.test(medium) || (utmSource ?? '').trim().toLowerCase() === 'newsletter'
+    return tagged ? 'newsletter' : 'email'
+  }
+  if (source !== 'social') return source
+  const host = (referringDomain ?? '').trim().toLowerCase().replace(/^www\./, '')
+  const tag = (utmSource ?? '').trim().toLowerCase().replace(/^www\./, '')
+  const network = NETWORKS.find((n) => (host && endsWithAny(host, n.hosts)) || (tag && endsWithAny(tag, n.hosts)))
+  return network?.name ?? 'social'
+}
+
 // ── Device ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const DEVICES = ['mobile', 'desktop', 'tablet', 'unknown'] as const

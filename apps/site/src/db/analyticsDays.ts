@@ -132,8 +132,41 @@ export const analyticsDaysSchema: SchemaHook = ({ schema }) => {
     ],
   )
 
+  /**
+   * Each page that is not content (the home page, a hub, a section's, topic's or person's list, a calendar event, the lists with no record; the
+   * `page_viewed` and `page_attention` events) by day: its totals (`dimension` `total`, value `all`) and its views by its visits' source,
+   * referring site, device, region and frequency. Its own table so no editorial figure ever counts a page. PostHog only, like the visit rows.
+   * `page_id` is text: a record's id, or a list page's fixed name.
+   */
+  const pageDays = pgTable(
+    'analytics_page_days',
+    {
+      id: bigserial('id', { mode: 'number' }).primaryKey(),
+      day: date('day', { mode: 'string' }).notNull(),
+      environment: text('environment').notNull(),
+      pageKind: text('page_kind').notNull(),
+      pageId: text('page_id').notNull(),
+      dimension: text('dimension').notNull(),
+      value: text('value').notNull(),
+      views: count('views'),
+      uniques: count('uniques'),
+      qualityViews: count('quality_views'),
+      attentionViews: count('attention_views'),
+      readSeconds: seconds('read_seconds'),
+      scrollPctSum: seconds('scroll_pct_sum'),
+      supportSessions: count('support_sessions'),
+      appealsSeen: count('appeals_seen'),
+      appealsClicked: count('appeals_clicked'),
+      updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+    },
+    (t) => [
+      unique('analytics_page_days_key').on(t.day, t.environment, t.pageKind, t.pageId, t.dimension, t.value),
+      index('analytics_page_days_day_idx').on(t.environment, t.day, t.dimension),
+    ],
+  )
+
   return {
     ...schema,
-    tables: { ...schema.tables, analytics_content_visit_days: contentVisitDays, analytics_content_days: contentDays, analytics_site_days: siteDays, analytics_support_days: supportDays },
+    tables: { ...schema.tables, analytics_page_days: pageDays, analytics_content_visit_days: contentVisitDays, analytics_content_days: contentDays, analytics_site_days: siteDays, analytics_support_days: supportDays },
   }
 }

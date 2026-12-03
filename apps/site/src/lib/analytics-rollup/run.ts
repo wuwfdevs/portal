@@ -9,6 +9,26 @@ import { contentIdOf, contentTypeOf, shapeDay, type ContentMeta, type Rows } fro
 import { replaceDay } from './store'
 
 /**
+ * Run a day's queries one at a time (PostHog limits how many queries a project may run at once). A failure names its query and PostHog's
+ * status ("pageViews: PostHog returned an error (400)."), fixed words only: never the key, the query's text or PostHog's answer.
+ */
+export async function runRollupQueries(
+  posthog: PostHogReadConfig,
+  queries: Record<RollupQueryName, string>,
+  fetchImpl?: FetchLike,
+): Promise<Partial<Record<RollupQueryName, Rows>>> {
+  const results: Partial<Record<RollupQueryName, Rows>> = {}
+  for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) {
+    try {
+      results[name] = await runHogQL(posthog, query, fetchImpl)
+    } catch (e) {
+      throw new Error(`${name}: ${e instanceof Error ? e.message : 'failed'}`)
+    }
+  }
+  return results
+}
+
+/**
  * Rolls up one station day for one environment: asks PostHog the day's questions (`queries.ts`), reads each story's format and length from
  * Payload, shapes the totals (`shape.ts`) and replaces the day's rows (`store.ts`). Used by the nightly job (`jobs/analyticsRollup.ts`) and the
  * backfill (`scripts/analytics/backfill.ts`). A failed query fails the day: nothing is written, so a day is never half there.
@@ -21,6 +41,7 @@ export interface RollupSummary {
   siteRows: number
   supportRows: number
   visitRows: number
+  pageRows: number
   surge: boolean
   /** Queries that reached the row limit (`ROW_LIMIT`); the day is written, but those totals may be low. */
   truncated: RollupQueryName[]
@@ -69,13 +90,10 @@ export async function rollupDay(
   { day, environment, posthog, fetchImpl }: { day: string; environment: RollupEnvironment; posthog: PostHogReadConfig; fetchImpl?: FetchLike },
 ): Promise<RollupSummary> {
   if (!isDay(day)) throw new Error('Not a day')
-  const queries = rollupQueries(day, environment)
-  const results: Partial<Record<RollupQueryName, Rows>> = {}
-  // One at a time: PostHog limits how many queries a project may run at once.
-  for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) results[name] = await runHogQL(posthog, query, fetchImpl)
+  const results = await runRollupQueries(posthog, rollupQueries(day, environment), fetchImpl)
   const meta = await loadContentMeta(payload, postIdsOf(results))
   const shaped = shapeDay(results, meta)
-  const stored = await replaceDay(payload, { day, environment, source: 'posthog', content: shaped.content, site: shaped.site, support: shaped.support, visits: shaped.visits })
+  const stored = await replaceDay(payload, { day, environment, source: 'posthog', content: shaped.content, site: shaped.site, support: shaped.support, visits: shaped.visits, pages: shaped.pages })
   return {
     day,
     environment,
@@ -83,6 +101,7 @@ export async function rollupDay(
     siteRows: shaped.site.length,
     supportRows: shaped.support.length,
     visitRows: shaped.visits.length,
+    pageRows: shaped.pages.length,
     surge: stored?.surge ?? false,
     truncated: shaped.truncated,
   }

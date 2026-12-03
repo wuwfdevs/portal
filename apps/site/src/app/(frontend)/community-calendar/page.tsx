@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 
+import { PageSeen } from '@/components/Analytics/PageSeen'
 import { CalendarView } from '@/components/Events/CalendarView'
+import { listPageRef } from '@/lib/analytics/pages'
 import { calendarHref } from '@/lib/events/calendar'
 import { loadCalendar } from '@/lib/events/load'
 
@@ -12,7 +14,12 @@ type Args = { searchParams: Promise<Record<string, string | string[] | undefined
 
 export default async function CommunityCalendarPage({ searchParams }: Args) {
   const data = await loadCalendar(await searchParams)
-  return <CalendarView categories={data.categories} now={data.now} query={data.query} result={data.result} />
+  return (
+    <>
+      <PageSeen page={listPageRef('calendar')} />
+      <CalendarView categories={data.categories} now={data.now} query={data.query} result={data.result} />
+    </>
+  )
 }
 
 export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {

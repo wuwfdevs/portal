@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { chartbeatDays, dayOf, parseChartbeat, parseCsv, pathOf } from './chartbeat'
-import { deviceOf, formatOf, frequencyOf, lengthOf, referrerHostOf, regionOf, sourceOf } from './classify'
+import { arrivalOf, deviceOf, formatOf, frequencyOf, lengthOf, referrerHostOf, regionOf, sourceOf } from './classify'
 import { addDays, dayCount, daysBetween, isDay, stationDayOf, stationYesterday } from './days'
 import { GIVE_PATH, QUALITY_SECONDS, rangeUniquesQuery, rollupQueries } from './queries'
-import { postIdsOf, rollupEnvironments } from './run'
-import { contentIdOf, REFERRERS_PER_CONTENT, shapeContent, shapeDay, shapeSite, shapeSupport, shapeVisits, type ContentMeta, type Rows } from './shape'
+import { postIdsOf, rollupEnvironments, runRollupQueries } from './run'
+import { contentIdOf, pageIdOf, REFERRERS_PER_CONTENT, shapeContent, shapeDay, shapePages, shapeSite, shapeSupport, shapeVisits, type ContentMeta, type Rows } from './shape'
 import { countLabel, flagsAllowed, isSurge, rateAllowed, trailingMean } from './thresholds'
 import { uniquesPlan } from './uniques'
 
@@ -54,6 +54,20 @@ describe('the queries', () => {
     expect(q.visitFrequency).toContain("toDateTime('2026-11-01 00:00:00', 'America/Chicago')")
     expect(q.recirculation).toContain("event = 'content_viewed' and $session_id is not null")
   })
+  it('ask about pages that are not content apart from content, and count their reading in the site’s totals', () => {
+    const q = rollupQueries('2026-12-01', 'production')
+    for (const name of ['pageVisitSource', 'pageVisitDevice', 'pageVisitRegion', 'pageVisitFrequency', 'pageViews'] as const) {
+      expect(q[name]).toContain("event = 'page_attention' and properties.view_id is not null")
+      expect(q[name]).not.toContain('content_attention')
+    }
+    expect(q.pageEvents).toContain("event = 'page_viewed'")
+    expect(q.pagePaths).toContain("event = 'page_viewed' and $session_id is not null")
+    // No editorial query reads a page event.
+    for (const name of ['attention', 'views', 'contentEvents', 'paths', 'recirculation', 'visitSource', 'visitDevice', 'visitRegion', 'visitFrequency'] as const) expect(q[name]).not.toMatch(/page_(attention|viewed)/)
+    // The site's reading is the whole site's; listening and watching are content's only.
+    expect(q.sessions).toContain("sumIf(coalesce(toInt(properties.read_seconds), 0), event in ('content_attention', 'page_attention'))")
+    expect(q.appeals).toContain('properties.page_kind, properties.page_id')
+  })
   it('never ask for listen_stopped seconds: time comes from attention only', () => {
     for (const q of Object.values(rollupQueries('2026-12-01', 'production'))) expect(q).not.toMatch(/properties\.seconds/)
   })
@@ -64,6 +78,14 @@ describe('sorting visits', () => {
     expect(sourceOf('www.google.com')).toBe('search')
     expect(sourceOf('news.google.com')).toBe('search')
     expect(sourceOf('l.facebook.com')).toBe('social')
+    // For the Support screen's arrivals, a network by name and a tagged station email as a newsletter.
+    expect(arrivalOf('l.facebook.com')).toBe('facebook')
+    expect(arrivalOf('t.co')).toBe('x')
+    expect(arrivalOf(null, 'social', 'instagram')).toBe('instagram')
+    expect(arrivalOf('mastodon.social')).toBe('social')
+    expect(arrivalOf('mail.google.com', 'email', 'wuwf')).toBe('newsletter')
+    expect(arrivalOf('mail.google.com')).toBe('email')
+    expect(arrivalOf('www.google.com')).toBe('search')
     expect(sourceOf('t.co')).toBe('social')
     expect(sourceOf('$direct')).toBe('direct')
     expect(sourceOf(null)).toBe('direct')
@@ -120,8 +142,9 @@ const day: Partial<Record<string, Rows>> = {
     [null, '12', 0, 0, 3, 1],
   ],
   appeals: [
-    ['story', '881', 8, 2],
-    ['home', null, 20, 1],
+    // surface, story, page kind, page id, seen, clicked
+    ['story', '881', null, null, 8, 2],
+    ['home', null, 'home', '3', 20, 1],
   ],
   paths: [['story', '881', 2]],
   sessions: [
@@ -251,11 +274,47 @@ describe('shaping a day', () => {
       ['monthly', 1],
       ['unknown', 1],
     ])
-    expect(support.filter((r) => r.dimension === 'arrival').map((r) => r.value)).toEqual(['search', 'social'])
+    // Named as the Support screen names them: Facebook by name, not "social".
+    expect(support.filter((r) => r.dimension === 'arrival').map((r) => r.value)).toEqual(['facebook', 'search'])
   })
   it('reports a query that reached the row limit', () => {
     const many: Rows = Array.from({ length: 50_000 }, (_, i) => ['story', String(i + 1), 1, 0, 0])
     expect(shapeDay({ attention: many }, new Map()).truncated).toEqual(['attention'])
+  })
+  it('makes the page rows apart from content: totals with appeals and paths, and views by visit, never a page that is not one', () => {
+    const results: Partial<Record<string, Rows>> = {
+      ...day,
+      pageEvents: [
+        ['home', '3', 40, 30],
+        ['list', 'latest', 5, 5],
+        ['list', 'not-a-list', 9, 9],
+        ['story', '881', 9, 9],
+      ],
+      // kind, id, views, quality, scroll sum, browsers, reading seconds
+      pageViews: [['home', '3', 38, 12, 1900, 29, 600]],
+      pagePaths: [['home', '3', 2]],
+      pageVisitSource: [['home', '3', 'l.facebook.com', null, null, 20, 6, 15, 300, 0, 0]],
+      pageVisitDevice: [['home', '3', 'Mobile', 38, 12, 29, 600, 0, 0]],
+    }
+    const pages = shapePages(results)
+    expect(pages.find((p) => p.dimension === 'total' && p.pageId === '3')).toMatchObject({
+      pageKind: 'home', views: 40, uniques: 30, attentionViews: 38, qualityViews: 12, scrollPctSum: 1900, readSeconds: 600, supportSessions: 2, appealsSeen: 20, appealsClicked: 1,
+    })
+    expect(pages.find((p) => p.pageKind === 'list')).toMatchObject({ pageId: 'latest', views: 5 })
+    expect(pages.map((p) => `${p.pageKind}:${p.pageId}|${p.dimension}|${p.value}`)).toEqual([
+      'home:3|device|mobile',
+      'home:3|referrer|l.facebook.com',
+      'home:3|source|social',
+      'home:3|total|all',
+      'list:latest|total|all',
+    ])
+    expect(pageIdOf('event', '12')).toEqual({ pageKind: 'event', pageId: '12' })
+    for (const [k, id] of [['story', '1'], ['page', 'abc'], ['list', 'video'], ['page', '0']] as const) expect(pageIdOf(k, id)).toBeNull()
+    // The story's row takes nothing from the page's appeal, and the site's quality views count the pages'.
+    const shaped = shapeDay(results, meta)
+    expect(shaped.content.find((r) => r.contentId === 881)).toMatchObject({ appealsSeen: 8, appealsClicked: 2 })
+    const content = shapeContent(results)
+    expect(shaped.site.find((r) => r.dimension === 'total')!.qualityViews).toBe(content.reduce((n, r) => n + r.qualityViews, 0) + 12)
   })
   it('lists the posts a day touched, for their format and length', () => {
     expect(postIdsOf(day)).toEqual([881, 902])
@@ -338,5 +397,29 @@ describe('the Chartbeat import', () => {
     const { rows } = parseChartbeat('tz_date,path,page_views,page_avg_time\n2025-03-04,/a,10,30\n')
     expect(rows[0]).toMatchObject({ engagedSeconds: 300, uniques: 0 })
     expect(parseChartbeat('when,where\n1,2').problems.length).toBeGreaterThan(0)
+  })
+})
+
+describe('runRollupQueries: a failure names its query, never the key', () => {
+  const config = { key: 'phx_secret-key-never-shown', projectId: '1' }
+  it('runs every query in order and returns its rows', async () => {
+    const asked: string[] = []
+    const fetchImpl = async (_url: string, init: RequestInit) => {
+      asked.push(JSON.parse(String(init.body)).query.query)
+      return { ok: true, status: 200, json: async () => ({ results: [[1]] }) }
+    }
+    const out = await runRollupQueries(config, { views: 'select 1', pageViews: 'select 2' } as never, fetchImpl)
+    expect(asked).toEqual(['select 1', 'select 2'])
+    expect(out).toEqual({ views: [[1]], pageViews: [[1]] })
+  })
+  it('stops at the first failure and says which query and what status, with no key, query text or answer', async () => {
+    const fetchImpl = async (_url: string, init: RequestInit) =>
+      String(init.body).includes('select 2')
+        ? { ok: false, status: 400, json: async () => ({ detail: 'bad column near select 2' }) }
+        : { ok: true, status: 200, json: async () => ({ results: [] }) }
+    const run = runRollupQueries(config, { views: 'select 1', pageViews: 'select 2', pageEvents: 'select 3' } as never, fetchImpl)
+    await expect(run).rejects.toThrow('pageViews: PostHog returned an error (400).')
+    const message = await run.catch((e: Error) => e.message)
+    expect(message).not.toMatch(/secret|select|bad column/)
   })
 })

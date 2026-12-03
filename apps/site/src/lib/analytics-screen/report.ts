@@ -7,8 +7,11 @@
 //
 // Under a section or author filter the visit breakdowns, the chart by source and the Referrers tab come from the stories' own visit rows
 // (`analytics_content_visit_days`, PostHog's days only), and recirculation from the stories' own views.
+//
+// Pages that are not content (the home page, hubs, section lists, events: `analytics_page_days`) are their own rows: they are listed on the
+// Stories tab marked "Page" and count in the site's totals, but never in a section, author or topic, a filter, or story length.
 
-import type { ContentDayRow, ContentType, ContentVisitRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
+import type { ContentDayRow, ContentType, ContentVisitRow, PageDayRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
 import { countLabel, FLAG_HIGH_MULTIPLE, FLAG_LOW_MULTIPLE, flagsAllowed, showsCount, SHOW_MIN_COUNT } from '@/lib/analytics-rollup/thresholds'
 
 import { bucketOf, bucketsOf, type Grain } from './range'
@@ -43,11 +46,24 @@ export interface ContentInfo {
 export type ContentKey = `${ContentType}:${number}`
 export const keyOf = (r: { contentType: ContentType; contentId: number }): ContentKey => `${r.contentType}:${r.contentId}`
 
+/** What the record says about a page that is not content (`load.ts`). `label` says what kind of page it is ("Front page", "Section page"). */
+export interface PageInfo {
+  title: string
+  href: string | null
+  adminHref: string | null
+  label: string
+}
+
+export type PageKey = `page:${string}:${string}`
+export const pageKeyOf = (r: { pageKind: string; pageId: string }): PageKey => `page:${r.pageKind}:${r.pageId}`
+
 export interface RangeRows {
   /** Each piece of content's rows summed over the range. */
   content: ContentDayRow[]
   /** Each site breakdown value summed over the range (uniques are a sum of days). */
   site: SiteDayRow[]
+  /** Each page's total row summed over the range (PostHog's days only). */
+  pages: PageDayRow[]
   /** For the chart: per day (or hour), the total, by source and by format. */
   series: SeriesPoint[]
   /** Whether any day in the range is Chartbeat's history (reading measures only). */
@@ -215,6 +231,7 @@ export function tilesOf(now: Figures, before: Figures | null, opts: { uniquesSum
 
 const NUMERIC_CONTENT = ['views', 'uniques', 'qualityViews', 'attentionViews', 'readSeconds', 'listenSeconds', 'watchSeconds', 'scrollPctSum', 'engagedReads', 'audioStarts', 'audioCompletes', 'videoStarts', 'videoCompletes', 'appealsSeen', 'appealsClicked', 'supportSessions', 'sessionViews', 'recirculated'] as const
 const NUMERIC_SITE = ['views', 'uniques', 'sessions', 'recirculated', 'qualityViews', 'readSeconds', 'listenSeconds', 'watchSeconds'] as const
+const NUMERIC_PAGE = ['views', 'uniques', 'qualityViews', 'attentionViews', 'readSeconds', 'scrollPctSum', 'supportSessions', 'appealsSeen', 'appealsClicked'] as const
 
 /**
  * A filter's referring sites as the Referrers tab reads them: its stories' `referrer` visit rows summed by site. They count views, quality
@@ -252,22 +269,31 @@ export function mergeRows(a: RangeRows, b: RangeRows): RangeRows {
     if (!into) site.set(k, { ...r })
     else for (const f of NUMERIC_SITE) into[f] += r[f]
   }
+  const pages = new Map<string, PageDayRow>()
+  for (const r of [...a.pages, ...b.pages]) {
+    const k = `${pageKeyOf(r)}|${r.dimension}|${r.value}`
+    const into = pages.get(k)
+    if (!into) pages.set(k, { ...r })
+    else for (const f of NUMERIC_PAGE) into[f] += r[f]
+  }
   return {
     content: [...content.values()],
     site: [...site.values()],
+    pages: [...pages.values()],
     series: [...a.series, ...b.series],
     hasChartbeat: a.hasChartbeat || b.hasChartbeat,
     daysWithData: a.daysWithData + b.daysWithData,
   }
 }
 
-export const emptyRows = (): RangeRows => ({ content: [], site: [], series: [], hasChartbeat: false, daysWithData: 0 })
+export const emptyRows = (): RangeRows => ({ content: [], site: [], pages: [], series: [], hasChartbeat: false, daysWithData: 0 })
 
-/** One shaped day (today, live) as range rows, its chart points under its own day. */
-export function rowsOfDay(day: string, content: ContentDayRow[], site: SiteDayRow[]): RangeRows {
+/** One shaped day (today, live) as range rows, its chart points under its own day. Only the pages' total rows are kept. */
+export function rowsOfDay(day: string, content: ContentDayRow[], site: SiteDayRow[], pages: readonly PageDayRow[] = []): RangeRows {
   return {
     content,
     site,
+    pages: pages.filter((p) => p.dimension === 'total'),
     series: site
       .filter((r) => r.dimension === 'total' || r.dimension === 'source' || r.dimension === 'format')
       .map((r) => ({ bucket: day, dimension: r.dimension as SeriesPoint['dimension'], value: r.value, readSeconds: r.readSeconds, listenSeconds: r.listenSeconds, watchSeconds: r.watchSeconds })),
@@ -463,8 +489,8 @@ export interface TableRow {
   title: string
   href: string | null
   adminHref: string | null
-  /** The kind of row, as a chip: Read, Listen, Watch, Show; for a group, null. */
-  chip: 'Read' | 'Listen' | 'Watch' | 'Show' | null
+  /** The kind of row, as a chip: Read, Listen, Watch, Show, or Page for a page that is not content; for a group, null. */
+  chip: 'Read' | 'Listen' | 'Watch' | 'Show' | 'Page' | null
   meta: string | null
   attention: Attention
   views: number
@@ -497,13 +523,20 @@ export interface VisitMix {
 
 const emptyMix = (): VisitMix => ({ views: 0, social: 0, search: 0, deviceViews: 0, mobile: 0 })
 
-/** Each piece of content's mix from its visit rows (`source` and `device`), and the site's: every piece of content's together. */
-export function mixOf(visits: readonly ContentVisitRow[]): { byContent: Map<ContentKey, VisitMix>; site: VisitMix } {
-  const byContent = new Map<ContentKey, VisitMix>()
+/**
+ * Each piece of content's and each page's mix from its visit rows (`source` and `device`), and the site's: every piece of content's and every
+ * page's together.
+ */
+export function mixOf(visits: readonly ContentVisitRow[], pageVisits: readonly PageDayRow[] = []): { byContent: Map<string, VisitMix>; site: VisitMix } {
+  const byContent = new Map<string, VisitMix>()
   const site = emptyMix()
-  for (const r of visits) {
+  const rows: { key: string; dimension: string; value: string; views: number }[] = [
+    ...visits.map((r) => ({ key: keyOf(r), dimension: r.dimension, value: r.value, views: r.views })),
+    ...pageVisits.map((r) => ({ key: pageKeyOf(r), dimension: r.dimension, value: r.value, views: r.views })),
+  ]
+  for (const r of rows) {
     if (r.dimension !== 'source' && r.dimension !== 'device') continue
-    const k = keyOf(r)
+    const k = r.key
     const m = byContent.get(k) ?? emptyMix()
     for (const into of [m, site]) {
       if (r.dimension === 'source') {
@@ -619,7 +652,9 @@ export function tableOf(
   info: ReadonlyMap<ContentKey, ContentInfo>,
   dayLabel: (d: string) => string,
   /** The share flags' inputs: each item's mix and the site's (`mixOf`). */
-  mix: { byContent: ReadonlyMap<ContentKey, VisitMix>; site: VisitMix | null } | null = null,
+  mix: { byContent: ReadonlyMap<string, VisitMix>; site: VisitMix | null } | null = null,
+  /** Pages that are not content, for the Stories tab (never under a filter): their total rows and what their records say. */
+  pages: { rows: readonly PageDayRow[]; info: ReadonlyMap<PageKey, PageInfo> } | null = null,
 ): TableRow[] {
   const baseline = baselineOf(content)
   let rows: TableRow[]
@@ -656,6 +691,14 @@ export function tableOf(
         flags: [...flagsOf(r, baseline, chip === 'Read'), ...shareFlagsOf(mix?.byContent.get(keyOf(r)), mix?.site ?? null)],
       })
     })
+    for (const p of pages?.rows ?? []) {
+      if (p.dimension !== 'total') continue
+      const key = pageKeyOf(p)
+      const i = pages?.info.get(key)
+      // Engagement against the same baseline as the stories; no scroll flag (a home page is left by a click, not read to the end).
+      const engagement = flagsOf({ views: p.views, readSeconds: p.readSeconds, attentionViews: 0, scrollPctSum: 0, audioStarts: 0, audioCompletes: 0 }, baseline, true)
+      rows.push(pageRowOf(p, i, [...engagement, ...shareFlagsOf(mix?.byContent.get(key), mix?.site ?? null)]))
+    }
   } else {
     const groups = new Map<string, { title: string; row: ContentDayRow; adminHref: string | null }>()
     for (const r of content) {
@@ -680,6 +723,25 @@ export function tableOf(
     rows = [...groups.entries()].map(([k, g]) => rowOf(k, g.row, { title: g.title, href: null, adminHref: g.adminHref, chip: null, meta: null, flags: [] }))
   }
   return rows.filter((r) => matchesFormat(r.attention, format)).sort((a, b) => sortKey(b.attention, format) - sortKey(a.attention, format) || b.views - a.views || a.title.localeCompare(b.title))
+}
+
+/** A page's row in the Stories table: reading only, its kind of page as its meta, marked "Page". */
+export function pageRowOf(p: PageDayRow, i: PageInfo | undefined, flags: Flag[] = []): TableRow {
+  return {
+    key: pageKeyOf(p),
+    title: i?.title || `Unnamed page (${p.pageKind} ${p.pageId})`,
+    href: i?.href ?? null,
+    adminHref: i?.adminHref ?? null,
+    chip: 'Page',
+    meta: i?.label ?? null,
+    attention: { seconds: p.readSeconds, readSeconds: p.readSeconds, listenSeconds: 0, watchSeconds: 0 },
+    views: p.views,
+    qualityViews: p.qualityViews,
+    uniques: p.uniques,
+    avgEngaged: p.views > 0 ? p.readSeconds / p.views : null,
+    completion: null,
+    flags,
+  }
 }
 
 /** A count as the screen shows it: "fewer than 10" under 10. */

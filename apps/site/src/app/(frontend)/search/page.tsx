@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 import React from 'react'
 
+import { PageSeen } from '@/components/Analytics/PageSeen'
+import { listPageRef } from '@/lib/analytics/pages'
 import { semanticSearchAllowed } from '@/lib/embeddings/config'
 import { resolveTuning } from '@/lib/embeddings/tuning'
 import { semanticStories, type SemanticHit } from '@/lib/embeddings/search'
@@ -71,6 +73,8 @@ export default async function SearchPage({ searchParams }: Args) {
 
   return (
     <div className="container flex flex-col gap-6 py-12">
+      {/* The search page is measured as a page; what was searched never is. */}
+      <PageSeen page={listPageRef('search')} />
       <h1 className="font-serif text-4xl font-bold leading-tight text-ink md:text-6xl">Search</h1>
 
       <form action="/search" className="flex max-w-3xl flex-wrap gap-3" method="get" role="search">

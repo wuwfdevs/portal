@@ -99,6 +99,7 @@ import * as migration_20261125_233720_placement_counts_attribution from './20261
 import * as migration_20261127_140000_listens_hub_questions_core from './20261127_140000_listens_hub_questions_core';
 import * as migration_20261202_224100_analytics_days from './20261202_224100_analytics_days';
 import * as migration_20261203_044028_analytics_content_visits from './20261203_044028_analytics_content_visits';
+import * as migration_20261203_200450_analytics_pages from './20261203_200450_analytics_pages';
 
 export const migrations = [
   {
@@ -604,6 +605,11 @@ export const migrations = [
   {
     up: migration_20261203_044028_analytics_content_visits.up,
     down: migration_20261203_044028_analytics_content_visits.down,
-    name: '20261203_044028_analytics_content_visits'
+    name: '20261203_044028_analytics_content_visits',
+  },
+  {
+    up: migration_20261203_200450_analytics_pages.up,
+    down: migration_20261203_200450_analytics_pages.down,
+    name: '20261203_200450_analytics_pages'
   },
 ];

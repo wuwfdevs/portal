@@ -8,10 +8,11 @@ import { getPayload, type Payload } from 'payload'
 import { lengthOf } from '@/lib/analytics-rollup/classify'
 import { addDays, isDay, stationDayOf } from '@/lib/analytics-rollup/days'
 import { SURGE_WINDOW_DAYS } from '@/lib/analytics-rollup/thresholds'
-import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment, type RollupQueryName } from '@/lib/analytics-rollup/queries'
-import { loadContentMeta, postIdsOf } from '@/lib/analytics-rollup/run'
-import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type Rows, type SupportDayRow } from '@/lib/analytics-rollup/shape'
-import { earliestDay, formClicksBefore, readContentVisits, readPostSeries, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
+import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment } from '@/lib/analytics-rollup/queries'
+import { loadContentMeta, postIdsOf, runRollupQueries } from '@/lib/analytics-rollup/run'
+import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type PageDayRow, type SupportDayRow } from '@/lib/analytics-rollup/shape'
+import { earliestDay, formClicksBefore, readContentVisits, readPages, readPostSeries, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
+import { listHref } from '@/lib/lists/route'
 import { retentionDays, uniquesPlan } from '@/lib/analytics-rollup/uniques'
 import { posthogProjectUrl, posthogReadConfig, runHogQL, type PostHogReadConfig } from '@/lib/audience-report/posthog-api'
 
@@ -25,6 +26,7 @@ import {
   surgePanelOf,
   SUPPORT_MEASURES,
   totalsOf,
+  weekdayUsualOf,
   withSurge,
   type RateGroup,
   type SupportChart,
@@ -46,6 +48,7 @@ import {
   keyOf,
   mergeRows,
   mixOf,
+  pageKeyOf,
   referrerRowsOf,
   rowsOfDay,
   TABS,
@@ -59,6 +62,8 @@ import {
   type ContentInfo,
   type ContentKey,
   type FormatFilter,
+  type PageInfo,
+  type PageKey,
   type RangeRows,
   type SeriesPoint,
   type Tab,
@@ -119,17 +124,14 @@ async function todayRows(
   config: PostHogReadConfig,
   environment: RollupEnvironment,
   today: string,
-): Promise<{ rows: RangeRows; support: SupportDayRow[]; visits: ContentVisitRow[]; meta: [string, ContentMeta][] }> {
-  // The key names what the entry holds: an entry from before the visit rows (`today-2`) is never read as one with them.
-  return cached(['today-3', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
-    const queries = rollupQueries(today, environment)
-    const results: Partial<Record<RollupQueryName, Rows>> = {}
-    // One at a time, as the rollup does: PostHog limits concurrent queries per project.
-    for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) results[name] = await runHogQL(config, query)
+): Promise<{ rows: RangeRows; support: SupportDayRow[]; visits: ContentVisitRow[]; pages: PageDayRow[]; meta: [string, ContentMeta][] }> {
+  // The key names what the entry holds: an entry from before the page rows (`today-3`) is never read as one with them.
+  return cached(['today-4', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
+    const results = await runRollupQueries(config, rollupQueries(today, environment))
     const payload = await getPayload({ config: configPromise })
     const meta = await loadContentMeta(payload, postIdsOf(results))
     const shaped = shapeDay(results, meta)
-    return { rows: rowsOfDay(today, shaped.content, shaped.site), support: shaped.support, visits: shaped.visits, meta: [...meta.entries()] }
+    return { rows: rowsOfDay(today, shaped.content, shaped.site, shaped.pages), support: shaped.support, visits: shaped.visits, pages: shaped.pages, meta: [...meta.entries()] }
   })
 }
 
@@ -161,10 +163,12 @@ async function rowsFor(
   today: string,
   failed: Set<Failure>,
   meta: Map<string, ContentMeta>,
-  live?: { content: ContentDayRow[]; visits: ContentVisitRow[] },
+  live?: { content: ContentDayRow[]; visits: ContentVisitRow[]; pages: PageDayRow[] },
 ): Promise<RangeRows> {
   const yesterday = addDays(today, -1)
-  let rows = from <= yesterday ? await readRange(payload, environment, from, to < today ? to : yesterday) : emptyRows()
+  const end = to < today ? to : yesterday
+  let rows: RangeRows =
+    from <= yesterday ? { ...(await readRange(payload, environment, from, end)), pages: await readPages(payload, environment, from, end, ['total']) } : emptyRows()
   if (to >= today) {
     if (!config) failed.add('today')
     else
@@ -173,8 +177,11 @@ async function rowsFor(
         rows = mergeRows(rows, t.rows)
         live?.content.push(...t.rows.content)
         live?.visits.push(...t.visits)
+        live?.pages.push(...t.pages)
         for (const [k, m] of t.meta) meta.set(k, m)
-      } catch {
+      } catch (e) {
+        // Which query failed and PostHog's status (`runRollupQueries`), for the runtime logs; the screen names only the part.
+        console.error(`Analytics: today's figures from PostHog failed: ${e instanceof Error ? e.message : 'unknown error'}`)
         failed.add('today')
       }
   }
@@ -262,6 +269,73 @@ async function contentInfo(payload: Payload, keys: Iterable<ContentKey>): Promis
   return info
 }
 
+const LIST_PAGE_INFO: Record<string, PageInfo> = {
+  latest: { title: 'All stories', href: '/latest', adminHref: null, label: 'List page' },
+  search: { title: 'Search', href: '/search', adminHref: null, label: 'Search page' },
+  calendar: { title: 'Community calendar', href: '/community-calendar', adminHref: null, label: 'Calendar page' },
+}
+const SET_LABEL: Record<string, string> = {
+  radiolive: 'Program page',
+  voyager: 'Program page',
+  unearthing: 'Program page',
+  giving: 'Giving page',
+  sponsor: 'Sponsorship page',
+  listens: 'WUWF Listens page',
+}
+
+/** Titles, addresses and kinds of page for the pages in the rows. A staff screen (`overrideAccess` stated). */
+async function pageInfo(payload: Payload, keys: Iterable<PageKey>): Promise<Map<PageKey, PageInfo>> {
+  const byKind = new Map<string, number[]>()
+  const out = new Map<PageKey, PageInfo>()
+  for (const k of keys) {
+    const [, kind, id] = k.split(':') as [string, string, string]
+    if (kind === 'list') {
+      if (LIST_PAGE_INFO[id]) out.set(k, LIST_PAGE_INFO[id]!)
+      continue
+    }
+    if (/^\d{1,10}$/.test(id)) byKind.set(kind, [...(byKind.get(kind) ?? []), Number(id)])
+  }
+  const find = async (collection: 'pages' | 'sections' | 'categories' | 'contributors' | 'events', list: number[], select: Record<string, true>) =>
+    list.length
+      ? ((await payload.find({ collection, depth: 0, limit: list.length, pagination: false, overrideAccess: true, select: select as never, where: { id: { in: list } } })).docs as unknown as Record<string, unknown>[])
+      : []
+  const records = [...(byKind.get('home') ?? []), ...(byKind.get('page') ?? [])]
+  for (const d of await find('pages', [...new Set(records)], { title: true, path: true, isHome: true, pageSet: true })) {
+    const info: PageInfo = {
+      title: String(d.title ?? ''),
+      href: d.isHome ? '/' : typeof d.path === 'string' && d.path.startsWith('/') ? d.path : null,
+      adminHref: `/admin/collections/pages/${d.id}`,
+      label: d.isHome ? 'Front page' : (SET_LABEL[String(d.pageSet)] ?? 'Page'),
+    }
+    // A page measured as the home page that has since stopped being it (or the other way round) keeps its name under either kind.
+    out.set(`page:home:${d.id}`, info)
+    out.set(`page:page:${d.id}`, info)
+  }
+  for (const [kind, collection, field, label] of [
+    ['section', 'sections', 'title', 'Section page'],
+    ['topic', 'categories', 'title', 'Topic page'],
+    ['person', 'contributors', 'name', 'Person page'],
+  ] as const) {
+    for (const d of await find(collection, byKind.get(kind) ?? [], { [field]: true, slug: true })) {
+      out.set(`page:${kind}:${d.id}`, {
+        title: String(d[field] ?? ''),
+        href: typeof d.slug === 'string' && d.slug ? listHref(kind, d.slug, 1) : null,
+        adminHref: `/admin/collections/${collection}/${d.id}`,
+        label,
+      })
+    }
+  }
+  for (const d of await find('events', byKind.get('event') ?? [], { title: true, path: true })) {
+    out.set(`page:event:${d.id}`, {
+      title: String(d.title ?? ''),
+      href: typeof d.path === 'string' && d.path.startsWith('/') ? d.path : null,
+      adminHref: `/admin/collections/events/${d.id}`,
+      label: 'Event page',
+    })
+  }
+  return out
+}
+
 // ── The screen ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface ContentScreen {
@@ -299,7 +373,7 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
   const failed = new Set<Failure>()
   const meta = new Map<string, ContentMeta>()
 
-  const live = { content: [] as ContentDayRow[], visits: [] as ContentVisitRow[] }
+  const live = { content: [] as ContentDayRow[], visits: [] as ContentVisitRow[], pages: [] as PageDayRow[] }
   const rows = await rowsFor(payload, config, environment, range.from, range.to, today, failed, meta, live)
   const before = range.against ? await rowsFor(payload, config, environment, range.against.from, range.against.to, today, failed, meta) : null
 
@@ -344,11 +418,23 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
       rows.series = points
     }
   }
-  // The share flags (social, search, mobile) on the Stories tab: each item's mix, against every item's together in the same range.
+  // The share flags (social, search, mobile) on the Stories tab: each item's mix (a story's or a page's), against every item's together in the same range.
   let mix: ReturnType<typeof mixOf> | null = null
+  let pages: { rows: PageDayRow[]; info: Map<PageKey, PageInfo> } | null = null
   if (choices.tab === 'stories') {
     const all = stored ? await readContentVisits(payload, environment, stored.from, stored.to, { dimensions: ['source', 'device'] }) : []
-    mix = mixOf([...all, ...live.visits])
+    const pageVisits = stored ? await readPages(payload, environment, stored.from, stored.to, ['source', 'device']) : []
+    mix = mixOf([...all, ...live.visits], [...pageVisits, ...live.pages.filter((p) => p.dimension === 'source' || p.dimension === 'device')])
+    // Pages are listed beside the stories, but never under a section or author filter: a page has neither.
+    if (!isFiltered(filter)) {
+      let info = new Map<PageKey, PageInfo>()
+      try {
+        info = await pageInfo(payload, new Set(rows.pages.map(pageKeyOf)))
+      } catch {
+        failed.add('names')
+      }
+      pages = { rows: rows.pages, info }
+    }
   }
 
   // Uniques over the range: one count from PostHog when it can be asked (`uniquesPlan`), else the sum of days, labelled.
@@ -398,6 +484,7 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
       info,
       (d) => dayLabel(d, d.slice(0, 4) !== today.slice(0, 4)),
       mix && { byContent: mix.byContent, site: mix.site.views > 0 ? mix.site : null },
+      pages,
     ),
     sections: sectionsList,
     authors: [...authorsList.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -479,7 +566,9 @@ export async function loadSupportScreen(params: Record<string, unknown>, now = n
         for (const [k, m] of live.meta) meta.set(k, m)
         rows.push(...live.support)
         days.push(withSurge(totalDay(today, live.support), await formClicksBefore(payload, environment, today)))
-      } catch {
+      } catch (e) {
+        // Which query failed and PostHog's status (`runRollupQueries`), for the runtime logs; the screen names only the part.
+        console.error(`Analytics: today's figures from PostHog failed: ${e instanceof Error ? e.message : 'unknown error'}`)
         failed.add('today')
       }
   }
@@ -494,9 +583,11 @@ export async function loadSupportScreen(params: Record<string, unknown>, now = n
   const surges = surgeDaysOf(days, range.from, range.to)
   if (typeof params.day === 'string' && isDay(params.day)) choices.day = surges.find((d) => d.day === params.day)?.day ?? null
 
-  // Content: the range's rows (stored and today's), for the table.
-  const contentRows = (await rowsFor(payload, null, environment, range.from, range.to < today ? range.to : yesterday, today, new Set(), meta)).content
-  const content = live ? mergeRows({ ...emptyRows(), content: contentRows }, live.rows).content : contentRows
+  // Content and pages: the range's rows (stored and today's), for the table.
+  const stored = await rowsFor(payload, null, environment, range.from, range.to < today ? range.to : yesterday, today, new Set(), meta)
+  const merged = live ? mergeRows({ ...emptyRows(), content: stored.content, pages: stored.pages }, live.rows) : stored
+  const content = merged.content
+  const pageRows = merged.pages
 
   // The surge day's content and arrival.
   let surgeRead: Awaited<ReturnType<typeof readSupportDay>> | null = null
@@ -504,12 +595,19 @@ export async function loadSupportScreen(params: Record<string, unknown>, now = n
     surgeRead = {
       arrival: live.support.filter((r) => r.dimension === 'arrival'),
       content: live.rows.content.filter((r) => r.supportSessions > 0).map((r) => ({ contentType: r.contentType, contentId: r.contentId, visits: r.supportSessions })).sort((a, b) => b.visits - a.visits),
+      pages: live.rows.pages.filter((r) => r.supportSessions > 0).map((r) => ({ pageKind: r.pageKind, pageId: r.pageId, visits: r.supportSessions })).sort((a, b) => b.visits - a.visits),
     }
   else if (choices.day) surgeRead = await readSupportDay(payload, environment, choices.day)
 
   let info = new Map<ContentKey, ContentInfo>()
   try {
     info = await contentInfo(payload, new Set([...content.filter((r) => r.supportSessions > 0 || r.appealsClicked > 0).map(keyOf), ...(surgeRead?.content.slice(0, 10).map(keyOf) ?? [])]))
+  } catch {
+    failed.add('names')
+  }
+  let pagesInfo = new Map<PageKey, PageInfo>()
+  try {
+    pagesInfo = await pageInfo(payload, new Set([...pageRows.filter((r) => r.supportSessions > 0 || r.appealsClicked > 0).map(pageKeyOf), ...(surgeRead?.pages.slice(0, 10).map(pageKeyOf) ?? [])]))
   } catch {
     failed.add('names')
   }
@@ -523,8 +621,8 @@ export async function loadSupportScreen(params: Record<string, unknown>, now = n
     tiles: supportTilesOf(totalsOf(rows), before),
     chart: supportChartOf(days, range.from, range.to, choices.chart),
     surgeDays: surges.map((d) => ({ day: d.day, label: dayLabel(d.day, d.day.slice(0, 4) !== today.slice(0, 4)), clicks: String(d.formClicks) })),
-    surge: surgeDay && surgeRead ? surgePanelOf(surgeDay, surgeRead, info, label) : null,
-    table: supportTableOf(content, info, choices.rank, label),
+    surge: surgeDay && surgeRead ? surgePanelOf(surgeDay, surgeRead, info, label, 10, { pageInfo: pagesInfo, weekdayUsual: weekdayUsualOf(days, surgeDay.day) }) : null,
+    table: supportTableOf(content, info, choices.rank, label, { rows: pageRows, info: pagesInfo }),
     rates: rateGroupsOf(rows),
     hasData: inRange.days.length > 0 || live !== null,
     failed: [...failed],

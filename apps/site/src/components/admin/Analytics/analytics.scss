@@ -710,6 +710,12 @@
     &.is-watch {
       border-color: var(--theme-warning-300);
     }
+
+    // A page that is not content: quieter than any format, so it never reads as a story.
+    &.is-page {
+      border-style: dashed;
+      color: var(--theme-elevation-600);
+    }
   }
 
   &__flag {
