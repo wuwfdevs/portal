@@ -12,6 +12,10 @@
     {
       "path": "/api/placements/day-boundary",
       "schedule": "5 6 * * *"
+    },
+    {
+      "path": "/api/analytics/rollup",
+      "schedule": "20 9 * * *"
     }
   ]
 }

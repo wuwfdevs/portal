@@ -1,10 +1,12 @@
 import { POSTHOG_UI_HOST } from '@/lib/analytics/posthog-config'
 
-import type { Rows } from './shape'
+/** Rows as PostHog's query API returns them: one array of plain values per row. */
+export type Rows = unknown[][]
 
 /**
- * The one place the site's server reads from PostHog, for the Audience screen. Server only: the key is a secret and never reaches a browser
- * (it is read from a variable without the NEXT_PUBLIC_ prefix, so Next never puts it in a page; `load.ts`, the only caller, is `server-only`).
+ * The one place the site's server reads from PostHog: the nightly rollup (`lib/analytics-rollup`) and the Analytics screens' live figures
+ * (`lib/analytics-screen/load.ts`). Server only: the key is a secret and never reaches a browser (it is read from a variable without the
+ * NEXT_PUBLIC_ prefix, so Next never puts it in a page).
  *
  * `POSTHOG_PERSONAL_API_KEY` is a **read-only** personal API key (scope `query:read`), a different thing from the public project token the
  * browser uses (`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`); `POSTHOG_PROJECT_ID` is the project's number. Unset means "not set up": the screen says

@@ -7,7 +7,7 @@ Keep it current: update it in the same commit as the work.
 Branch: the current work is on `claude/charming-gauss-p7xx51` in `wuwfdevs/portal` (board 27, see *Resume here*); earlier session branches were merged (PRs 320 to 337). The brief this follows (the "project brief") and the
 design canvas are described under *Sources* below.
 
-## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
+## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`, phase 3 on `claude/youthful-dirac-15fl5r-content`, phase 4 on `claude/youthful-dirac-15fl5r-support`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
 
 **The brief:** Analytics > Content and Analytics > Support in the admin, replacing Chartbeat for editorial and development staff, with reading,
 story audio and video measured together and a view of what leads to support. Four phases, one pull request each: (1) events, (2) the nightly
@@ -20,7 +20,53 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   `video_progressed` on clip pages (`components/Video/ClipVideo`); the appeal events carry the story's id. `ANALYTICS.md`, "Attention", has
   the rules. **Not yet seen on a deployment:** check in PostHog's live events on the branch preview that a story page sends one
   `content_attention` on hiding the tab, that audio sends one a minute, and that a decline sends none.
-- **Next: phase 2**, the rollup (a Payload job on the Vercel cron, HogQL once a night, America/Chicago days, aggregates only in new plain tables).
+- **Phase 2, built (2026-12-02, `claude/youthful-dirac-15fl5r-rollup`):** `lib/analytics-rollup` (queries, shaping, classification, thresholds,
+  surge, uniques plan, Chartbeat parsing; pure and tested), the `analyticsRollup` job and `/api/analytics/rollup` on the Vercel cron, three
+  plain tables (`analytics_content_days`, `analytics_site_days`, `analytics_support_days`; migration `20261202_224100_analytics_days`, applied to
+  staging), `pnpm analytics:backfill` and `pnpm analytics:chartbeat`. `ANALYTICS.md`, "The rollup". **Off until `ANALYTICS_ROLLUP=on`** (and
+  `ANALYTICS_ROLLUP_STAGING=on` for staging's events). **Not yet done:** a run against real PostHog data and the Chartbeat comparison over the
+  same days (this session had no PostHog read key and no Chartbeat export): set the key on staging, run
+  `pnpm analytics:backfill --env preview --from <first day of content_attention> --apply`, import a Chartbeat export for the same days, and
+  compare views and engaged minutes per story.
+- **Phase 3, built (2026-12-02, `claude/youthful-dirac-15fl5r-content`):** the **Analytics** sidebar heading after Pages, with **Content** at
+  `/admin/analytics` (`components/admin/Analytics`; `lib/analytics-screen`: `range.ts`, `report.ts`, `url.ts` and `queries.ts` pure and tested,
+  `load.ts` the server read). The old Audience > Analytics screen (`components/admin/AudienceReport`, `lib/audience-report` but its PostHog
+  reader) is removed and `/admin/audience` redirects to the new address. The date menu, Section and Author, Export CSV
+  (`/api/analytics/export`) and Open in PostHog; days before today from the daily tables, today from PostHog behind a five-minute shared
+  cache. `ANALYTICS.md`, "The Analytics screens". Checked in a browser on seeded local rows at three widths. **Not yet seen with real data:**
+  today's figures, the hourly chart and range uniques need PostHog's read key, and the Chartbeat comparison waits for the same run as phase 2.
+  Left out on purpose: the home and section pages in the table (not content) and live-stream listening (out of scope). (A "Low social" flag
+  was left out here too, for want of a source per story; added since, below.)
+- **Phase 4, built (2026-12-02, `claude/youthful-dirac-15fl5r-support`):** **Support** at `/admin/analytics/support`
+  (`components/admin/Analytics/SupportView.tsx`; `lib/analytics-screen/support.ts` pure and tested; `loadSupportScreen`; the store's
+  `readSupportRange`, `readSupportDay` and `formClicksBefore`): the funnel tiles, clicks to the form by day with the 28-day usual and surge
+  days, a surge day's content and arrivals, the content that led to support, appeal click rates and the note that the site sees the click,
+  not the gift. The sidebar marks only the longest matching link (`currentHref`). Checked in a browser on seeded local rows. **Not yet seen
+  with real data**, as phase 3. (Its day-of-week usual was left out here and built in the pages change below.)
+- **Visits per story, built (2026-12-03, `claude/youthful-dirac-15fl5r-visits`):** phases 2 and 3 had kept how a visit arrived only for
+  the whole site, so a section or author filter showed "Site-wide only" for source, device, region, frequency and recirculation, forced the
+  chart to format, emptied Referrers, and the board's "Low social" flag was left out. That was a mistake: the board uses the source in all of
+  those places. Now the rollup keeps each piece of content's views and seconds by source, referring site, device, region and frequency
+  (`analytics_content_visit_days`) and its recirculation (`session_views`, `recirculated` on `analytics_content_days`); migration
+  `20261203_044028_analytics_content_visits`, applied to staging and verified. The filter uses them everywhere, and the Stories tab has
+  High/Low social, search and mobile flags. Days rolled up before this need `pnpm analytics:backfill --redo` for those days.
+- **Pages, and the board's Support details, built (2026-12-03, `claude/youthful-dirac-15fl5r-pages`):** an audit against the boards found
+  four product decisions that had been made quietly and wrongly; each is now built as the boards draw it.
+  - **Pages that are not content are tracked, kept apart from editorial content** (owner: "Yes to tracking pages, though they should be
+    distinct from editorial content"). `page_viewed` and `page_attention` (`PageSeen`, on the home page, page records, section, topic and
+    person lists, events, `/latest`, `/search` and the calendar) roll up into `analytics_page_days` (migration
+    `20261203_200450_analytics_pages`, applied to staging and verified), never into the content tables. Content's Stories tab lists them with
+    a dashed Page chip (the board's Homepage, RadioLive and event rows) when nothing is filtered; Support ranks them with the content that
+    led to support and on a surge day. The appeal events carry the page they were on.
+  - **The surge panel compares a day with its weekday's usual** (the board's "Usual for a Tuesday"; the owner left this to Claude): the mean
+    of the same weekday in the 28 days before, at least two of them, with the 28-day usual under it. The surge test stays the 28-day rule.
+  - **Who clicks to give** (the board's panel) replaces the appeal click rate by visitor frequency: each frequency's share of the clicks to
+    the form.
+  - **Arrivals are named** (Facebook, Instagram, …, Newsletter), as the board's surge panel lists them, not "Social" and "Email".
+  Days rolled up before this have no page rows and the old arrival words until `pnpm analytics:backfill --redo` redoes them; Chartbeat's
+  history has no pages; an appeal's page is known only from this deploy on.
+- **After the four phases:** set the PostHog read key and `ANALYTICS_ROLLUP_STAGING=on` on staging, backfill, import a Chartbeat export for
+  the same days and compare (phase 2's note); then switch on `ANALYTICS_ROLLUP` for production at launch.
 
 ## Listens: the query is the core (2026-11-27; built on `claude/vibrant-hamilton-biappb`; design: Portal `audience-listening-suite-design.md` §13)
 
@@ -44,9 +90,9 @@ clicked, the Give page's click through). `ANALYTICS.md`, "Consent" and "PostHog"
 - **Set up (2026-11-26):** PostHog project WUWF.org (id 768664; one project on this plan, staging and production told apart by
   `environment`, insights default to production), and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` on wuwf-site (Production and Preview). At launch:
   set replay's authorized domains to wuwf.org.
-- **The Audience screen** (2026-11-26): Audience > Analytics in the admin (the "Members & accounts" heading, renamed by the owner) reads PostHog's query API from the server with a read-only key
-  (`ANALYTICS.md`, "The Audience screen"); any staff role sees it. Needs `POSTHOG_PERSONAL_API_KEY` (Sensitive, set by the owner) and
-  `POSTHOG_PROJECT_ID` on Vercel.
+- **The Audience screen** (2026-11-26): Audience > Analytics in the admin (the "Members & accounts" heading, renamed by the owner) read PostHog's query API from the server with a read-only key;
+  any staff role saw it. **Replaced on 2026-12-02 by Analytics > Content** (above; `ANALYTICS.md`, "The Analytics screens"), which still needs
+  `POSTHOG_PERSONAL_API_KEY` (Sensitive, set by the owner) and `POSTHOG_PROJECT_ID` on Vercel for today's figures.
 - **Open:** the university's privacy review and the UWF IT-04 notice for the wording and the opt-out model; the privacy page needs the
   paragraphs in `lib/analytics/notice.ts`; counsel's counting question (unchanged).
 

@@ -66,10 +66,26 @@ describe('admin navigation', async () => {
     expect(order('global', globals)).toEqual(tree.filter((t) => t.kind === 'global').map((t) => `global:${t.slug}`))
   })
 
+  it('registers every custom view the sidebar links to, at its own address, exactly', () => {
+    const views = (payload.config.admin?.components?.views ?? {}) as Record<string, { path?: string; exact?: boolean }>
+    type Node = (typeof ADMIN_NAV)[number]
+    const walk = (g: Node): { slug: string; path: string }[] =>
+      g.items.flatMap((i) => ('items' in i ? walk(i) : i.kind === 'view' ? [{ slug: i.slug, path: i.path }] : []))
+    const viewItems = ADMIN_NAV.flatMap(walk)
+    expect(viewItems.map((v) => v.slug)).toContain('analytics')
+    for (const v of viewItems) {
+      expect(views[v.slug]?.path, v.slug).toBe(v.path)
+      expect(views[v.slug]?.exact, v.slug).toBe(true)
+    }
+    // Audience > Analytics moved to Analytics > Content (2026-12-02): no view of that name is left.
+    expect(views.audience).toBeUndefined()
+  })
+
   it('has the sidebar group order the owner approved', () => {
     expect(ADMIN_NAV.map((g) => g.label)).toEqual([
       'Stories',
       'Pages',
+      'Analytics',
       'Shows & series',
       'Events',
       'Organize',

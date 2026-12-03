@@ -5,6 +5,8 @@ import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { sectionBlockDefinitions } from './blocks/sections/registry'
+import { analyticsDaysSchema } from './db/analyticsDays'
+import { analyticsRollupTask } from './jobs/analyticsRollup'
 import { placementCountsSchema } from './db/placementCounts'
 import { storyEmbeddingsSchema } from './db/storyEmbeddings'
 import { ArchiveItems } from './collections/ArchiveItems'
@@ -80,8 +82,11 @@ export default buildConfig({
       Nav: '@/components/admin/Nav#AdminNav',
       // Screens of our own that are not a collection or a global; each is a `view` link in `lib/admin-nav.ts` and checks its own access.
       views: {
-        // How readers and listeners use the site, from PostHog (`lib/audience-report`).
-        audience: { Component: '@/components/admin/AudienceReport#AudienceReportView', path: '/audience', meta: { title: 'Analytics' } },
+        // Analytics > Content: the Chartbeat replacement (`components/admin/Analytics`, `lib/analytics-screen`; `ANALYTICS.md`, "The Analytics screens").
+        // `exact`, so `/analytics/support` is its own view. The old Audience > Analytics address redirects here (`redirects.ts`).
+        analytics: { Component: '@/components/admin/Analytics/ContentView#ContentView', path: '/analytics', exact: true, meta: { title: 'Content' } },
+        // Analytics > Support: what leads to the donation form (`components/admin/Analytics/SupportView`, `lib/analytics-screen/support.ts`).
+        analyticsSupport: { Component: '@/components/admin/Analytics/SupportView#SupportView', path: '/analytics/support', exact: true, meta: { title: 'Support' } },
       },
     },
     importMap: {
@@ -125,8 +130,9 @@ export default buildConfig({
     // pgvector, for story embeddings (`story_embeddings`, declared in src/db/storyEmbeddings.ts). `migrate` creates the extension if it
     // is missing; on Supabase it must be enabled on the project first (ROADMAP: Needs the owner).
     extensions: ['vector'],
-    // `placement_counts`, the sponsor placements' daily totals (src/db/placementCounts.ts), is declared the same way.
-    afterSchemaInit: [storyEmbeddingsSchema, placementCountsSchema],
+    // `placement_counts`, the sponsor placements' daily totals (src/db/placementCounts.ts), is declared the same way, and so are the
+    // Analytics screens' daily totals (src/db/analyticsDays.ts).
+    afterSchemaInit: [storyEmbeddingsSchema, placementCountsSchema, analyticsDaysSchema],
     // Blocks fields (stories' featured media, form fields, page sections) are one jsonb column each, not a table per block type.
     // Database-wide. Switching it needs a migration that moves the data (migration blocks_to_json; PAGE-BLOCKS.md).
     blocksAsJSON: true,
@@ -203,6 +209,7 @@ export default buildConfig({
         return authHeader === `Bearer ${secret}`
       },
     },
-    tasks: [],
+    // The Analytics screens' nightly rollup (`lib/analytics-rollup`), queued by `app/api/analytics/rollup` on the Vercel cron.
+    tasks: [analyticsRollupTask],
   },
 })

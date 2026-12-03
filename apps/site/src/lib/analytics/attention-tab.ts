@@ -3,12 +3,12 @@
 // clip's video. Null on the server, which never measures.
 
 import { createAttentionClock, type AttentionClock } from './attention-clock'
-import type { AttentionRef } from './attention'
+import { isPageRef, refKey, type AttentionRef, type PageAttentionRef, type ReadRef } from './attention'
 import { analytics } from './dispatch'
 import { scrollDepth } from './engagement'
 
 let clock: AttentionClock | null = null
-let pageRef: AttentionRef | null = null
+let pageRef: ReadRef | null = null
 
 export function attentionClock(): AttentionClock | null {
   if (typeof window === 'undefined' || typeof document === 'undefined') return null
@@ -26,8 +26,8 @@ export function attentionClock(): AttentionClock | null {
   return clock
 }
 
-/** Tell the clock this page's own content (`ContentSeen` does, on mount). */
-export function setAttentionPage(ref: AttentionRef): void {
+/** Tell the clock this page's own content (`ContentSeen` does, on mount), or the page itself when it is not content (`PageSeen`). */
+export function setAttentionPage(ref: ReadRef): void {
   pageRef = ref
   const clock = attentionClock()
   if (!clock) return
@@ -37,10 +37,13 @@ export function setAttentionPage(ref: AttentionRef): void {
 }
 
 /** The page's content is going away. */
-export function clearAttentionPage(ref: AttentionRef): void {
-  if (pageRef?.content_id === ref.content_id && pageRef.content_kind === ref.content_kind) pageRef = null
+export function clearAttentionPage(ref: ReadRef): void {
+  if (pageRef && refKey(pageRef) === refKey(ref)) pageRef = null
   attentionClock()?.clearPage(ref)
 }
 
 /** The page's own content, if it is a piece of content: the player credits audio started from a button that does not know its story to it. */
-export const attentionPage = (): AttentionRef | null => pageRef
+export const attentionPage = (): AttentionRef | null => (pageRef && !isPageRef(pageRef) ? pageRef : null)
+
+/** The page the tab is on when it is a page and not content (an appeal on it says which page it sat on). */
+export const currentPage = (): PageAttentionRef | null => (isPageRef(pageRef) ? pageRef : null)

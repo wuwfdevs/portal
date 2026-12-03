@@ -8,6 +8,8 @@ import type { HubLoad } from '@/lib/listening/load'
 import type { Page } from '@/payload-types'
 
 import type { SectionContext } from '@/blocks/sections/types'
+import { PageSeen } from '@/components/Analytics/PageSeen'
+import { pageRefOf } from '@/lib/analytics/pages'
 import { SectionsPageView, type SectionsPageData } from '@/components/Page/SectionsPageView'
 import { generateMeta } from '@/utilities/generateMeta'
 import { HOME_PAGE_PATH } from '@/lib/homepage/to-sections'
@@ -36,7 +38,13 @@ export const loadSectionsRecord = cache(async (path: string): Promise<{ page: Pa
 
 export async function SectionsRoute({ path, query, listeningHub, slots }: { path: string; query: Record<string, string | string[] | undefined>; listeningHub?: HubLoad; slots?: SectionContext['slots'] }) {
   const { page, draft } = await loadSectionsRecord(path)
-  return <SectionsPageView draft={draft} listeningHub={listeningHub} page={page as unknown as SectionsPageData} query={query} slots={slots} url={path} />
+  return (
+    <>
+      {/* The home page, a hub, WUWF Listens, a giving page: a page, measured apart from content. A draft preview is not measured. */}
+      {!draft && <PageSeen page={pageRefOf(page.isHome ? 'home' : 'page', page.id)} />}
+      <SectionsPageView draft={draft} listeningHub={listeningHub} page={page as unknown as SectionsPageData} query={query} slots={slots} url={path} />
+    </>
+  )
 }
 
 export async function sectionsRouteMetadata(path: string): Promise<Metadata> {

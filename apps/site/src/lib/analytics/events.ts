@@ -117,6 +117,45 @@ export interface ContentAttentionEvent {
   max_scroll_pct: number | null
 }
 
+// ── Pages (`PageSeen`) ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A page that is not a piece of content, kept apart from stories, episodes, shows and clips so no editorial figure counts it: the home page
+ * (`home`, the page record that is the home page), any other page record (`page`: a hub, the giving and sponsor pages, WUWF Listens), a
+ * section's, topic's or person's list of stories (`section`, `topic`, `person`, the record's id), a calendar event (`event`) and the lists that
+ * have no record (`list`, one of `LIST_PAGES`).
+ */
+export const PAGE_KINDS = ['home', 'page', 'section', 'topic', 'person', 'event', 'list'] as const
+export type PageKind = (typeof PAGE_KINDS)[number]
+/**
+ * The `list` pages, by a fixed name: every story (`/latest`), search and the community calendar. `/video` is not one: its reading goes to the
+ * clip playing there (`ClipVideo`), as on a clip's own page.
+ */
+export const LIST_PAGES = ['latest', 'search', 'calendar'] as const
+export type ListPage = (typeof LIST_PAGES)[number]
+
+/** Which page an event is about: its kind and the record's id (or, for a `list` page, its fixed name). */
+export interface PageRef {
+  page_kind: PageKind
+  page_id: string
+}
+
+/** The page was shown (once per page view; never for a draft preview). */
+export interface PageViewedEvent extends PageRef {
+  name: 'page_viewed'
+}
+
+/**
+ * The reading seconds a page earned in one page view since its last event, as `content_attention` is for content (`attention.ts`): a page earns
+ * reading only (audio and video are credited to what plays). Additive; `max_scroll_pct` is the deepest scroll so far (take the largest).
+ */
+export interface PageAttentionEvent extends PageRef {
+  name: 'page_attention'
+  view_id: string
+  read_seconds: number
+  max_scroll_pct: number
+}
+
 // ── Video (a clip's page, `components/Video/ClipVideo`; the decorative autoplay `VideoMedia` is not measured) ─────────────────────────────
 
 /** Which clip is playing: the clip record (`content_id`), its video file (`video_id`) and its series, if it has one. */
@@ -150,6 +189,9 @@ export interface AppealRef {
   surface: AppealSurface
   /** The story the appeal sat on, when the surface is a story; null on every other surface. */
   content_id: string | null
+  /** The page the appeal sat on, when it is a page and not a story (`PageSeen` says which); null otherwise. */
+  page_kind: PageKind | null
+  page_id: string | null
 }
 
 /** The appeal was half in view in a visible tab (once per page). */
@@ -177,6 +219,8 @@ export type MeasurementEvent =
   | ContentViewedEvent
   | ContentEngagedEvent
   | ContentAttentionEvent
+  | PageViewedEvent
+  | PageAttentionEvent
   | VideoStartedEvent
   | VideoProgressedEvent
   | AppealShownEvent
@@ -203,13 +247,21 @@ const oneOf =
     words.includes(v)
 const nullableOneOf = (words: readonly unknown[]) => (v: unknown) => v === null || words.includes(v)
 const isSeconds = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_LISTEN_SECONDS
-const isNullablePct = (v: unknown) => v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100)
+const isPct = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100
+const isNullablePct = (v: unknown) => v === null || isPct(v)
 
 type Check = (v: unknown) => boolean
 
 const PLACEMENT_FIELDS: Record<string, Check> = { placement_id: isId, sponsor_id: isNullableId, zone: isZone, kind: oneOf(['sponsor', 'house']) }
 const LISTEN_FIELDS: Record<string, Check> = { source: oneOf(['live', 'on_demand']), stream_id: isId, content_id: isNullableId, content_kind: nullableOneOf(CONTENT_KINDS) }
-const APPEAL_FIELDS: Record<string, Check> = { appeal_kind: oneOf(APPEAL_KINDS), surface: oneOf(APPEAL_SURFACES), content_id: isNullableId }
+const APPEAL_FIELDS: Record<string, Check> = {
+  appeal_kind: oneOf(APPEAL_KINDS),
+  surface: oneOf(APPEAL_SURFACES),
+  content_id: isNullableId,
+  page_kind: nullableOneOf(PAGE_KINDS),
+  page_id: isNullableId,
+}
+const PAGE_FIELDS: Record<string, Check> = { page_kind: oneOf(PAGE_KINDS), page_id: isId }
 const VIDEO_FIELDS: Record<string, Check> = { content_id: isId, video_id: isId, series_id: isNullableId }
 
 /** Every event the site sends, and exactly the fields each may carry. A field not listed is refused, so nothing can ride along. */
@@ -237,6 +289,8 @@ const SCHEMAS: Record<AnalyticsEventName, Record<string, Check>> = {
     watch_seconds: isSeconds,
     max_scroll_pct: isNullablePct,
   },
+  page_viewed: PAGE_FIELDS,
+  page_attention: { ...PAGE_FIELDS, view_id: isId, read_seconds: isSeconds, max_scroll_pct: isPct },
   video_started: VIDEO_FIELDS,
   video_progressed: { ...VIDEO_FIELDS, percent: oneOf(AUDIO_PERCENTS) },
   membership_appeal_shown: APPEAL_FIELDS,

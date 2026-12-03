@@ -262,6 +262,7 @@ export interface Config {
   user: User;
   jobs: {
     tasks: {
+      analyticsRollup: TaskAnalyticsRollup;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -5666,7 +5667,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug: 'inline' | 'analyticsRollup' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -5699,7 +5700,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'analyticsRollup' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -11773,6 +11774,23 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAnalyticsRollup".
+ */
+export interface TaskAnalyticsRollup {
+  input: {
+    day: string;
+    environment: 'production' | 'preview';
+  };
+  output: {
+    contentRows: number;
+    siteRows: number;
+    supportRows: number;
+    surge: boolean;
+    truncated: string;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

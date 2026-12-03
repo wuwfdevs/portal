@@ -61,7 +61,9 @@ Names are `object_action`, past tense, snake case.
 | `sponsor_placement_viewable` | The unit met the viewable definition below (**built**) | same |
 | `sponsor_placement_clicked` | A person clicked or middle-clicked the unit's link (**built**) | same |
 | `acknowledgment_shown` | An underwriting line was rendered | `agreement_id`, `content_id` |
-| `membership_appeal_shown` / `membership_appeal_clicked` | A member-support ask half in view / its button clicked (**built**: `components/Analytics/AppealWatch` on the membership appeal and the Support section) | `appeal_kind` (membership, support), `surface` (story, home, section), `content_id` (the story, when the surface is a story; else null) |
+| `page_viewed` | A page that is **not** a piece of content is shown (**built**, 2026-12-03: `components/Analytics/PageSeen`; see "Pages") | `page_kind` (home, page, section, topic, person, event, list), `page_id` (the record's id; for a list with no record its fixed name: latest, search, calendar) |
+| `page_attention` | Reading seconds on such a page in one page view, sent as `content_attention` is (**built**) | `page_kind`, `page_id`, `view_id`, `read_seconds`, `max_scroll_pct` |
+| `membership_appeal_shown` / `membership_appeal_clicked` | A member-support ask half in view / its button clicked (**built**: `components/Analytics/AppealWatch` on the membership appeal and the Support section) | `appeal_kind` (membership, support), `surface` (story, home, section), `content_id` (the story, when the surface is a story; else null), `page_kind` and `page_id` (the page it was on when that is not a story; else null) |
 | `conversion_started` | The Give page's button to the donation form (**built**, in `DonateCard`) | `surface` (give_page), `frequency`; never the amount |
 | `gift_completed` | **Server-side, verified** | `attribution_code`, `level`; no donor identity |
 | `feed_activated` | A member added a private feed in a podcast app or the site | `show_id` |
@@ -73,6 +75,25 @@ carries its story or episode (`Track.content`, set where the play button is made
 that does not know it (an audio block in a story's body) takes the page's own content at the moment play is pressed. `content_viewed` and
 `content_engaged` are unchanged.
 
+**Changed 2026-12-03:** the two appeal events gained `page_kind` and `page_id` (so an appeal on the home page or a page of sections is credited to
+that page), and `page_viewed` and `page_attention` were added. Both page events are product analytics, held to the visitor's choice like
+`content_viewed`.
+
+### Pages
+
+A page that is not a piece of content is measured **as a page, never as content** (owner, 2026-12-03: "tracking pages, though they should be
+distinct from editorial content"). Its events are their own (`page_viewed`, `page_attention`), it rolls up into its own table
+(`analytics_page_days`), and no editorial figure (a story's views, a section's or author's totals, the content flags) ever counts one.
+
+- **Which pages:** the home page (`home`, the page record's id), every other page record, the hubs and the giving and sponsorship pages
+  among them (`page`), a section's, topic's or person's list (`section`, `topic`, `person`, the record's id), a calendar event's page
+  (`event`), and the lists with no record (`list`: `latest`, `search`, `calendar`). The ids come from the record on the server
+  (`lib/analytics/pages.ts`: digits only, or one of the fixed list names); a draft preview sends nothing.
+- **Reading only.** `PageSeen` tells the attention clock the page, so the page earns the reading seconds that a story page would earn for its
+  story (`PageAttentionRef`; `refKey` keeps a page and a piece of content with the same id apart). Audio and video still go to the content
+  that is playing, wherever the reader is, so a page never earns listening or watching.
+- A **quality view** of a page is the same rule as content's: at least 15 attention seconds in the view.
+
 ## Attention
 
 The Chartbeat replacement's measure of time (`lib/analytics/attention.ts`, pure and tested; the clock is `attention-clock.ts`; the browser is
@@ -83,7 +104,8 @@ wired to it once, in the root layout, by `components/Analytics/AttentionClock`).
   within the last 5 s: scroll, pointer, key, touch, or arriving on the page). A second with none of these is not counted.
 - **Watching and listening seconds go to the content that is playing, wherever the reader is on the site** (audio from a story keeps earning for
   that story while the reader is on the home page, and in a background tab). **Reading seconds go to the page's own content** (`ContentSeen`
-  tells the clock; a clip's page is the clip). A page that is not a piece of content (the home page, a section page) earns no reading.
+  tells the clock; a clip's page is the clip). A page that is not a piece of content (the home page, a section page) earns its
+  reading as a page (`page_attention`, "Pages"), never as content.
 - **Live streams earn nothing** here (`content_id` null), and are left out of the Analytics screens.
 - **A page view** is one path from arriving to leaving, with a random `view_id` (16 characters, nothing about the visitor). Content that keeps
   playing through several page views is credited in each one it played through.
@@ -213,24 +235,157 @@ each event to one destination, **placements to the counter only, never to PostHo
   commitment (the commitment is the Portal's); the formal proof of performance, which stays the Portal's (`CLAUDE.md`: proof of delivery is
   not Payload's), reading these totals through a signed contract in `packages/portal-contracts` when that is designed.
 
-## The Audience screen
+## The rollup
 
-Staff read the numbers in the admin, not in PostHog: **Audience > Analytics** (`/admin/audience`, owner, 2026-11-26; the heading was "Members & accounts"), a custom admin
-view (`components/admin/AudienceReport`, registered in `payload.config.ts` under `admin.components.views` and linked from the sidebar tree as
-a `view` item, `lib/admin-nav.ts`). The site's server asks PostHog's query API with a **read-only personal key** (`POSTHOG_PERSONAL_API_KEY`,
-scope `query:read`, server only; `POSTHOG_PROJECT_ID`) and draws the answers in the admin's own look. Nothing is embedded and nothing is
-public: the admin login is the lock (a shared PostHog dashboard would be readable by anyone with its link).
+The Analytics screens read the site's own daily tables, not PostHog, for every range but today (`lib/analytics-rollup`, pure and tested;
+the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migration `20261202_224100_analytics_days`).
 
-- **Who sees it:** any staff member with any site permission (`canSeeAudience`, `access/permissions.ts`); the screen checks it itself and the
-  sidebar hides the link from anyone else.
-- **What it shows** (`lib/audience-report/queries.ts`, HogQL; `shape.ts`, pure): page views, visitors, visits, listening hours and listens;
-  page views by day; listening by stream (channel or on-demand audio, named from the CMS); the top stories, episodes and shows with how many
-  views became engaged reads or plays; membership appeals seen and clicked by place; clicks to the donation form by frequency; and where
-  visits come from. Totals only: never a person, an address or a replay ("Open in PostHog" goes to those).
-- **Range:** the last 7, 28 or 90 days, the public site or staging (`?days=&env=`; only those values ever reach a query). Answers are kept
-  15 minutes per range (`unstable_cache`); a failed query is never kept, and only its panel says so.
-- **Counts only visitors who did not decline**, and PostHog drops bots, so it is lower than raw traffic; the sponsor placement counts stay the
-  sponsor figures.
+- **When:** `GET /api/analytics/rollup` on the Vercel cron (`vercel.json`, 09:20 UTC, after the station's midnight in either season), with
+  `Authorization: Bearer $CRON_SECRET` (401 otherwise). It queues one `analyticsRollup` job per environment for yesterday, station time
+  (America/Chicago), on the `analytics` queue and runs it, so each day's result or failure is in Payload's job log. A day is replaced whole in one
+  transaction, so running it again is safe. **Off until switched on:** `ANALYTICS_ROLLUP=on` rolls up the public site (`environment =
+  production`); `ANALYTICS_ROLLUP_STAGING=on` also rolls up staging's events (`preview`); both need PostHog's read key
+  (`POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`). Vercel runs crons on production deployments only, so staging's tables are filled with the
+  backfill command.
+- **Backfill:** `pnpm analytics:backfill --from 2026-12-01 [--to …] [--env production|preview] [--apply] [--redo]` (a dry run unless `--apply`;
+  skips days already rolled up unless `--redo`; three seconds between days).
+- **What is asked** (`queries.ts`, twenty-one HogQL queries per day, each `limit 50000`, a cut reported in the job's output): attention per content;
+  page views per content from attention's `view_id` (quality views: at least `QUALITY_SECONDS` = 15); `content_viewed` and engaged reads;
+  plays and completions (audio by the story it was started from, video by clip); appeals by place and story; content seen before a click to
+  the donation form in the same visit; one row per visit (`$session_id`: arrival, device and GeoIP of its first page view, its totals); each
+  browser's days seen in the 30 days before; clicks to the form by frequency chosen; each story's `content_viewed` views in a visit and those
+  followed by another page view (`recirculation`); and each piece of content's page views and seconds by its visit's arrival, device and
+  GeoIP place (attention's `view_id` joined to the visit's first page view, read as the site-level visit row reads it) and by its browser's
+  days seen before (`visitSource`, `visitDevice`, `visitRegion`, `visitFrequency`); and the same for pages from `page_attention` and
+  `page_viewed` (`pageViews`, `pageEvents`, `pagePaths`, `pageVisitSource`, `pageVisitDevice`, `pageVisitRegion`, `pageVisitFrequency`).
+  The visit row's read seconds include pages, and the appeals query is by place, story and page. Only checked days and fixed words reach a
+  query.
+- **What is kept** (aggregates only: no browser id, visit id, address or page path):
+  - `analytics_content_days`: per day, environment, source (`posthog` or `chartbeat`) and content (`post`, `show`, `clip` and its id):
+    views, uniques, quality views, attention views, read, listen and watch seconds, the sum of deepest scrolls, engaged reads, audio and video
+    starts and completions, appeals seen and clicked, visits in which it came before a click to the donation form, and its recirculation
+    (`session_views`, its `content_viewed` views in a visit, and `recirculated`, those followed by another page view; 0 on Chartbeat's rows).
+  - `analytics_content_visit_days` (PostHog only, so no `source` column; migration `20261203_044028_analytics_content_visits`): per day,
+    environment, content and breakdown value, by `source`, `referrer` (each piece of content's ten busiest sites by name, the rest `other`),
+    `device`, `region` and `frequency`, the same values as the site rows: page views (attention's, on the content's own page), quality views,
+    browsers, and read, listen and watch seconds (every second credited to it, so a story's audio heard on another page counts under the
+    visit it was heard in). Within one dimension a piece of content's rows add up to all its views and seconds. This is what the Content
+    screen reads for one section or author, and for the social, search and mobile flags. Days rolled up before it existed have no rows here
+    until `pnpm analytics:backfill --redo` runs them again.
+  - `analytics_page_days` (PostHog only; migration `20261203_200450_analytics_pages`): per day, environment, page (`page_kind`, `page_id` as
+    text, so a list's fixed name fits) and `dimension`/`value` (the `total` row, then `source`, `referrer`, `device`, `region`, `frequency` as
+    the content visit rows have them): views, uniques, quality views, views with attention, read seconds, the sum of deepest scrolls,
+    visits in which it came before a click to the donation form, and appeals seen and clicked on it. **A page is never a row in
+    `analytics_content_days`**, so the editorial figures cannot count one; the site's `total` row still counts every page view, as before.
+    Days rolled up before it existed, and Chartbeat's history, have no page rows; an appeal's page is known only from the deploy that
+    added `page_kind` to the appeal events.  - `analytics_site_days`: per day the `total` row and breakdowns by `source` (search, social, ai, direct, email, internal, links; AI
+    assistants are ChatGPT, Perplexity, Claude, Gemini, Copilot and a few more, `classify.ts`), `referrer` (the referring site's host name,
+    the day's 50 busiest by name and the rest as `other`), `device`, `region`, `frequency`, `length` (of a story: short under 400 words,
+    medium under 1,000, long under 2,000, very long) and `format` (text, audio, video, show, clip):
+    views, uniques, visits, recirculated visits, quality views, read, listen and watch seconds.
+  - `analytics_support_days`: per day the `total` row and breakdowns by `surface`, `format` (of the story an appeal was on), `frequency`,
+    `choice` (monthly, one time) and `arrival` (`arrivalOf`, `classify.ts`: the source, except that a social network is named (Facebook,
+    Instagram, Threads, X, LinkedIn, Reddit, Bluesky, Nextdoor, YouTube, TikTok; an unknown one stays `social`) and a station email tagged
+    `utm_medium=email` or `newsletter` is `newsletter`, untagged webmail `email`; days rolled up before 2026-12-03 say only `social` and
+    `email` until redone): appeals seen and clicked, Give page visits, clicks to the donation form, visits. The total row
+    carries the **surge** test and its inputs: `trailing_mean` (the mean daily form clicks over the 28 days before that are in the table) and
+    `history_days`; a surge is at least 10 clicks and at least twice that mean, with at least seven days of history (`thresholds.ts`).
+- **Visitor frequency** is per browser (`distinct_id`): new had no page view in the 30 days before the day, returning 1 to 7 of those days,
+  loyal 8 or more. A browser that clears its storage or declines is new again; one person on two devices is two browsers.
+- **Region** comes from PostHog's GeoIP (MaxMind GeoLite2): `$geoip_country_code`, `$geoip_subdivision_1_code` and `$geoip_city_name`. **It
+  gives no county**, so "Pensacola area" is a list of Escambia and Santa Rosa cities and Okaloosa a list of its own (`classify.ts`, one place to
+  change); other Florida cities are Florida, then the US, the world and unknown. GeoIP places a phone at its carrier's gateway, so a region is
+  approximate.
+- **Uniques over a range** cannot be added from days. Within PostHog's retention (`POSTHOG_RETENTION_DAYS`, default 365) the screen asks
+  PostHog once for the range (`rangeUniquesQuery`, cached); a range past it, or one with Chartbeat days, shows the sum of daily uniques and
+  says so ("Sum of daily uniques", `uniques.ts`).
+- **Small numbers** (`thresholds.ts`): a content flag needs at least 25 views in the range (a share flag also needs 10 views behind the
+  difference, see "Flags"), a support rate at least 500, and any count under
+  10 is shown as "fewer than 10".
+- **Chartbeat's history:** `pnpm analytics:chartbeat --file export.csv [--apply]` reads a Chartbeat CSV (Historical Dashboard or an API v2
+  query: date, path, page views, uniques, engaged time; `chartbeat.ts` lists the column names it accepts), matches each wuwf.org path to a
+  story, episode, show or clip (its path, `/shows/<slug>`, `/video/<slug>`, or an editor's redirect) and writes the same daily rows with
+  `source = 'chartbeat'`, **reading measures only** (views, uniques, engaged time as read seconds). Pages that match nothing (home, section
+  pages) count in the day's total only, and the script prints the largest. Chartbeat counts every visitor; PostHog counts only those who did
+  not decline, so PostHog days are lower than the Chartbeat days before them.
+
+## The Analytics screens
+
+Staff read the numbers in the admin, not in PostHog. **Analytics** is its own sidebar heading, after Pages (owner's brief, 2026-12-02; it
+replaces the old Audience > Analytics screen, and `/admin/audience` redirects to it): **Content** (`/admin/analytics`) and
+**Support** (`/admin/analytics/support`). Each is a custom admin view (`components/admin/Analytics`, registered in `payload.config.ts` under `admin.components.views` with
+`exact: true`, and a `view` item in `lib/admin-nav.ts`; the sidebar marks only the longest matching link as current, `currentHref`, so
+Support is not also shown as Content). Nothing is embedded and nothing is public: the admin login is the lock.
+
+- **Who sees it:** any staff member with any site permission (`canSeeAudience`, `access/permissions.ts`), in `VIEW_ACCESS`
+  (`components/admin/Nav`); the screen checks it itself (`Analytics/Frame.tsx`) and the sidebar hides the links from anyone else. The CSV
+  export (`/api/analytics/export`) checks the same rule: 401 without a sign-in, 403 without the permission.
+- **Where the figures come from** (`lib/analytics-screen/load.ts`): every day before today from the daily tables ("The rollup",
+  `readRange`, a Chartbeat day only where no PostHog day exists); **today** from PostHog directly, by running the rollup's own queries for
+  today and shaping them as the rollup would (`todayRows`), kept five minutes for every viewer (`unstable_cache`, `TODAY_CACHE_SECONDS`). A
+  one-day range's chart is by hour, asked from PostHog (`hourlyQuery`, by the visit's arrival; kept an hour for a past day). Uniques over
+  several days are one PostHog count where it can be asked (`rangeUniquesQuery`), else the labelled sum of days. A failed part is named in a
+  notice and the rest is shown; a failed read is never cached. A failed query is logged by name with PostHog's status only
+  (`runRollupQueries`: "pageViews: PostHog returned an error (400)."; never the key, the query or PostHog's answer), as the nightly run reports it.
+- **The toolbar** (`Toolbar.tsx`, `DateRangeMenu.tsx`): the date button opens the range menu (Today, Yesterday, Last 7, 28 and 90 days, This
+  year, Last 12 months, All time; two months to pick a custom range; Compare with the previous period, the same period last year or nothing;
+  Apply). Every preset but Today ends yesterday, because today is partial. Then Section and Author, and the ⋯ menu: Export CSV (the table
+  as shown, every row), Open in PostHog, and the public site or staging. **The range is in the address** (`?range=` or `?from=&to=`,
+  `?compare=`), checked again on the server (`parseRange`, `range.ts`): a custom range needs two real days, from before to, neither after
+  today, nothing before 2000, at most ten years; anything else falls back to yesterday. Every other choice (`?section=`, `?author=`, `?tab=`,
+  `?format=`, `?by=`, `?env=`) is checked against a fixed list or as a whole number (`url.ts`).
+- **What Content shows** (`lib/analytics-screen/report.ts`, pure and tested): attention minutes with the reading, listening and watching split;
+  six tiles (page views, quality views, uniques, average engaged time, recirculation, reading minutes) with the change against the comparison
+  (none when the comparison has fewer than 10 views); engaged minutes over time by source or by format, by hour, day, week (from Sunday) or
+  month as the range's length decides (`grainOf`); breakdowns by visitor frequency, source, region (Pensacola area, Okaloosa, rest of
+  Florida, out of state), device, story length and format; and the table, with tabs Stories, Sections, Authors, Topics and Referrers and a
+  format filter (all, read, listen, watch): attention minutes with a split bar, views, quality views, uniques, average engaged time,
+  completion (audio heard to the end, with at least 10 starts) and flags. **Titles, authors, sections, topics and dates are joined from
+  Payload by id** (`contentInfo`); the daily tables hold none of them.
+- **A section or author filter** keeps only stories (`filterContent`), and everything on the screen follows it from the stories' own rows:
+  the tiles (recirculation from their own views in a visit), the chart by format or by source (`readPostSeries`: the total from the content
+  table, by source from the visit table), the breakdowns by frequency, source, region and device (`readContentVisits`), story length, and the
+  Referrers tab (the stories' views from each site, with quality views and no visit count: a visit that read two of them counts twice).
+  Uniques are the labelled sum. The visit rows are PostHog's only, so on a range with Chartbeat days the breakdowns, the source chart and
+  recirculation count PostHog's days, and the screen says so.
+- **Flags** (25 views or more in the range, `FLAG_MIN_VIEWS`): Strong engagement (average engaged time at least 1.5 times the range's),
+  Low engagement (at most half), Shallow scroll (average deepest scroll under 25%), Few finish (under 20% of audio starts heard to the end),
+  and **High or Low social, search and mobile** (`shareFlagsOf`): the item's share of its views from social networks, from search, or on a
+  phone against the site's share in the same range (every piece of content's visit rows together), high at 1.5 times, low at half. A share
+  flag also needs 10 views behind the difference (high: 10 from that source; low: the site's share of the item's views is at least 10), so
+  a story with 30 views is never "Low social" because the site's 3% would have been one view. Any count under 10 shows as "fewer than 10",
+  on screen and in the CSV.
+- **Pages on Content** (2026-12-03): on the Stories tab with no section or author filter, the pages are rows of the same table, marked with a
+  dashed **Page** chip and what kind of page they are (Front page, Program page, Section page, Event page, …; `pageInfo`, joined by id), ranked
+  with the content by attention minutes. They carry views, quality views, uniques and average engaged time (reading only) and no completion;
+  their flags are engagement against the content's average and the social, search and mobile shares against the site's, never shallow scroll.
+  They are not in the Sections, Authors or Topics tabs, the tiles' editorial measures or a filtered view, and a format filter other than
+  "All" or "Read" hides them.
+- **Not on Content, on purpose:** live-stream listening (the old screen's panel: live streams are out of scope here).
+- **Counts only visitors who did not decline**, and PostHog drops bots, so it is lower than Chartbeat's history; the sponsor placement counts
+  stay the sponsor figures.
+- **What Support shows** (`lib/analytics-screen/support.ts`, pure and tested; `loadSupportScreen` in `load.ts`; the same toolbar with the
+  date button only, and the ⋯ menu's CSV is `/api/analytics/export/support`):
+  - **The funnel:** appeals seen, appeal clicks (with the click rate from 500 appeals seen), Give page visits, clicks to the donation form
+    (`conversion_started`, from the Give page) and the share choosing monthly (from 10 clicks with a choice; its change is in points).
+  - **Clicks to the donation form by day** (or appeal clicks, `?chart=appeal`), with each day's **28-day usual** as a dashed mark (the mean of
+    the days before it that have a row, at least 7, the same rule as the rollup's surge test; the 28 days before the range are read for it)
+    and **surge days** darker. A range over 92 days is by week or month, with no usual line. Today's surge test is made live from the stored
+    days (`withSurge`, `formClicksBefore`).
+  - **A surge day** (`?day=`, only a surge day in the range; the chart's surge bars and the "Surge days" list link to it): its clicks against
+    **the usual for that weekday** ("Usual for a Tuesday: 6 · 15 more than expected": the mean of the same weekday 7, 14, 21 and 28 days
+    before that have a row, at least two, `weekdayUsualOf`), then the 28-day usual; whether a day is a surge is still the 28-day rule. Then
+    the stories, episodes, clips **and pages** seen earlier in the visits that clicked through, ranked together (`support_sessions`: visits
+    and share of those visits; a visit can include several, so shares add to more than 100%), and how those visits arrived (the `arrival`
+    breakdown, by network and newsletter). On-air mentions and untagged email links are invisible here.
+  - **Stories that led to support** (the board's heading; pages are listed too, with their Page chip): appeal seen, appeal clicked, visits to the form and the chosen measure per 1,000 views (from 500 views),
+    ranked by visits to the form or by appeal clicks (`?rank=`).
+  - **Appeal click rate** by place (`surface`) and by the story's format, each from 500 appeals seen, and **Who clicks to give**
+    (`whoClicksOf`, replacing the click rate by frequency): each visitor frequency's share of the clicks to the donation form with its count
+    (loyal, returning, new; shares from 10 clicks in all).
+  - **The note:** the site sees the click to the donation form, not the gift; completed gifts, amounts and donors stay with the form, and gifts
+    after an on-air mention, an email or a later visit are not linked to a story. Any count under 10 reads "fewer than 10", on screen and in
+    the CSV; a share of fewer than 10 visits is not shown.
 
 ## Order of work
 
@@ -248,5 +403,6 @@ public: the admin login is the lock (a shared PostHog dashboard would be readabl
 6. **The Portal's proof of performance:** a signed contract for the Portal to read a placement's daily totals, designed with the Portal's
    booking work.
 7. **The Analytics screens (Chartbeat replacement), in phases:** (1) **built 2026-12-02:** `content_attention`, story audio carrying its
-   content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) the nightly rollup into the site's own tables and the
-   Chartbeat history import; (3) Analytics > Content; (4) Analytics > Support.
+   content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) **built 2026-12-02:** the nightly rollup into the
+   site's own tables and the Chartbeat history import ("The rollup"); (3) **built 2026-12-02:** Analytics > Content ("The Analytics
+   screens"); (4) **built 2026-12-02:** Analytics > Support.
