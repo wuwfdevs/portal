@@ -325,7 +325,8 @@ Support is not also shown as Content). Nothing is embedded and nothing is public
   today and shaping them as the rollup would (`todayRows`), kept five minutes for every viewer (`unstable_cache`, `TODAY_CACHE_SECONDS`). A
   one-day range's chart is by hour, asked from PostHog (`hourlyQuery`, by the visit's arrival; kept an hour for a past day). Uniques over
   several days are one PostHog count where it can be asked (`rangeUniquesQuery`), else the labelled sum of days. A failed part is named in a
-  notice and the rest is shown; a failed read is never cached.
+  notice and the rest is shown; a failed read is never cached. A failed query is logged by name with PostHog's status only
+  (`runRollupQueries`: "pageViews: PostHog returned an error (400)."; never the key, the query or PostHog's answer), as the nightly run reports it.
 - **The toolbar** (`Toolbar.tsx`, `DateRangeMenu.tsx`): the date button opens the range menu (Today, Yesterday, Last 7, 28 and 90 days, This
   year, Last 12 months, All time; two months to pick a custom range; Compare with the previous period, the same period last year or nothing;
   Apply). Every preset but Today ends yesterday, because today is partial. Then Section and Author, and the ⋯ menu: Export CSV (the table

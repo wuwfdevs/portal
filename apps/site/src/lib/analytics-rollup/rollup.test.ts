@@ -4,7 +4,7 @@ import { chartbeatDays, dayOf, parseChartbeat, parseCsv, pathOf } from './chartb
 import { arrivalOf, deviceOf, formatOf, frequencyOf, lengthOf, referrerHostOf, regionOf, sourceOf } from './classify'
 import { addDays, dayCount, daysBetween, isDay, stationDayOf, stationYesterday } from './days'
 import { GIVE_PATH, QUALITY_SECONDS, rangeUniquesQuery, rollupQueries } from './queries'
-import { postIdsOf, rollupEnvironments } from './run'
+import { postIdsOf, rollupEnvironments, runRollupQueries } from './run'
 import { contentIdOf, pageIdOf, REFERRERS_PER_CONTENT, shapeContent, shapeDay, shapePages, shapeSite, shapeSupport, shapeVisits, type ContentMeta, type Rows } from './shape'
 import { countLabel, flagsAllowed, isSurge, rateAllowed, trailingMean } from './thresholds'
 import { uniquesPlan } from './uniques'
@@ -397,5 +397,29 @@ describe('the Chartbeat import', () => {
     const { rows } = parseChartbeat('tz_date,path,page_views,page_avg_time\n2025-03-04,/a,10,30\n')
     expect(rows[0]).toMatchObject({ engagedSeconds: 300, uniques: 0 })
     expect(parseChartbeat('when,where\n1,2').problems.length).toBeGreaterThan(0)
+  })
+})
+
+describe('runRollupQueries: a failure names its query, never the key', () => {
+  const config = { key: 'phx_secret-key-never-shown', projectId: '1' }
+  it('runs every query in order and returns its rows', async () => {
+    const asked: string[] = []
+    const fetchImpl = async (_url: string, init: RequestInit) => {
+      asked.push(JSON.parse(String(init.body)).query.query)
+      return { ok: true, status: 200, json: async () => ({ results: [[1]] }) }
+    }
+    const out = await runRollupQueries(config, { views: 'select 1', pageViews: 'select 2' } as never, fetchImpl)
+    expect(asked).toEqual(['select 1', 'select 2'])
+    expect(out).toEqual({ views: [[1]], pageViews: [[1]] })
+  })
+  it('stops at the first failure and says which query and what status, with no key, query text or answer', async () => {
+    const fetchImpl = async (_url: string, init: RequestInit) =>
+      String(init.body).includes('select 2')
+        ? { ok: false, status: 400, json: async () => ({ detail: 'bad column near select 2' }) }
+        : { ok: true, status: 200, json: async () => ({ results: [] }) }
+    const run = runRollupQueries(config, { views: 'select 1', pageViews: 'select 2', pageEvents: 'select 3' } as never, fetchImpl)
+    await expect(run).rejects.toThrow('pageViews: PostHog returned an error (400).')
+    const message = await run.catch((e: Error) => e.message)
+    expect(message).not.toMatch(/secret|select|bad column/)
   })
 })

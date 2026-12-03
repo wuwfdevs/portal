@@ -8,9 +8,9 @@ import { getPayload, type Payload } from 'payload'
 import { lengthOf } from '@/lib/analytics-rollup/classify'
 import { addDays, isDay, stationDayOf } from '@/lib/analytics-rollup/days'
 import { SURGE_WINDOW_DAYS } from '@/lib/analytics-rollup/thresholds'
-import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment, type RollupQueryName } from '@/lib/analytics-rollup/queries'
-import { loadContentMeta, postIdsOf } from '@/lib/analytics-rollup/run'
-import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type PageDayRow, type Rows, type SupportDayRow } from '@/lib/analytics-rollup/shape'
+import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment } from '@/lib/analytics-rollup/queries'
+import { loadContentMeta, postIdsOf, runRollupQueries } from '@/lib/analytics-rollup/run'
+import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type PageDayRow, type SupportDayRow } from '@/lib/analytics-rollup/shape'
 import { earliestDay, formClicksBefore, readContentVisits, readPages, readPostSeries, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
 import { listHref } from '@/lib/lists/route'
 import { retentionDays, uniquesPlan } from '@/lib/analytics-rollup/uniques'
@@ -127,10 +127,7 @@ async function todayRows(
 ): Promise<{ rows: RangeRows; support: SupportDayRow[]; visits: ContentVisitRow[]; pages: PageDayRow[]; meta: [string, ContentMeta][] }> {
   // The key names what the entry holds: an entry from before the page rows (`today-3`) is never read as one with them.
   return cached(['today-4', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
-    const queries = rollupQueries(today, environment)
-    const results: Partial<Record<RollupQueryName, Rows>> = {}
-    // One at a time, as the rollup does: PostHog limits concurrent queries per project.
-    for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) results[name] = await runHogQL(config, query)
+    const results = await runRollupQueries(config, rollupQueries(today, environment))
     const payload = await getPayload({ config: configPromise })
     const meta = await loadContentMeta(payload, postIdsOf(results))
     const shaped = shapeDay(results, meta)
@@ -182,7 +179,9 @@ async function rowsFor(
         live?.visits.push(...t.visits)
         live?.pages.push(...t.pages)
         for (const [k, m] of t.meta) meta.set(k, m)
-      } catch {
+      } catch (e) {
+        // Which query failed and PostHog's status (`runRollupQueries`), for the runtime logs; the screen names only the part.
+        console.error(`Analytics: today's figures from PostHog failed: ${e instanceof Error ? e.message : 'unknown error'}`)
         failed.add('today')
       }
   }
@@ -567,7 +566,9 @@ export async function loadSupportScreen(params: Record<string, unknown>, now = n
         for (const [k, m] of live.meta) meta.set(k, m)
         rows.push(...live.support)
         days.push(withSurge(totalDay(today, live.support), await formClicksBefore(payload, environment, today)))
-      } catch {
+      } catch (e) {
+        // Which query failed and PostHog's status (`runRollupQueries`), for the runtime logs; the screen names only the part.
+        console.error(`Analytics: today's figures from PostHog failed: ${e instanceof Error ? e.message : 'unknown error'}`)
         failed.add('today')
       }
   }
