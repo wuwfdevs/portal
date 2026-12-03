@@ -1,3 +1,4 @@
+import type { TrackContent } from '@/lib/analytics/listening'
 import type { Audio } from '@/payload-types'
 
 /**
@@ -14,6 +15,11 @@ export type Track = {
   durationSeconds: number | null
   /** The story or show page this audio belongs to, so the player can link back to it. A site path only. */
   href: string | null
+  /**
+   * The story or episode this audio is, as ids, for the listening and attention events (`ANALYTICS.md`). Absent when the button does not know
+   * (an audio block in a story's body): the player then takes the page's own content at the moment play is pressed.
+   */
+  content?: TrackContent | null
 }
 
 /** An address the player may load: a site path, or https. Nothing else (no `javascript:` or `data:` address ever reaches an element). */
@@ -36,13 +42,15 @@ const sitePath = (value: string | null | undefined): string | null => (value && 
  */
 export function trackFromAudio(
   audio: Pick<Audio, 'id' | 'url' | 'title' | 'credit' | 'durationSeconds'> | null | undefined,
-  options: { title?: string | null; href?: string | null } = {},
+  options: { title?: string | null; href?: string | null; content?: TrackContent | null } = {},
 ): Track | null {
   if (!audio || !isPlayableSrc(audio.url)) return null
   const title = options.title?.trim() || audio.title?.trim()
   if (!title) return null
   const seconds = typeof audio.durationSeconds === 'number' && Number.isFinite(audio.durationSeconds) && audio.durationSeconds > 0 ? audio.durationSeconds : null
-  return { id: `audio-${audio.id}`, src: audio.url, title, credit: audio.credit?.trim() || null, durationSeconds: seconds, href: sitePath(options.href) }
+  const track: Track = { id: `audio-${audio.id}`, src: audio.url, title, credit: audio.credit?.trim() || null, durationSeconds: seconds, href: sitePath(options.href) }
+  if (options.content) track.content = options.content
+  return track
 }
 
 /** A seek target kept inside the audio: never before the start, never past the end (when the length is known). */

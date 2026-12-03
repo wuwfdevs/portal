@@ -4,6 +4,7 @@ import { draftMode } from 'next/headers'
 import React from 'react'
 
 import { AdminBar } from '@/components/AdminBar'
+import { AttentionClock } from '@/components/Analytics/AttentionClock'
 import { Banner } from '@/components/Banner'
 import { ConsentBanner } from '@/components/ConsentBanner'
 import { PlayerBar } from '@/components/ListenLive/PlayerBar'
@@ -85,6 +86,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Footer />
           <PlayerBar />
           <ConsentBanner privacyHref={privacyHref} />
+          {/* Attention seconds for every page (`ANALYTICS.md`, "Attention"); a draft preview is not measured. */}
+          {!isEnabled && <AttentionClock />}
         </PlayerProvider>
       </body>
     </html>

@@ -48,6 +48,9 @@ export function categoryOf(event: AnalyticsEvent): ConsentCategory {
     case 'audio_progressed':
     case 'content_viewed':
     case 'content_engaged':
+    case 'content_attention':
+    case 'video_started':
+    case 'video_progressed':
     case 'membership_appeal_shown':
     case 'membership_appeal_clicked':
     case 'conversion_started':

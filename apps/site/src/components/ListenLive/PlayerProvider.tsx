@@ -2,6 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
+import { attentionClock, attentionPage } from '@/lib/analytics/attention-tab'
+import type { TrackContent } from '@/lib/analytics/listening'
 import type { LiveChannel } from '@/lib/live/channels'
 import { clampSeek, type Track } from '@/lib/player/track'
 
@@ -81,6 +83,13 @@ export function useLivePlayer(): LivePlayerState | null {
 
 const isActive = (status: PlayerStatus) => status === 'playing' || status === 'loading'
 
+/** The story or episode a track belongs to: its own, else the page's content when it is a story, an episode or a show (an audio block in a story's body). */
+function contentOfTrack(track: Track): TrackContent | null {
+  if (track.content) return track.content
+  const page = attentionPage()
+  return page && page.content_kind !== 'clip' ? { content_id: page.content_id, content_kind: page.content_kind } : null
+}
+
 export const PlayerProvider: React.FC<{ channels: LiveChannel[]; children: React.ReactNode }> = ({ channels, children }) => {
   const audio = useRef<HTMLAudioElement>(null)
   const [key, setKey] = useState(channels[0]?.key ?? '')
@@ -91,10 +100,18 @@ export const PlayerProvider: React.FC<{ channels: LiveChannel[]; children: React
   const [volume, setVolumeState] = useState(0.8)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
+  // The story or episode the held track was started from (`Track.content`, else the page's own content when play was pressed). Never a live stream's.
+  const [trackContent, setTrackContent] = useState<TrackContent | null>(null)
   const current = channels.find((c) => c.key === key) ?? channels[0] ?? null
 
   // Listening events (listen started and stopped, on-demand quarter marks): read from what the player shows, never changing it.
-  useListenAnalytics({ mode, channelKey: current?.key ?? null, trackId: track?.id ?? null, status, position, duration })
+  useListenAnalytics({ mode, channelKey: current?.key ?? null, trackId: track?.id ?? null, content: trackContent, status, position, duration })
+
+  // Attention: seconds while a track from a story or an episode plays go to it, wherever the reader is (`lib/analytics/attention.ts`).
+  const listening = mode === 'track' && status === 'playing' && trackContent ? trackContent : null
+  useEffect(() => {
+    attentionClock()?.setAudio(listening)
+  }, [listening])
 
   // The media events fire outside React's render, so they read the latest mode here rather than a stale closure.
   const modeRef = useRef<PlayerMode>('live')
@@ -104,6 +121,7 @@ export const PlayerProvider: React.FC<{ channels: LiveChannel[]; children: React
     trackRef.current = nextTrack
     setMode(next)
     setTrack(nextTrack)
+    if (!nextTrack) setTrackContent(null)
   }, [])
 
   /** What to do when `play()` is refused or fails. A play that was itself replaced by another (an AbortError) is not a failure. */
@@ -178,6 +196,7 @@ export const PlayerProvider: React.FC<{ channels: LiveChannel[]; children: React
         if (el.ended) el.currentTime = 0
       } else {
         switchTo('track', next)
+        setTrackContent(contentOfTrack(next))
         setPosition(0)
         setDuration(next.durationSeconds ?? 0)
         el.src = next.src

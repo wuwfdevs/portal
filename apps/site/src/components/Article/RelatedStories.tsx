@@ -10,6 +10,7 @@ import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { Media } from '@/components/Media'
 import { namedRecord, presentRelated, storyFactsOf, type RelatedFacts, type RelatedPresentation, type StoryFacts } from '@/lib/embeddings/present'
 import { leadPicture } from '@/lib/homepage/select'
+import { storyTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { isVoyagerIdentity } from '@/lib/voyager/identity'
 import { cn } from '@/utilities/ui'
@@ -50,7 +51,7 @@ const imageOf = (story: RelatedStory) => leadPicture<MediaDoc>({ featuredMedia: 
 
 /** Only a file the reader may play: a members-only story's audio comes back without its address for the public, so no button shows. */
 const trackOf = (story: RelatedStory) =>
-  story.featuredAudio && typeof story.featuredAudio === 'object' ? trackFromAudio(story.featuredAudio, { title: story.title, href: story.path ?? null }) : null
+  story.featuredAudio && typeof story.featuredAudio === 'object' ? trackFromAudio(story.featuredAudio, { title: story.title, href: story.path ?? null, content: storyTrackContent(story) }) : null
 
 /** Above the stretched link (`z-10`), so pressing it plays the audio in the site's player instead of opening the story. */
 const Listen: React.FC<{ story: RelatedStory }> = ({ story }) => {

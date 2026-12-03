@@ -15,6 +15,8 @@ const named = <T extends object>(v: T | string | number | null | undefined): T |
 /** A clip as the pages show it: relations opened, nothing the public may not see. */
 export interface ClipView {
   id: string | number
+  /** The video file's id (the `video` library), for the video events. */
+  videoId: string | number
   slug: string
   title: string
   description: string | null
@@ -45,6 +47,7 @@ function toView(clip: Clip): ClipView | null {
   const people = (clip.contributors ?? []).map((c) => named<Contributor>(c)?.name).filter((n): n is string => Boolean(n))
   return {
     id: clip.id,
+    videoId: file.id,
     slug: clip.slug,
     title: clip.title,
     description: clip.description ?? null,

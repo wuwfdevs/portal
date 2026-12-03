@@ -7,6 +7,7 @@ import { Media } from '@/components/Media'
 import { ImagePlaceholder, SectionChip } from '@/components/Kit'
 import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { formatLongDate } from '@/lib/format'
+import { storyTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { isVoyagerIdentity, VOYAGER_BADGE_LABEL } from '@/lib/voyager/identity'
 import type { LeadClasses } from '@/lib/homepage/modules'
@@ -15,7 +16,7 @@ import { bylineOf, sectionOf } from '@/lib/homepage/story'
 import { cn } from '@/utilities/ui'
 
 /** `path` is the story's address; a card for a record without one (never published) shows its title without a link. */
-export type CardPostData = Pick<Post, 'path' | 'categories' | 'meta' | 'title'> & Partial<Pick<Post, 'format' | 'publishingIdentity' | 'featuredAudio' | 'section' | 'publishedAt' | 'contributors' | 'featuredMedia'>>
+export type CardPostData = Pick<Post, 'path' | 'categories' | 'meta' | 'title'> & Partial<Pick<Post, 'id' | 'format' | 'publishingIdentity' | 'featuredAudio' | 'section' | 'publishedAt' | 'contributors' | 'featuredMedia'>>
 
 /**
  * A story card. A story with audio carries a play button on the card itself (the one thing on it that is not part of the link); it plays in the site's one player. The whole card is clickable through one link whose box is stretched over it with CSS
@@ -61,7 +62,7 @@ export const Card: React.FC<{
   const titleToUse = titleFromProps || title
   const href = path || null
   // Only a file the reader may play: a members-only story's audio comes back without its address for the public, so no button shows.
-  const track = featuredAudio && typeof featuredAudio === 'object' ? trackFromAudio(featuredAudio, { title: titleToUse, href }) : null
+  const track = featuredAudio && typeof featuredAudio === 'object' ? trackFromAudio(featuredAudio, { title: titleToUse, href, content: storyTrackContent(doc) }) : null
 
   // "By Leigh Ostrander · Oct 28, 2026": the byline only on a lead, the date for any story that has one.
   const dateLine = showDate && doc ? [lead ? bylineOf(doc) : null, formatLongDate(publishedAt)].filter(Boolean).join(' · ') : ''

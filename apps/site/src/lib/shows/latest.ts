@@ -29,7 +29,7 @@ const read = async (showId: number | string): Promise<Track | null> => {
   // The newest episode whose audio the public may play: a members-only episode's audio comes back without its address, so no track is made for it and the next one is tried.
   for (const episode of found.docs) {
     const audio = episode.featuredAudio && typeof episode.featuredAudio === 'object' ? (episode.featuredAudio as Audio) : null
-    const track = trackFromAudio(audio, { title: episode.title, href: episode.path })
+    const track = trackFromAudio(audio, { title: episode.title, href: episode.path, content: { content_id: String(episode.id), content_kind: 'episode' } })
     if (track) return track
   }
   return null
@@ -89,7 +89,7 @@ const readEpisode = async (showId: number | string): Promise<LatestEpisode | nul
         description: episode.dek?.trim() || episode.meta?.description?.trim() || null,
         href: episode.path,
         photo: leadImageOf(episode),
-        track: trackFromAudio(audio, { title: episode.title, href: episode.path }),
+        track: trackFromAudio(audio, { title: episode.title, href: episode.path, content: { content_id: String(episode.id), content_kind: 'episode' } }),
       },
     ]
   })

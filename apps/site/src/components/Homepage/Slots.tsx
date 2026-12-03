@@ -11,6 +11,7 @@ import { ShowFrame } from '@/components/RadioLive/parts'
 import { formatDuration, formatLongDate } from '@/lib/format'
 import type { HomepageSlots, PodcastCard } from '@/lib/homepage/load-slots'
 import { leadPicture } from '@/lib/homepage/select'
+import { storyTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { dateParts, joinNames, performanceTitle } from '@/lib/radiolive/arrange'
 import { audioOf, type Episode } from '@/lib/shows/load'
@@ -51,7 +52,7 @@ function Cover({ card, className, label }: { card: PodcastCard; className: strin
 export function PodcastsBody({ slot, independenceHref }: { slot: NonNullable<HomepageSlots['podcasts']>; independenceHref: string | null }) {
   const { featured, acknowledgments, others } = slot
   const ep = featured.latest
-  const track = trackFromAudio(audioOf(ep), { title: ep.title, href: ep.path })
+  const track = trackFromAudio(audioOf(ep), { title: ep.title, href: ep.path, content: storyTrackContent(ep) })
   return (
     <div className="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
           <article className="flex flex-col gap-6 rounded-4 bg-surface-2 p-6 sm:flex-row">
@@ -113,7 +114,7 @@ export function PodcastsBody({ slot, independenceHref }: { slot: NonNullable<Hom
 export function UnearthingPanel({ slot }: { slot: NonNullable<HomepageSlots['unearthing']> }) {
   const { production, episode } = slot
   const picture = leadPicture<MediaDoc>(episode) ?? slot.heroImage
-  const track = trackFromAudio(audioOf(episode), { title: episode.title, href: episode.path })
+  const track = trackFromAudio(audioOf(episode), { title: episode.title, href: episode.path, content: storyTrackContent(episode) })
   return (
     <section aria-labelledby="unearthing-heading" className="flex min-w-0 flex-col gap-4 rounded-4 bg-warning-bg p-6 md:p-8">
       <h2 className="font-serif text-2xl font-bold italic text-warning-fg" id="unearthing-heading">

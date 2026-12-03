@@ -2,6 +2,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Acknowledgment } from '@/components/Acknowledgment'
+import { ClipVideo } from '@/components/Video/ClipVideo'
 import { formatDuration } from '@/lib/format'
 import type { ClipPage, ClipView } from '@/lib/video/load'
 
@@ -33,19 +34,17 @@ export function ClipHub({ data, independenceHref }: { data: ClipPage; independen
       <section aria-label="Now playing" className="bg-surface-dark text-surface">
         <div className="container flex flex-wrap gap-10 py-8 md:py-10">
           <div className="flex min-w-[17.5rem] flex-[0_1_24rem] flex-col gap-2">
-            <video
-              aria-label={clip.title}
+            <ClipVideo
               className="aspect-[9/16] max-h-[78svh] w-full rounded-sm bg-ink object-contain md:max-h-none"
-              controls
               key={clip.slug}
-              playsInline
-              poster={clip.posterUrl ?? undefined}
-              preload="metadata"
+              video={{ content_id: String(clip.id), video_id: String(clip.videoId), series_id: clip.series ? String(clip.series.id) : null }}
+              label={clip.title}
+              poster={clip.posterUrl}
             >
               <source src={clip.videoUrl} type={clip.mimeType ?? undefined} />
               <track default kind="captions" label="English" src={clip.captionsHref} srcLang="en" />
               <a href={clip.videoUrl}>{clip.title}</a>
-            </video>
+            </ClipVideo>
             <p className="text-xs text-surface-dark-text">Captions are on by default. Use CC in the player to turn them off.</p>
           </div>
 

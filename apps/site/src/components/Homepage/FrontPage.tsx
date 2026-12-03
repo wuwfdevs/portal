@@ -10,6 +10,7 @@ import { formatLongDate } from '@/lib/format'
 import { leadHeadlineClass } from '@/lib/homepage/headline'
 import { leadPicture } from '@/lib/homepage/select'
 import { bylineOf, kickerOf, sectionOf, type HomeStory } from '@/lib/homepage/story'
+import { storyTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { cn } from '@/utilities/ui'
 
@@ -50,7 +51,7 @@ export function LeadArticle({ lead, leadKicker, className }: { lead: HomeStory; 
   const section = sectionOf(lead)
   const dateline = [bylineOf(lead), lead.publishedAt ? formatLongDate(lead.publishedAt) : null].filter(Boolean).join(' · ')
   // Only a file the reader may play: a members-only story's audio comes back without its address for the public, so no button shows.
-  const track = lead.featuredAudio && typeof lead.featuredAudio === 'object' ? trackFromAudio(lead.featuredAudio, { title: lead.title, href: lead.path ?? null }) : null
+  const track = lead.featuredAudio && typeof lead.featuredAudio === 'object' ? trackFromAudio(lead.featuredAudio, { title: lead.title, href: lead.path ?? null, content: storyTrackContent(lead) }) : null
   return (
     <article className={cn('relative grid gap-5 lg:grid-cols-[26rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[32rem_minmax(0,1fr)]', className)}>
       {leadImage && (

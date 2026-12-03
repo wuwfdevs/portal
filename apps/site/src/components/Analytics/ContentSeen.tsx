@@ -3,13 +3,15 @@
 import { useEffect, useRef } from 'react'
 
 import { usePlayer } from '@/components/ListenLive/PlayerProvider'
+import { clearAttentionPage, setAttentionPage } from '@/lib/analytics/attention-tab'
 import { analytics } from '@/lib/analytics/dispatch'
 import { isRead, scrollDepth } from '@/lib/analytics/engagement'
 import type { ContentRef } from '@/lib/analytics/events'
 
 /**
  * The content events for one page: `content_viewed` when it is shown, and `content_engaged` once, when the reader reads it (`engagement.ts`)
- * or presses play while on it. Draws nothing. The catch-all route puts it beside a story, an episode or a show page.
+ * or presses play while on it. It also tells the tab's attention clock that this page is this content, so reading seconds are credited to it
+ * (`content_attention`, `lib/analytics/attention.ts`). Draws nothing. The catch-all route puts it beside a story, an episode or a show page.
  */
 export function ContentSeen({ content }: { content: ContentRef }) {
   const player = usePlayer()
@@ -17,6 +19,12 @@ export function ContentSeen({ content }: { content: ContentRef }) {
   const { content_id, content_kind, format, show_id, topic_id } = content
   const onPlay = useRef<() => void>(() => {})
   const wasPlaying = useRef(playing)
+
+  useEffect(() => {
+    const page = { content_id, content_kind }
+    setAttentionPage(page)
+    return () => clearAttentionPage(page)
+  }, [content_id, content_kind])
 
   useEffect(() => {
     analytics.track({ name: 'content_viewed', content_id, content_kind, format, show_id, topic_id })

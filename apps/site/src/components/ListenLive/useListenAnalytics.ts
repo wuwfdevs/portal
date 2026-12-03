@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { analytics } from '@/lib/analytics/dispatch'
 import type { AudioPercent, ListenRef } from '@/lib/analytics/events'
-import { listenRefOf, listenSeconds, marksReached, sameListen } from '@/lib/analytics/listening'
+import { listenRefOf, listenSeconds, marksReached, sameListen, type TrackContent } from '@/lib/analytics/listening'
 
 import type { PlayerMode, PlayerStatus } from './PlayerProvider'
 
@@ -19,6 +19,7 @@ export function useListenAnalytics({
   mode,
   channelKey,
   trackId,
+  content,
   status,
   position,
   duration,
@@ -26,12 +27,14 @@ export function useListenAnalytics({
   mode: PlayerMode
   channelKey: string | null
   trackId: string | null
+  /** The story or episode an on-demand track was started from; ignored for live. */
+  content: TrackContent | null
   status: PlayerStatus
   position: number
   duration: number
 }): void {
   const open = useRef<Open | null>(null)
-  const ref = listenRefOf(mode, channelKey, trackId)
+  const ref = listenRefOf(mode, channelKey, trackId, content)
 
   const stop = () => {
     const listen = open.current
@@ -50,7 +53,7 @@ export function useListenAnalytics({
     } else if (status === 'paused' || status === 'idle' || status === 'error') stop()
     // `stop` reads only refs; the reference is compared by value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, ref?.source, ref?.stream_id])
+  }, [status, ref?.source, ref?.stream_id, ref?.content_id])
 
   // Quarter marks of on-demand audio, once per listen each.
   useEffect(() => {
@@ -58,7 +61,7 @@ export function useListenAnalytics({
     if (!listen || listen.ref.source !== 'on_demand') return
     for (const percent of marksReached(position, duration, listen.marks)) {
       listen.marks.add(percent)
-      analytics.track({ name: 'audio_progressed', audio_id: listen.ref.stream_id, percent })
+      analytics.track({ name: 'audio_progressed', audio_id: listen.ref.stream_id, percent, content_id: listen.ref.content_id, content_kind: listen.ref.content_kind })
     }
   }, [position, duration])
 

@@ -12,18 +12,22 @@ import { cookieDomains, createPostHogDestination, isPostHogStorageName, postHogC
 import { posthogRewrites, RELAY_PATH, trailingSlashRedirect } from './posthog-config'
 
 const placement: AnalyticsEvent = { name: 'sponsor_placement_viewable', placement_id: '12', sponsor_id: '3', zone: 'story.inline', kind: 'sponsor' } as AnalyticsEvent
-const listen: AnalyticsEvent = { name: 'listen_started', source: 'live', stream_id: 'channel-1' }
+const listen: AnalyticsEvent = { name: 'listen_started', source: 'live', stream_id: 'channel-1', content_id: null, content_kind: null }
 
 describe('the product-analytics events', () => {
   it('accepts each event with exactly its fields', () => {
     const good: AnalyticsEvent[] = [
       listen,
-      { name: 'listen_stopped', source: 'on_demand', stream_id: 'audio-12', seconds: 95 },
-      { name: 'audio_progressed', audio_id: 'audio-12', percent: 50 },
+      { name: 'listen_stopped', source: 'on_demand', stream_id: 'audio-12', seconds: 95, content_id: '881', content_kind: 'episode' },
+      { name: 'audio_progressed', audio_id: 'audio-12', percent: 50, content_id: '881', content_kind: 'episode' },
       { name: 'content_viewed', content_id: '881', content_kind: 'episode', format: 'audio', show_id: '4', topic_id: null },
       { name: 'content_engaged', content_id: '881', content_kind: 'story', engagement_kind: 'read' },
-      { name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'story' },
-      { name: 'membership_appeal_clicked', appeal_kind: 'support', surface: 'section' },
+      { name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'story', content_id: '881' },
+      { name: 'membership_appeal_clicked', appeal_kind: 'support', surface: 'section', content_id: null },
+      { name: 'content_attention', content_id: '881', content_kind: 'story', view_id: 'Ab3dEf6hIj9kLm0p', read_seconds: 42, listen_seconds: 0, watch_seconds: 0, max_scroll_pct: 80 },
+      { name: 'content_attention', content_id: '12', content_kind: 'clip', view_id: 'Ab3dEf6hIj9kLm0p', read_seconds: 0, listen_seconds: 0, watch_seconds: 60, max_scroll_pct: null },
+      { name: 'video_started', content_id: '12', video_id: '40', series_id: null },
+      { name: 'video_progressed', content_id: '12', video_id: '40', series_id: '2', percent: 75 },
       { name: 'conversion_started', surface: 'give_page', frequency: 'monthly' },
     ]
     for (const e of good) expect(parseEvent(e)).toEqual(e)
@@ -31,12 +35,26 @@ describe('the product-analytics events', () => {
   it('refuses free text, extra or missing fields, and numbers out of range', () => {
     expect(parseEvent({ name: 'content_viewed', content_id: 'Hurricane season begins', content_kind: 'story', format: null, show_id: null, topic_id: null })).toBeNull()
     expect(parseEvent({ ...listen, title: 'Morning Edition' })).toBeNull()
-    expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1' })).toBeNull()
-    expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1', seconds: 1.5 })).toBeNull()
-    expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1', seconds: 90_000 })).toBeNull()
-    expect(parseEvent({ name: 'audio_progressed', audio_id: 'audio-1', percent: 33 })).toBeNull()
+    expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1', content_id: null, content_kind: null })).toBeNull()
+    expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1', content_id: null, content_kind: null, seconds: 1.5 })).toBeNull()
+    expect(parseEvent({ name: 'listen_stopped', source: 'live', stream_id: 'channel-1', content_id: null, content_kind: null, seconds: 90_000 })).toBeNull()
+    expect(parseEvent({ name: 'audio_progressed', audio_id: 'audio-1', percent: 33, content_id: null, content_kind: null })).toBeNull()
     expect(parseEvent({ name: 'conversion_started', surface: 'give_page', frequency: 'monthly', amount: 50 })).toBeNull()
-    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'popup' })).toBeNull()
+    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'popup', content_id: null })).toBeNull()
+    // The appeal and listening events now carry the content's id: one sent without it is refused, so an old shape never mixes in.
+    expect(parseEvent({ name: 'membership_appeal_shown', appeal_kind: 'membership', surface: 'story' })).toBeNull()
+    expect(parseEvent({ name: 'listen_started', source: 'live', stream_id: 'channel-1' })).toBeNull()
+    expect(parseEvent({ name: 'listen_started', source: 'on_demand', stream_id: 'audio-1', content_id: '9', content_kind: 'clip' })).toBeNull()
+    // Attention: whole seconds within a day, a scroll share from 0 to 100, a view id that is an id, and no title riding along.
+    const attention = { name: 'content_attention', content_id: '881', content_kind: 'story', view_id: 'v1', read_seconds: 4, listen_seconds: 0, watch_seconds: 0, max_scroll_pct: 50 }
+    expect(parseEvent(attention)).toEqual(attention)
+    expect(parseEvent({ ...attention, read_seconds: 4.5 })).toBeNull()
+    expect(parseEvent({ ...attention, listen_seconds: -1 })).toBeNull()
+    expect(parseEvent({ ...attention, max_scroll_pct: 101 })).toBeNull()
+    expect(parseEvent({ ...attention, view_id: 'a page view' })).toBeNull()
+    expect(parseEvent({ ...attention, content_kind: 'page' })).toBeNull()
+    expect(parseEvent({ ...attention, url: '/2026-12-01/a-story' })).toBeNull()
+    expect(parseEvent({ name: 'video_progressed', content_id: '12', video_id: '40', series_id: null, percent: 10 })).toBeNull()
   })
   it('keeps the counter to placement events only', () => {
     expect(parsePlacementEvent(placement)).toEqual(placement)
@@ -136,6 +154,18 @@ describe('the PostHog destination', () => {
     dest.sink.send(placement)
     await flush()
     expect(calls).toEqual(['init', 'capture:listen_started'])
+  })
+  it('sends attention by beacon, so it survives the page closing, and everything else as usual', async () => {
+    const { client } = fakePostHog()
+    const dest = createPostHogDestination({ token: 'phc_test', environment: 'test', consent: () => DEFAULT_CONSENT, subscribe: () => () => {}, load: async () => client, clearStorage: () => {} })
+    dest.start()
+    await new Promise((r) => setTimeout(r, 0))
+    const attention: AnalyticsEvent = { name: 'content_attention', content_id: '881', content_kind: 'story', view_id: 'v1', read_seconds: 4, listen_seconds: 0, watch_seconds: 0, max_scroll_pct: 50 }
+    dest.sink.send(attention)
+    dest.sink.send(listen)
+    const capture = client.capture as unknown as ReturnType<typeof vi.fn>
+    expect(capture.mock.calls[0]).toEqual(['content_attention', { content_id: '881', content_kind: 'story', view_id: 'v1', read_seconds: 4, listen_seconds: 0, watch_seconds: 0, max_scroll_pct: 50 }, { transport: 'sendBeacon' }])
+    expect(capture.mock.calls[1]).toHaveLength(2)
   })
   it('never loads with measurement off or without a token, and clears what PostHog stored', async () => {
     const off = await setup({ measurement: false })
@@ -239,11 +269,15 @@ describe('the relay', () => {
 
 describe('listening rules', () => {
   it('names the channel live and the track on demand', () => {
-    expect(listenRefOf('live', 'channel-1', 'audio-2')).toEqual({ source: 'live', stream_id: 'channel-1' })
-    expect(listenRefOf('track', 'channel-1', 'audio-2')).toEqual({ source: 'on_demand', stream_id: 'audio-2' })
+    const story = { content_id: '881', content_kind: 'story' as const }
+    expect(listenRefOf('live', 'channel-1', 'audio-2', story)).toEqual({ source: 'live', stream_id: 'channel-1', content_id: null, content_kind: null })
+    expect(listenRefOf('track', 'channel-1', 'audio-2')).toEqual({ source: 'on_demand', stream_id: 'audio-2', content_id: null, content_kind: null })
+    expect(listenRefOf('track', 'channel-1', 'audio-2', story)).toEqual({ source: 'on_demand', stream_id: 'audio-2', content_id: '881', content_kind: 'story' })
     expect(listenRefOf('track', 'channel-1', null)).toBeNull()
-    expect(sameListen({ source: 'live', stream_id: 'a' }, { source: 'live', stream_id: 'a' })).toBe(true)
-    expect(sameListen({ source: 'live', stream_id: 'a' }, null)).toBe(false)
+    const live = listenRefOf('live', 'a', null)
+    expect(sameListen(live, listenRefOf('live', 'a', null))).toBe(true)
+    expect(sameListen(live, null)).toBe(false)
+    expect(sameListen(listenRefOf('track', null, 'audio-2', story), listenRefOf('track', null, 'audio-2'))).toBe(false)
   })
   it('counts whole seconds within a day', () => {
     expect(listenSeconds(1_000, 96_400)).toBe(95)

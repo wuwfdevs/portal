@@ -7,6 +7,21 @@ Keep it current: update it in the same commit as the work.
 Branch: the current work is on `claude/charming-gauss-p7xx51` in `wuwfdevs/portal` (board 27, see *Resume here*); earlier session branches were merged (PRs 320 to 337). The brief this follows (the "project brief") and the
 design canvas are described under *Sources* below.
 
+## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
+
+**The brief:** Analytics > Content and Analytics > Support in the admin, replacing Chartbeat for editorial and development staff, with reading,
+story audio and video measured together and a view of what leads to support. Four phases, one pull request each: (1) events, (2) the nightly
+rollup and the Chartbeat history import, (3) the Content screen, (4) the Support screen. Out of scope: real time, a daily email, live radio
+streams, sponsor delivery, gift amounts or donors, headline tests.
+
+- **Phase 1, built (2026-12-02):** `content_attention` (`lib/analytics/attention.ts`, pure, with the precedence rule; `attention-clock.ts`, the
+  tab's clock; `attention-tab.ts`, the browser's one clock; `components/Analytics/AttentionClock` in the root layout); story audio carries its
+  story or episode (`Track.content`, through `PlayerProvider` into `listen_*` and `audio_progressed`, and into attention); `video_started` and
+  `video_progressed` on clip pages (`components/Video/ClipVideo`); the appeal events carry the story's id. `ANALYTICS.md`, "Attention", has
+  the rules. **Not yet seen on a deployment:** check in PostHog's live events on the branch preview that a story page sends one
+  `content_attention` on hiding the tab, that audio sends one a minute, and that a decline sends none.
+- **Next: phase 2**, the rollup (a Payload job on the Vercel cron, HogQL once a night, America/Chicago days, aggregates only in new plain tables).
+
 ## Listens: the query is the core (2026-11-27; built on `claude/vibrant-hamilton-biappb`; design: Portal `audience-listening-suite-design.md` §13)
 
 **Decided with the owner:** campaigns are gone; every query can be convened around; a table's prompts are the query's own questions behind a station-wide versioned opening; no tags (Sourcework discovers themes); pacing is the event's planned minutes; a host request always carries a query.
