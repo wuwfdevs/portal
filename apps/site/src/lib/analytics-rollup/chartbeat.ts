@@ -178,7 +178,7 @@ export function chartbeatDays(rows: readonly ChartbeatRow[], resolve: (path: str
     const c = d.content.get(k) ?? {
       contentType: match.contentType, contentId: match.contentId, views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, listenSeconds: 0,
       watchSeconds: 0, scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0,
-      supportSessions: 0,
+      supportSessions: 0, sessionViews: 0, recirculated: 0,
     }
     c.views += r.views
     c.uniques += r.uniques

@@ -46,6 +46,9 @@ export const analyticsDaysSchema: SchemaHook = ({ schema }) => {
       appealsSeen: count('appeals_seen'),
       appealsClicked: count('appeals_clicked'),
       supportSessions: count('support_sessions'),
+      /** Its `content_viewed` views in a visit, and those followed by another page view (recirculation per piece of content; PostHog only). */
+      sessionViews: count('session_views'),
+      recirculated: count('recirculated'),
       updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
     },
     (t) => [
@@ -100,8 +103,37 @@ export const analyticsDaysSchema: SchemaHook = ({ schema }) => {
     (t) => [unique('analytics_support_days_key').on(t.day, t.environment, t.dimension, t.value)],
   )
 
+  /**
+   * Each piece of content's day by how its visits arrived (`source`), the referring site (`referrer`, its busiest ten by name and `other`),
+   * `device`, `region` and the browser's `frequency`: the Content screen's breakdowns, flags, chart by source and Referrers tab for one
+   * section or author. PostHog only (Chartbeat's history has no visits), so unlike the other tables it has no `source` column.
+   */
+  const contentVisitDays = pgTable(
+    'analytics_content_visit_days',
+    {
+      id: bigserial('id', { mode: 'number' }).primaryKey(),
+      day: date('day', { mode: 'string' }).notNull(),
+      environment: text('environment').notNull(),
+      contentType: text('content_type').notNull(),
+      contentId: integer('content_id').notNull(),
+      dimension: text('dimension').notNull(),
+      value: text('value').notNull(),
+      views: count('views'),
+      qualityViews: count('quality_views'),
+      uniques: count('uniques'),
+      readSeconds: seconds('read_seconds'),
+      listenSeconds: seconds('listen_seconds'),
+      watchSeconds: seconds('watch_seconds'),
+      updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+    },
+    (t) => [
+      unique('analytics_content_visit_days_key').on(t.day, t.environment, t.contentType, t.contentId, t.dimension, t.value),
+      index('analytics_content_visit_days_day_idx').on(t.environment, t.day, t.dimension),
+    ],
+  )
+
   return {
     ...schema,
-    tables: { ...schema.tables, analytics_content_days: contentDays, analytics_site_days: siteDays, analytics_support_days: supportDays },
+    tables: { ...schema.tables, analytics_content_visit_days: contentVisitDays, analytics_content_days: contentDays, analytics_site_days: siteDays, analytics_support_days: supportDays },
   }
 }

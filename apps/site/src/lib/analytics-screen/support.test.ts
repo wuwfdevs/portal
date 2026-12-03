@@ -43,7 +43,7 @@ const day = (d: string, formClicks: number, v: Partial<SupportDay> = {}): Suppor
 })
 const content = (id: number, v: Partial<ContentDayRow> = {}): ContentDayRow => ({
   contentType: 'post', contentId: id, views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0,
-  scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0,
+  scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0, sessionViews: 0, recirculated: 0,
   ...v,
 })
 const info = new Map<ContentKey, ContentInfo>([

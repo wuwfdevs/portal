@@ -35,8 +35,8 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   (`/api/analytics/export`) and Open in PostHog; days before today from the daily tables, today from PostHog behind a five-minute shared
   cache. `ANALYTICS.md`, "The Analytics screens". Checked in a browser on seeded local rows at three widths. **Not yet seen with real data:**
   today's figures, the hourly chart and range uniques need PostHog's read key, and the Chartbeat comparison waits for the same run as phase 2.
-  Left out on purpose: the home and section pages in the table (not content), a "Low social" flag (no source per story) and live-stream
-  listening (out of scope).
+  Left out on purpose: the home and section pages in the table (not content) and live-stream listening (out of scope). (A "Low social" flag
+  was left out here too, for want of a source per story; added since, below.)
 - **Phase 4, built (2026-12-02, `claude/youthful-dirac-15fl5r-support`):** **Support** at `/admin/analytics/support`
   (`components/admin/Analytics/SupportView.tsx`; `lib/analytics-screen/support.ts` pure and tested; `loadSupportScreen`; the store's
   `readSupportRange`, `readSupportDay` and `formClicksBefore`): the funnel tiles, clicks to the form by day with the 28-day usual and surge
@@ -44,6 +44,13 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   not the gift. The sidebar marks only the longest matching link (`currentHref`). Checked in a browser on seeded local rows. **Not yet seen
   with real data**, as phase 3. Left out: a day-of-week usual (the board's "usual for a Tuesday"; the brief's rule is the trailing 28-day
   mean, which the rollup already stores).
+- **Visits per story, built (2026-12-03, `claude/youthful-dirac-15fl5r-visits`):** phases 2 and 3 had kept how a visit arrived only for
+  the whole site, so a section or author filter showed "Site-wide only" for source, device, region, frequency and recirculation, forced the
+  chart to format, emptied Referrers, and the board's "Low social" flag was left out. That was a mistake: the board uses the source in all of
+  those places. Now the rollup keeps each piece of content's views and seconds by source, referring site, device, region and frequency
+  (`analytics_content_visit_days`) and its recirculation (`session_views`, `recirculated` on `analytics_content_days`); migration
+  `20261203_044028_analytics_content_visits`, applied to staging and verified. The filter uses them everywhere, and the Stories tab has
+  High/Low social, search and mobile flags. Days rolled up before this need `pnpm analytics:backfill --redo` for those days.
 - **After the four phases:** set the PostHog read key and `ANALYTICS_ROLLUP_STAGING=on` on staging, backfill, import a Chartbeat export for
   the same days and compare (phase 2's note); then switch on `ANALYTICS_ROLLUP` for production at launch.
 

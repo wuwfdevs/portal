@@ -5,7 +5,7 @@ import { deviceOf, formatOf, frequencyOf, lengthOf, referrerHostOf, regionOf, so
 import { addDays, dayCount, daysBetween, isDay, stationDayOf, stationYesterday } from './days'
 import { GIVE_PATH, QUALITY_SECONDS, rangeUniquesQuery, rollupQueries } from './queries'
 import { postIdsOf, rollupEnvironments } from './run'
-import { contentIdOf, shapeContent, shapeDay, shapeSite, shapeSupport, type ContentMeta, type Rows } from './shape'
+import { contentIdOf, REFERRERS_PER_CONTENT, shapeContent, shapeDay, shapeSite, shapeSupport, shapeVisits, type ContentMeta, type Rows } from './shape'
 import { countLabel, flagsAllowed, isSurge, rateAllowed, trailingMean } from './thresholds'
 import { uniquesPlan } from './uniques'
 
@@ -39,6 +39,20 @@ describe('the queries', () => {
     expect(() => rollupQueries("2026-12-01' or 1=1 --", 'production')).toThrow()
     expect(() => rollupQueries('2026-12-01', 'staging' as never)).toThrow()
     expect(rangeUniquesQuery('2026-11-01', '2026-11-28', 'preview')).toContain("toDateTime('2026-11-29 00:00:00'")
+  })
+  it('break each piece of content down by its visit’s first page view and its browser’s earlier days', () => {
+    const q = rollupQueries('2026-12-01', 'production')
+    for (const name of ['visitSource', 'visitDevice', 'visitRegion', 'visitFrequency'] as const) {
+      expect(q[name]).toContain("event = 'content_attention' and properties.view_id is not null")
+      expect(q[name]).toContain(`>= ${QUALITY_SECONDS}`)
+      expect(q[name]).toMatch(/limit 50000$/)
+    }
+    // The visit's entry is read as the site-level `sessions` query reads it: the first page view of the day's visit.
+    expect(q.visitSource).toContain('argMin(properties.$referring_domain, timestamp) as referrer')
+    expect(q.visitSource).toContain('group by v.kind, v.id, s.referrer, s.medium, s.utm_source')
+    expect(q.visitRegion).toContain('group by v.kind, v.id, s.country, s.state, s.city')
+    expect(q.visitFrequency).toContain("toDateTime('2026-11-01 00:00:00', 'America/Chicago')")
+    expect(q.recirculation).toContain("event = 'content_viewed' and $session_id is not null")
   })
   it('never ask for listen_stopped seconds: time comes from attention only', () => {
     for (const q of Object.values(rollupQueries('2026-12-01', 'production'))) expect(q).not.toMatch(/properties\.seconds/)
@@ -170,6 +184,57 @@ describe('shaping a day', () => {
     expect(refs).toHaveLength(51)
     expect(refs[0]).toMatchObject({ value: 'site0.com', views: 60 })
     expect(refs[50]).toMatchObject({ value: 'other', views: 10 + 9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1, sessions: 10 })
+  })
+  it('keeps each story’s recirculation: its views in a visit, and those followed by another page view', () => {
+    const rows = shapeContent({ ...day, recirculation: [['story', '881', 10, 4], ['episode', '902', 3, 5], ['story', 'x', 1, 1]] })
+    expect(rows.find((r) => r.contentId === 881)).toMatchObject({ sessionViews: 10, recirculated: 4 })
+    // Never more recirculated views than views.
+    expect(rows.find((r) => r.contentId === 902)).toMatchObject({ sessionViews: 3, recirculated: 3 })
+  })
+  it('breaks each piece of content down by its visits’ source, referring site, device, region and frequency', () => {
+    // kind, id, ...the dimension's columns, then views, quality views, browsers, read, listen, watch
+    const visits = shapeVisits({
+      visitSource: [
+        ['story', '881', 'l.facebook.com', null, null, 6, 4, 5, 200, 0, 0],
+        ['story', '881', 'm.facebook.com', null, null, 1, 0, 1, 10, 0, 0],
+        ['story', '881', '', null, 'newsletter', 2, 2, 2, 60, 0, 0],
+        ['story', '881', '$direct', null, null, 1, 3, 1, 30, 0, 0],
+        // Audio heard on another page: seconds, no view.
+        ['episode', '902', 'www.google.com', null, null, 0, 0, 0, 0, 120, 0],
+        ['story', 'not-an-id', 'www.google.com', null, null, 9, 9, 9, 9, 9, 9],
+      ],
+      visitDevice: [['story', '881', 'Mobile', 10, 9, 8, 300, 0, 0]],
+      visitRegion: [['story', '881', 'US', 'FL', 'Milton', 7, 6, 6, 250, 0, 0], ['story', '881', 'CA', null, null, 3, 3, 2, 50, 0, 0]],
+      visitFrequency: [['story', '881', 0, 2, 1, 2, 20, 0, 0], ['story', '881', 12, 8, 8, 6, 280, 0, 0]],
+    })
+    const of = (id: number, dimension: string) => visits.filter((v) => v.contentId === id && v.dimension === dimension).map((v) => [v.value, v.views, v.qualityViews, v.uniques])
+    expect(of(881, 'source')).toEqual([
+      ['direct', 1, 1, 1],
+      ['email', 2, 2, 2],
+      ['social', 7, 4, 6],
+    ])
+    expect(of(881, 'referrer')).toEqual([
+      ['l.facebook.com', 6, 4, 5],
+      ['m.facebook.com', 1, 0, 1],
+    ])
+    expect(of(881, 'device')).toEqual([['mobile', 10, 9, 8]])
+    expect(of(881, 'region')).toEqual([
+      ['pensacola', 7, 6, 6],
+      ['world', 3, 3, 2],
+    ])
+    expect(of(881, 'frequency')).toEqual([
+      ['loyal', 8, 8, 6],
+      ['new', 2, 1, 2],
+    ])
+    expect(visits.find((v) => v.contentId === 902 && v.dimension === 'source')).toMatchObject({ value: 'search', views: 0, listenSeconds: 120 })
+    expect(visits.some((v) => v.contentType === 'post' && v.contentId === 0)).toBe(false)
+  })
+  it('keeps each piece of content’s ten busiest referring sites by name and adds up the rest', () => {
+    const visitSource: Rows = Array.from({ length: 13 }, (_, i) => ['story', '5', `site${i}.com`, null, null, 13 - i, 0, 1, 0, 0, 0])
+    const refs = shapeVisits({ visitSource }).filter((r) => r.dimension === 'referrer')
+    expect(refs).toHaveLength(REFERRERS_PER_CONTENT + 1)
+    expect(refs.find((r) => r.value === 'other')).toMatchObject({ views: 3 + 2 + 1, uniques: 3 })
+    expect(shapeDay({ visitSource }, new Map()).visits).toHaveLength(REFERRERS_PER_CONTENT + 1 + 1)
   })
   it('writes a total row even for a day with no visits', () => {
     expect(shapeSite({}, [], new Map()).filter((r) => r.dimension === 'total')).toHaveLength(1)

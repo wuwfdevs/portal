@@ -4,9 +4,12 @@
 // minutes and average engaged time are reading only (average engaged time = reading seconds / page views), to compare with Chartbeat; a quality
 // view is a page view of content with at least 15 attention seconds; recirculation is the share of page views followed by another in the same
 // visit. Small numbers follow `lib/analytics-rollup/thresholds.ts`: flags need 25 views, a count under 10 reads "fewer than 10".
+//
+// Under a section or author filter the visit breakdowns, the chart by source and the Referrers tab come from the stories' own visit rows
+// (`analytics_content_visit_days`, PostHog's days only), and recirculation from the stories' own views.
 
-import type { ContentDayRow, ContentType, SiteDayRow } from '@/lib/analytics-rollup/shape'
-import { countLabel, flagsAllowed, SHOW_MIN_COUNT } from '@/lib/analytics-rollup/thresholds'
+import type { ContentDayRow, ContentType, ContentVisitRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
+import { countLabel, FLAG_HIGH_MULTIPLE, FLAG_LOW_MULTIPLE, flagsAllowed, showsCount, SHOW_MIN_COUNT } from '@/lib/analytics-rollup/thresholds'
 
 import { bucketOf, bucketsOf, type Grain } from './range'
 
@@ -140,13 +143,15 @@ export function figuresOf(rows: RangeRows, content: readonly ContentDayRow[], fi
   if (isFiltered(filter)) {
     const views = content.reduce((n, r) => n + r.views, 0)
     const read = content.reduce((n, r) => n + r.readSeconds, 0)
+    const sessionViews = content.reduce((n, r) => n + r.sessionViews, 0)
     return {
       figures: {
         pageviews: views,
         quality: views > 0 ? content.reduce((n, r) => n + r.qualityViews, 0) / views : null,
         uniques: content.reduce((n, r) => n + r.uniques, 0),
         avgEngaged: views > 0 ? read / views : null,
-        recirculation: null,
+        // The stories' own views in a visit (PostHog's days: Chartbeat's have none), and those followed by another page view.
+        recirculation: sessionViews > 0 ? content.reduce((n, r) => n + r.recirculated, 0) / sessionViews : null,
         readingMinutes: read / 60,
       },
       uniquesSummed: true,
@@ -202,14 +207,34 @@ export function tilesOf(now: Figures, before: Figures | null, opts: { uniquesSum
     label: TILE_LABEL[key],
     value: tileValue(key, now[key]),
     change: fair ? changeOf(now[key], before![key]) : null,
-    note: key === 'uniques' && opts.uniquesSummed ? 'Sum of daily uniques' : key === 'recirculation' && now[key] === null ? 'Site-wide only' : null,
+    note: key === 'uniques' && opts.uniquesSummed ? 'Sum of daily uniques' : null,
   }))
 }
 
 // ── Merging ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const NUMERIC_CONTENT = ['views', 'uniques', 'qualityViews', 'attentionViews', 'readSeconds', 'listenSeconds', 'watchSeconds', 'scrollPctSum', 'engagedReads', 'audioStarts', 'audioCompletes', 'videoStarts', 'videoCompletes', 'appealsSeen', 'appealsClicked', 'supportSessions'] as const
+const NUMERIC_CONTENT = ['views', 'uniques', 'qualityViews', 'attentionViews', 'readSeconds', 'listenSeconds', 'watchSeconds', 'scrollPctSum', 'engagedReads', 'audioStarts', 'audioCompletes', 'videoStarts', 'videoCompletes', 'appealsSeen', 'appealsClicked', 'supportSessions', 'sessionViews', 'recirculated'] as const
 const NUMERIC_SITE = ['views', 'uniques', 'sessions', 'recirculated', 'qualityViews', 'readSeconds', 'listenSeconds', 'watchSeconds'] as const
+
+/**
+ * A filter's referring sites as the Referrers tab reads them: its stories' `referrer` visit rows summed by site. They count views, quality
+ * views and browsers (a sum of daily uniques), not visits.
+ */
+export function referrerRowsOf(visits: readonly ContentVisitRow[]): SiteDayRow[] {
+  const out = new Map<string, SiteDayRow>()
+  for (const r of visits) {
+    if (r.dimension !== 'referrer') continue
+    const o = out.get(r.value) ?? { dimension: 'referrer', value: r.value, views: 0, uniques: 0, sessions: 0, recirculated: 0, qualityViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0 }
+    o.views += r.views
+    o.uniques += r.uniques
+    o.qualityViews += r.qualityViews
+    o.readSeconds += r.readSeconds
+    o.listenSeconds += r.listenSeconds
+    o.watchSeconds += r.watchSeconds
+    out.set(r.value, o)
+  }
+  return [...out.values()]
+}
 
 /** Two sets of rows as one (the stored days and today's live figures). */
 export function mergeRows(a: RangeRows, b: RangeRows): RangeRows {
@@ -249,19 +274,6 @@ export function rowsOfDay(day: string, content: ContentDayRow[], site: SiteDayRo
     hasChartbeat: false,
     daysWithData: 1,
   }
-}
-
-/** Per-day reading, listening and watching (the filtered stories') as the chart's total series. */
-export function seriesOfDays(days: readonly { day: string; readSeconds: number; listenSeconds: number; watchSeconds: number }[]): SeriesPoint[] {
-  const out = new Map<string, SeriesPoint>()
-  for (const d of days) {
-    const p = out.get(d.day) ?? { bucket: d.day, dimension: 'total' as const, value: 'all', readSeconds: 0, listenSeconds: 0, watchSeconds: 0 }
-    p.readSeconds += d.readSeconds
-    p.listenSeconds += d.listenSeconds
-    p.watchSeconds += d.watchSeconds
-    out.set(d.day, p)
-  }
-  return [...out.values()]
 }
 
 // ── Breakdowns ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -314,21 +326,30 @@ function shares(key: Breakdown['key'], counts: Map<string, number>, keepZero: st
   }))
 }
 
-/** Breakdowns by visitor frequency, source, region and device (share of page views), story length (share of story views) and format (share of attention). */
-export function breakdownsOf(rows: RangeRows, content: readonly ContentDayRow[], filter: ContentFilter, lengthOf: (r: ContentDayRow) => string | null): Breakdown[] {
+/**
+ * Breakdowns by visitor frequency, source, region and device (share of page views), story length (share of story views) and format (share of
+ * attention). Under a filter the first four are the filtered stories' own, from `visits` (their visit rows summed over the range).
+ */
+export function breakdownsOf(
+  rows: RangeRows,
+  content: readonly ContentDayRow[],
+  filter: ContentFilter,
+  lengthOf: (r: ContentDayRow) => string | null,
+  visits: readonly ContentVisitRow[] = [],
+): Breakdown[] {
   const filtered = isFiltered(filter)
   const site = (dimension: string, fold: (v: string) => string = (v) => v) => {
     const m = new Map<string, number>()
-    for (const r of rows.site) if (r.dimension === dimension) m.set(fold(r.value), (m.get(fold(r.value)) ?? 0) + r.views)
+    for (const r of filtered ? visits : rows.site) if (r.dimension === dimension) m.set(fold(r.value), (m.get(fold(r.value)) ?? 0) + r.views)
     return m
   }
-  const siteWide = (key: 'frequency' | 'source' | 'region' | 'device', fold?: (v: string) => string): Breakdown => {
-    if (filtered) return { key, title: TITLES[key], rows: [], empty: 'Site-wide only: not available for one section or author.' }
+  const byVisit = (key: 'frequency' | 'source' | 'region' | 'device', fold?: (v: string) => string): Breakdown => {
     const r = shares(key, site(key, fold), key === 'device' ? ['tablet'] : [])
-    return { key, title: TITLES[key], rows: r, empty: r.length ? null : 'No visits in this range.' }
+    return { key, title: TITLES[key], rows: r, empty: r.length ? null : filtered ? 'No visits to these stories in this range.' : 'No visits in this range.' }
   }
   // Story length: the stored breakdown site-wide; under a filter, from the filtered stories' own lengths.
-  const lengths = filtered ? new Map<string, number>() : site('length')
+  const lengths = new Map<string, number>()
+  if (!filtered) for (const r of rows.site) if (r.dimension === 'length') lengths.set(r.value, (lengths.get(r.value) ?? 0) + r.views)
   if (filtered)
     for (const r of content) {
       const l = lengthOf(r)
@@ -344,10 +365,10 @@ export function breakdownsOf(rows: RangeRows, content: readonly ContentDayRow[],
   const lengthRows = shares('length', lengths)
   const formatRows = shares('format', formats, ['read', 'listen', 'watch'])
   return [
-    siteWide('frequency'),
-    siteWide('source'),
-    siteWide('region', (v) => (v === 'us' || v === 'world' ? 'out' : v)),
-    siteWide('device'),
+    byVisit('frequency'),
+    byVisit('source'),
+    byVisit('region', (v) => (v === 'us' || v === 'world' ? 'out' : v)),
+    byVisit('device'),
     { key: 'length', title: TITLES.length, rows: lengthRows, empty: lengthRows.length ? null : 'No story views in this range.' },
     { key: 'format', title: TITLES.format, rows: formatRows, empty: a.seconds > 0 ? null : 'No attention recorded in this range.' },
   ]
@@ -380,7 +401,7 @@ export interface Chart {
   max: number
 }
 
-/** Engaged minutes per bucket, stacked by source or by format. By source is site-wide; under a filter the chart is by format. */
+/** Engaged minutes per bucket, stacked by source or by format: the site's, or under a filter the stories' own (`load.ts` puts them in `rows.series`). */
 export function chartOf(rows: RangeRows, from: string, to: string, grain: Grain, by: ChartBy): Chart {
   const series = CHART_SERIES[by]
   const buckets = bucketsOf(from, to, grain)
@@ -425,7 +446,17 @@ export const FORMAT_FILTERS = ['all', 'read', 'listen', 'watch'] as const
 export type FormatFilter = (typeof FORMAT_FILTERS)[number]
 export const FORMAT_FILTER_LABEL: Record<FormatFilter, string> = { all: 'All', read: 'Read', listen: 'Listen', watch: 'Watch' }
 
-export type Flag = 'Strong engagement' | 'Low engagement' | 'Shallow scroll' | 'Few finish'
+export type Flag =
+  | 'Strong engagement'
+  | 'Low engagement'
+  | 'Shallow scroll'
+  | 'Few finish'
+  | 'High social'
+  | 'Low social'
+  | 'High search'
+  | 'Low search'
+  | 'High mobile'
+  | 'Low mobile'
 
 export interface TableRow {
   key: string
@@ -453,14 +484,76 @@ export function baselineOf(content: readonly ContentDayRow[]): number | null {
   return views > 0 ? content.reduce((n, r) => n + r.readSeconds, 0) / views : null
 }
 
+/** One piece of content's (or the whole site's) views by the share flags' measures, from the visit rows. */
+export interface VisitMix {
+  /** Page views with a known source (all of them), and those from social networks and from search. */
+  views: number
+  social: number
+  search: number
+  /** Page views with a device (all of them), and those on a phone. */
+  deviceViews: number
+  mobile: number
+}
+
+const emptyMix = (): VisitMix => ({ views: 0, social: 0, search: 0, deviceViews: 0, mobile: 0 })
+
+/** Each piece of content's mix from its visit rows (`source` and `device`), and the site's: every piece of content's together. */
+export function mixOf(visits: readonly ContentVisitRow[]): { byContent: Map<ContentKey, VisitMix>; site: VisitMix } {
+  const byContent = new Map<ContentKey, VisitMix>()
+  const site = emptyMix()
+  for (const r of visits) {
+    if (r.dimension !== 'source' && r.dimension !== 'device') continue
+    const k = keyOf(r)
+    const m = byContent.get(k) ?? emptyMix()
+    for (const into of [m, site]) {
+      if (r.dimension === 'source') {
+        into.views += r.views
+        if (r.value === 'social') into.social += r.views
+        if (r.value === 'search') into.search += r.views
+      } else {
+        into.deviceViews += r.views
+        if (r.value === 'mobile') into.mobile += r.views
+      }
+    }
+    byContent.set(k, m)
+  }
+  return { byContent, site }
+}
+
+const SHARE_FLAGS: { part: 'social' | 'search' | 'mobile'; whole: 'views' | 'deviceViews'; high: Flag; low: Flag }[] = [
+  { part: 'social', whole: 'views', high: 'High social', low: 'Low social' },
+  { part: 'search', whole: 'views', high: 'High search', low: 'Low search' },
+  { part: 'mobile', whole: 'deviceViews', high: 'High mobile', low: 'Low mobile' },
+]
+
+/**
+ * Social, search and mobile against the site's share in the same range: high at 1.5 times it, low at half. Each needs 25 of the item's views
+ * with a source (or device), and 10 views behind the difference (high: 10 from social; low: the site's share of its views is at least 10), so
+ * a story with 30 views is never "Low social" because the site's 3% would have been one view.
+ */
+export function shareFlagsOf(mix: VisitMix | undefined, site: VisitMix | null): Flag[] {
+  if (!mix || !site) return []
+  const out: Flag[] = []
+  for (const f of SHARE_FLAGS) {
+    const whole = mix[f.whole]
+    if (!flagsAllowed(whole) || !(site[f.whole] > 0)) continue
+    const siteShare = site[f.part] / site[f.whole]
+    if (!(siteShare > 0)) continue
+    const share = mix[f.part] / whole
+    if (share >= siteShare * FLAG_HIGH_MULTIPLE && showsCount(mix[f.part])) out.push(f.high)
+    else if (share <= siteShare * FLAG_LOW_MULTIPLE && showsCount(siteShare * whole)) out.push(f.low)
+  }
+  return out
+}
+
 /** Flags compare an item with the range's average and appear only with 25 or more views. */
 export function flagsOf(r: Pick<ContentDayRow, 'views' | 'readSeconds' | 'attentionViews' | 'scrollPctSum' | 'audioStarts' | 'audioCompletes'>, baseline: number | null, isText: boolean): Flag[] {
   if (!flagsAllowed(r.views)) return []
   const out: Flag[] = []
   const avg = r.readSeconds / r.views
   if (baseline && isText) {
-    if (avg >= baseline * 1.5) out.push('Strong engagement')
-    else if (avg <= baseline * 0.5) out.push('Low engagement')
+    if (avg >= baseline * FLAG_HIGH_MULTIPLE) out.push('Strong engagement')
+    else if (avg <= baseline * FLAG_LOW_MULTIPLE) out.push('Low engagement')
   }
   if (isText && flagsAllowed(r.attentionViews) && r.scrollPctSum / r.attentionViews < 25) out.push('Shallow scroll')
   if (flagsAllowed(r.audioStarts) && r.audioCompletes / r.audioStarts < 0.2) out.push('Few finish')
@@ -485,7 +578,7 @@ export const chipOf = (i: ContentInfo | undefined): TableRow['chip'] => {
 
 const blank = (): ContentDayRow => ({
   contentType: 'post', contentId: 0, views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0,
-  scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0,
+  scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0, sessionViews: 0, recirculated: 0,
 })
 
 function add(into: ContentDayRow, r: ContentDayRow): void {
@@ -525,6 +618,8 @@ export function tableOf(
   site: readonly SiteDayRow[],
   info: ReadonlyMap<ContentKey, ContentInfo>,
   dayLabel: (d: string) => string,
+  /** The share flags' inputs: each item's mix and the site's (`mixOf`). */
+  mix: { byContent: ReadonlyMap<ContentKey, VisitMix>; site: VisitMix | null } | null = null,
 ): TableRow[] {
   const baseline = baselineOf(content)
   let rows: TableRow[]
@@ -540,12 +635,13 @@ export function tableOf(
         meta: null,
         attention: sumOf([r]),
         views: r.views,
-        qualityViews: 0,
+        qualityViews: r.qualityViews,
         uniques: r.uniques,
         avgEngaged: r.views > 0 ? r.readSeconds / r.views : null,
         completion: null,
         flags: [],
-        visits: r.sessions,
+        // The site's rows count visits; a filter's rows are its stories' views from each site, with no visit count.
+        visits: r.sessions > 0 ? r.sessions : undefined,
       }))
   } else if (tab === 'stories') {
     rows = content.map((r) => {
@@ -557,7 +653,7 @@ export function tableOf(
         adminHref: i?.adminHref ?? null,
         chip,
         meta: metaOf(i, dayLabel),
-        flags: flagsOf(r, baseline, chip === 'Read'),
+        flags: [...flagsOf(r, baseline, chip === 'Read'), ...shareFlagsOf(mix?.byContent.get(keyOf(r)), mix?.site ?? null)],
       })
     })
   } else {
@@ -610,7 +706,7 @@ export function tableCsv(tab: Tab, rows: readonly TableRow[], heading: string): 
         String(minutes(r.attention.listenSeconds)),
         String(minutes(r.attention.watchSeconds)),
         shownCount(r.views),
-        tab === 'referrers' ? '' : shownCount(r.qualityViews),
+        tab === 'referrers' && r.visits !== undefined ? '' : shownCount(r.qualityViews),
         shownCount(r.uniques),
         r.avgEngaged === null ? '' : fmtDuration(r.avgEngaged),
         r.completion ?? '',
@@ -629,5 +725,5 @@ export function tableCsv(tab: Tab, rows: readonly TableRow[], heading: string): 
 export const NOTE =
   'Attention minutes count each active second once: video playing first, then audio playing, then reading with the page in view and the reader active. ' +
   'Audio and video are credited to what is playing, wherever the reader is on the site. Reading minutes and average engaged time are reading only, to compare with Chartbeat. ' +
-  'A quality view has at least 15 engaged seconds. Flags compare an item with the range’s average and appear only with 25 or more views. ' +
+  'A quality view has at least 15 engaged seconds. Flags compare an item with the range’s average (engagement) or the site’s share (social, search, mobile: high at 1.5 times, low at half) and appear only with 25 or more views. ' +
   'Uniques for a story, section, author or topic over several days are the sum of its daily uniques. Counts only visitors who did not decline analytics.'
