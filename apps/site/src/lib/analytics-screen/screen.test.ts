@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { canSeeAudience } from '@/access/permissions'
 import { ADMIN_NAV, pruneNav } from '@/lib/admin-nav'
-import type { ContentDayRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
+import type { ContentDayRow, ContentVisitRow, SiteDayRow } from '@/lib/analytics-rollup/shape'
 import { posthogReadConfig, runHogQL } from '@/lib/audience-report/posthog-api'
 
 import { hourlyQuery, shapeHourly } from './queries'
@@ -11,7 +11,6 @@ import {
   breakdownsOf,
   changeOf,
   chartOf,
-  seriesOfDays,
   completionOf,
   emptyRows,
   figuresOf,
@@ -19,9 +18,12 @@ import {
   flagsOf,
   fmtDuration,
   mergeRows,
+  mixOf,
   niceScale,
   noFilter,
+  referrerRowsOf,
   rowsOfDay,
+  shareFlagsOf,
   tableCsv,
   tableOf,
   tilesOf,
@@ -101,10 +103,13 @@ describe('the address', () => {
 
 const row = (over: Partial<ContentDayRow> & Pick<ContentDayRow, 'contentType' | 'contentId'>): ContentDayRow => ({
   views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0, scrollPctSum: 0, engagedReads: 0, audioStarts: 0,
-  audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0, ...over,
+  audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0, sessionViews: 0, recirculated: 0, ...over,
 })
 const site = (dimension: SiteDayRow['dimension'], value: string, over: Partial<SiteDayRow>): SiteDayRow => ({
   dimension, value, views: 0, uniques: 0, sessions: 0, recirculated: 0, qualityViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0, ...over,
+})
+const visit = (id: number, dimension: ContentVisitRow['dimension'], value: string, over: Partial<ContentVisitRow> = {}, contentType: ContentVisitRow['contentType'] = 'post'): ContentVisitRow => ({
+  contentType, contentId: id, dimension, value, views: 0, qualityViews: 0, uniques: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0, ...over,
 })
 const info = (over: Partial<ContentInfo>): ContentInfo => ({ title: 'A story', href: '/a', adminHref: '/admin/collections/posts/1', kind: 'story', format: 'web', publishedDay: '2026-12-01', section: null, authors: [], topics: [], ...over })
 
@@ -166,15 +171,34 @@ describe('the figures', () => {
     expect(changeOf(5, 0)).toBeNull()
     expect(changeOf(null, 3)).toBeNull()
   })
-  it('under a section or author filter, counts only those stories and leaves the site-wide figures out', () => {
+  it('under a section or author filter, counts only those stories, their own visits and their own recirculation', () => {
     const byAuthor = filterContent(content, infos, { section: null, author: 10 })
     expect(byAuthor.map((r) => r.contentId)).toEqual([2])
     expect(filterContent(content, infos, { section: 3, author: null }).map((r) => r.contentId)).toEqual([1])
     const { figures, uniquesSummed } = figuresOf(rows, byAuthor, { section: null, author: 10 }, null)
+    // No views in a visit (Chartbeat's days, or none stored): no recirculation, never the site's.
     expect(figures).toMatchObject({ pageviews: 40, uniques: 30, recirculation: null, avgEngaged: 10 })
     expect(uniquesSummed).toBe(true)
-    const b = breakdownsOf(rows, byAuthor, { section: null, author: 10 }, () => 'short')
-    expect(b.find((x) => x.key === 'source')).toMatchObject({ rows: [], empty: expect.stringContaining('Site-wide only') })
+    const withVisits = [{ ...byAuthor[0]!, sessionViews: 32, recirculated: 8 }]
+    expect(figuresOf(rows, withVisits, { section: null, author: 10 }, null).figures.recirculation).toBe(0.25)
+    const visits = [
+      visit(2, 'source', 'social', { views: 30 }),
+      visit(2, 'source', 'direct', { views: 10 }),
+      visit(2, 'device', 'mobile', { views: 40 }),
+      visit(2, 'region', 'world', { views: 4 }),
+      visit(2, 'region', 'okaloosa', { views: 36 }),
+    ]
+    const b = breakdownsOf(rows, byAuthor, { section: null, author: 10 }, () => 'short', visits)
+    expect(b.find((x) => x.key === 'source')!.rows.map((r) => [r.label, r.share])).toEqual([
+      ['Social', 0.75],
+      ['Direct', 0.25],
+    ])
+    expect(b.find((x) => x.key === 'region')!.rows.map((r) => [r.label, r.share])).toEqual([
+      ['Okaloosa', 0.9],
+      ['Out of state', 0.1],
+    ])
+    expect(b.find((x) => x.key === 'device')!.rows.map((r) => r.label)).toEqual(['Mobile', 'Tablet'])
+    expect(b.find((x) => x.key === 'frequency')!.empty).toBe('No visits to these stories in this range.')
     expect(b.find((x) => x.key === 'length')!.rows).toEqual([{ value: 'short', label: 'Short', share: 1 }])
   })
   it('breaks the visits down by share, folding the US and the world into out of state', () => {
@@ -202,16 +226,23 @@ describe('the chart', () => {
     expect(bySource.buckets[0]!.values).toEqual([0, 10, 0, 0, 0, 2])
     expect(bySource.max).toBe(12)
   })
-  it('draws a filtered chart from the stories’ own days, not the site’s series', () => {
-    const series = seriesOfDays([
-      { day: '2026-11-30', readSeconds: 60, listenSeconds: 0, watchSeconds: 0 },
-      { day: '2026-11-30', readSeconds: 60, listenSeconds: 120, watchSeconds: 0 },
-      { day: '2026-12-01', readSeconds: 0, listenSeconds: 0, watchSeconds: 30 },
-    ])
-    const chart = chartOf({ ...rows, series }, '2026-11-30', '2026-12-01', 'day', 'format')
-    expect(chart.buckets.map((b) => b.values)).toEqual([
+  it('draws a filtered chart from the stories’ own days, by format and by their visits’ source', () => {
+    // As `load.ts` builds it: the stored days' points (one per chunk of ids, so a day can repeat) and today's live ones.
+    const p = (bucket: string, dimension: 'total' | 'source', value: string, read: number, listen = 0, watch = 0) => ({ bucket, dimension, value, readSeconds: read, listenSeconds: listen, watchSeconds: watch })
+    const series = [
+      p('2026-11-30', 'total', 'all', 60),
+      p('2026-11-30', 'total', 'all', 60, 120),
+      p('2026-12-01', 'total', 'all', 0, 0, 30),
+      p('2026-11-30', 'source', 'social', 180, 60),
+      p('2026-12-01', 'source', 'ai', 30),
+    ]
+    expect(chartOf({ ...rows, series }, '2026-11-30', '2026-12-01', 'day', 'format').buckets.map((b) => b.values)).toEqual([
       [2, 2, 0],
       [0, 0, 0.5],
+    ])
+    expect(chartOf({ ...rows, series }, '2026-11-30', '2026-12-01', 'day', 'source').buckets.map((b) => b.values)).toEqual([
+      [0, 0, 4, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0.5],
     ])
   })
   it('rounds the scale', () => {
@@ -264,6 +295,37 @@ describe('the table', () => {
     expect(flagsOf({ ...r, views: 25, attentionViews: 25, readSeconds: 25 * 10, scrollPctSum: 25 * 20 }, 30, true)).toEqual(['Low engagement', 'Shallow scroll'])
     expect(completionOf({ audioStarts: 9, audioCompletes: 9, videoStarts: 10, videoCompletes: 5 })).toBe('50% watched')
     expect(fmtDuration(3725)).toBe('1:02:05')
+  })
+  it('flags social, search and mobile against the site’s share in the range, only with 25 views and 10 behind the difference', () => {
+    // The site: 1,000 views with a source, 100 from social (10%) and 400 from search (40%); 1,000 with a device, 600 on a phone.
+    const others = [visit(9, 'source', 'social', { views: 30 }), visit(9, 'source', 'search', { views: 360 }), visit(9, 'source', 'direct', { views: 310 }), visit(9, 'device', 'mobile', { views: 600 - 20 }), visit(9, 'device', 'desktop', { views: 400 - 280 })]
+    const story = [visit(1, 'source', 'social', { views: 70 }), visit(1, 'source', 'search', { views: 40 }), visit(1, 'source', 'direct', { views: 190 }), visit(1, 'device', 'mobile', { views: 20 }), visit(1, 'device', 'desktop', { views: 280 })]
+    const mix = mixOf([...others, ...story])
+    expect(mix.site).toEqual({ views: 1000, social: 100, search: 400, deviceViews: 1000, mobile: 600 })
+    expect(shareFlagsOf(mix.byContent.get('post:1'), mix.site)).toEqual(['High social', 'Low search', 'Low mobile'])
+    // 24 views: no flag. 30 views and no social: the site's 10% would be 3 views, too few to call it low.
+    expect(shareFlagsOf({ views: 24, social: 20, search: 0, deviceViews: 24, mobile: 0 }, mix.site)).toEqual([])
+    expect(shareFlagsOf({ views: 30, social: 0, search: 12, deviceViews: 0, mobile: 0 }, mix.site)).toEqual([])
+    // High needs 10 views from that source: 9 of 30 is 30%, three times the site's, and still not flagged.
+    expect(shareFlagsOf({ views: 30, social: 9, search: 12, deviceViews: 0, mobile: 0 }, mix.site)).toEqual([])
+    expect(shareFlagsOf(undefined, mix.site)).toEqual([])
+    // On the Stories tab, after the engagement flags.
+    const t = tableOf('stories', 'all', content, rows.site, infos, (d) => d, mix)
+    expect(t.find((r) => r.key === 'post:1')!.flags).toEqual(['High social', 'Low search', 'Low mobile'])
+  })
+  it('lists a filter’s referring sites from its stories’ visit rows, with quality views and no visit count', () => {
+    const refs = referrerRowsOf([
+      visit(1, 'referrer', 'facebook.com', { views: 40, qualityViews: 20, uniques: 35, readSeconds: 600 }),
+      visit(2, 'referrer', 'facebook.com', { views: 10, qualityViews: 4, uniques: 9 }),
+      visit(2, 'referrer', 'other', { views: 3 }),
+      visit(2, 'source', 'social', { views: 50 }),
+    ])
+    const t = tableOf('referrers', 'all', content, refs, infos, (d) => d)
+    expect(t.map((r) => [r.title, r.views, r.qualityViews, r.uniques, r.visits])).toEqual([
+      ['facebook.com', 50, 24, 44, undefined],
+      ['Other sites', 3, 0, 0, undefined],
+    ])
+    expect(tableCsv('referrers', t, 'Range').split('\r\n')[1]).toBe('facebook.com,10,10,0,0,50,24,44,0:12,,,')
   })
   it('writes CSV with small counts as words, formulas as text and the definitions under it', () => {
     const t = tableOf('stories', 'all', [...content, row({ contentType: 'post', contentId: 3, views: 3, readSeconds: 60 })], rows.site, new Map([...infos, ['post:3', info({ title: '=HYPERLINK("x")' })]]), (d) => d)

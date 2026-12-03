@@ -10,8 +10,8 @@ import { addDays, isDay, stationDayOf } from '@/lib/analytics-rollup/days'
 import { SURGE_WINDOW_DAYS } from '@/lib/analytics-rollup/thresholds'
 import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment, type RollupQueryName } from '@/lib/analytics-rollup/queries'
 import { loadContentMeta, postIdsOf } from '@/lib/analytics-rollup/run'
-import { shapeDay, type ContentDayRow, type ContentMeta, type Rows, type SupportDayRow } from '@/lib/analytics-rollup/shape'
-import { earliestDay, formClicksBefore, readPostDays, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
+import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type Rows, type SupportDayRow } from '@/lib/analytics-rollup/shape'
+import { earliestDay, formClicksBefore, readContentVisits, readPostSeries, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
 import { retentionDays, uniquesPlan } from '@/lib/analytics-rollup/uniques'
 import { posthogProjectUrl, posthogReadConfig, runHogQL, type PostHogReadConfig } from '@/lib/audience-report/posthog-api'
 
@@ -38,7 +38,6 @@ import {
   attentionOf,
   breakdownsOf,
   chartOf,
-  seriesOfDays,
   emptyRows,
   filterContent,
   figuresOf,
@@ -46,6 +45,8 @@ import {
   isFiltered,
   keyOf,
   mergeRows,
+  mixOf,
+  referrerRowsOf,
   rowsOfDay,
   TABS,
   tableOf,
@@ -59,6 +60,7 @@ import {
   type ContentKey,
   type FormatFilter,
   type RangeRows,
+  type SeriesPoint,
   type Tab,
   type TableRow,
   type Tile,
@@ -104,8 +106,7 @@ export function choicesOf(params: Record<string, unknown>, today: string, earlie
     filter,
     tab: pick(params.tab, TABS, 'stories'),
     format: pick(params.format, FORMAT_FILTERS, 'all'),
-    // By source is site-wide: under a filter the chart is by format.
-    by: isFiltered(filter) ? 'format' : pick(params.by, ['source', 'format'] as const, 'source'),
+    by: pick(params.by, ['source', 'format'] as const, 'source'),
   }
 }
 
@@ -118,8 +119,9 @@ async function todayRows(
   config: PostHogReadConfig,
   environment: RollupEnvironment,
   today: string,
-): Promise<{ rows: RangeRows; support: SupportDayRow[]; meta: [string, ContentMeta][] }> {
-  return cached(['today-2', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
+): Promise<{ rows: RangeRows; support: SupportDayRow[]; visits: ContentVisitRow[]; meta: [string, ContentMeta][] }> {
+  // The key names what the entry holds: an entry from before the visit rows (`today-2`) is never read as one with them.
+  return cached(['today-3', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
     const queries = rollupQueries(today, environment)
     const results: Partial<Record<RollupQueryName, Rows>> = {}
     // One at a time, as the rollup does: PostHog limits concurrent queries per project.
@@ -127,7 +129,7 @@ async function todayRows(
     const payload = await getPayload({ config: configPromise })
     const meta = await loadContentMeta(payload, postIdsOf(results))
     const shaped = shapeDay(results, meta)
-    return { rows: rowsOfDay(today, shaped.content, shaped.site), support: shaped.support, meta: [...meta.entries()] }
+    return { rows: rowsOfDay(today, shaped.content, shaped.site), support: shaped.support, visits: shaped.visits, meta: [...meta.entries()] }
   })
 }
 
@@ -159,7 +161,7 @@ async function rowsFor(
   today: string,
   failed: Set<Failure>,
   meta: Map<string, ContentMeta>,
-  liveContent?: ContentDayRow[],
+  live?: { content: ContentDayRow[]; visits: ContentVisitRow[] },
 ): Promise<RangeRows> {
   const yesterday = addDays(today, -1)
   let rows = from <= yesterday ? await readRange(payload, environment, from, to < today ? to : yesterday) : emptyRows()
@@ -167,10 +169,11 @@ async function rowsFor(
     if (!config) failed.add('today')
     else
       try {
-        const live = await todayRows(config, environment, today)
-        rows = mergeRows(rows, live.rows)
-        liveContent?.push(...live.rows.content)
-        for (const [k, m] of live.meta) meta.set(k, m)
+        const t = await todayRows(config, environment, today)
+        rows = mergeRows(rows, t.rows)
+        live?.content.push(...t.rows.content)
+        live?.visits.push(...t.visits)
+        for (const [k, m] of t.meta) meta.set(k, m)
       } catch {
         failed.add('today')
       }
@@ -296,8 +299,8 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
   const failed = new Set<Failure>()
   const meta = new Map<string, ContentMeta>()
 
-  const liveContent: ContentDayRow[] = []
-  const rows = await rowsFor(payload, config, environment, range.from, range.to, today, failed, meta, liveContent)
+  const live = { content: [] as ContentDayRow[], visits: [] as ContentVisitRow[] }
+  const rows = await rowsFor(payload, config, environment, range.from, range.to, today, failed, meta, live)
   const before = range.against ? await rowsFor(payload, config, environment, range.against.from, range.against.to, today, failed, meta) : null
 
   let info = new Map<ContentKey, ContentInfo>()
@@ -322,16 +325,30 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
       }
   }
 
-  // Several days under a filter: the chart is the filtered stories' own minutes per day (the stored series are site-wide).
-  if (range.grain !== 'hour' && isFiltered(filter)) {
-    const ids = content.map((r) => r.contentId)
-    const keep = new Set(ids)
-    const yesterday = addDays(today, -1)
-    const stored = range.from <= yesterday ? await readPostDays(payload, environment, range.from, range.to < today ? range.to : yesterday, ids) : []
-    const live = liveContent
-      .filter((r) => r.contentType === 'post' && keep.has(r.contentId))
-      .map((r) => ({ day: today, readSeconds: r.readSeconds, listenSeconds: r.listenSeconds, watchSeconds: r.watchSeconds }))
-    rows.series = seriesOfDays([...stored, ...live])
+  // The stored days of the range (before today) and, under a filter, the filtered stories: their visit rows and their own chart.
+  const yesterday = addDays(today, -1)
+  const stored = range.from <= yesterday ? { from: range.from, to: range.to < today ? range.to : yesterday } : null
+  const postIds = content.filter((r) => r.contentType === 'post').map((r) => r.contentId)
+  const keep = new Set(postIds)
+  const livePosts = <T extends { contentType: string; contentId: number }>(list: T[]) => list.filter((r) => r.contentType === 'post' && keep.has(r.contentId))
+  const visits: ContentVisitRow[] = []
+  if (isFiltered(filter)) {
+    if (stored) visits.push(...(await readContentVisits(payload, environment, stored.from, stored.to, { dimensions: VISIT_DIMENSIONS, postIds })))
+    visits.push(...livePosts(live.visits))
+    // Several days: the chart is the stories' own minutes per day, in total and by their visits' source (the stored series are the site's).
+    if (range.grain !== 'hour') {
+      const points: SeriesPoint[] = (stored ? await readPostSeries(payload, environment, stored.from, stored.to, postIds) : []).map(({ day, ...p }) => ({ bucket: day, ...p }))
+      for (const r of livePosts(live.content)) points.push({ bucket: today, dimension: 'total', value: 'all', readSeconds: r.readSeconds, listenSeconds: r.listenSeconds, watchSeconds: r.watchSeconds })
+      for (const r of livePosts(live.visits).filter((v) => v.dimension === 'source'))
+        points.push({ bucket: today, dimension: 'source', value: r.value, readSeconds: r.readSeconds, listenSeconds: r.listenSeconds, watchSeconds: r.watchSeconds })
+      rows.series = points
+    }
+  }
+  // The share flags (social, search, mobile) on the Stories tab: each item's mix, against every item's together in the same range.
+  let mix: ReturnType<typeof mixOf> | null = null
+  if (choices.tab === 'stories') {
+    const all = stored ? await readContentVisits(payload, environment, stored.from, stored.to, { dimensions: ['source', 'device'] }) : []
+    mix = mixOf([...all, ...live.visits])
   }
 
   // Uniques over the range: one count from PostHog when it can be asked (`uniquesPlan`), else the sum of days, labelled.
@@ -371,9 +388,17 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
     earliest,
     attention: attentionOf(rows, content, filter),
     tiles: tilesOf(now_.figures, then?.figures ?? null, { uniquesSummed: now_.uniquesSummed, beforeViews }),
-    breakdowns: breakdownsOf(rows, content, filter, lengthFor),
+    breakdowns: breakdownsOf(rows, content, filter, lengthFor, visits),
     chart: chartOf(rows, range.from, range.to, range.grain, choices.by),
-    table: tableOf(choices.tab, choices.format, choices.tab === 'referrers' && isFiltered(filter) ? [] : content, rows.site, info, (d) => dayLabel(d, d.slice(0, 4) !== today.slice(0, 4))),
+    table: tableOf(
+      choices.tab,
+      choices.format,
+      content,
+      isFiltered(filter) ? referrerRowsOf(visits) : rows.site,
+      info,
+      (d) => dayLabel(d, d.slice(0, 4) !== today.slice(0, 4)),
+      mix && { byContent: mix.byContent, site: mix.site.views > 0 ? mix.site : null },
+    ),
     sections: sectionsList,
     authors: [...authorsList.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
     hasChartbeat: rows.hasChartbeat,

@@ -227,15 +227,26 @@ the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migr
   backfill command.
 - **Backfill:** `pnpm analytics:backfill --from 2026-12-01 [--to …] [--env production|preview] [--apply] [--redo]` (a dry run unless `--apply`;
   skips days already rolled up unless `--redo`; three seconds between days).
-- **What is asked** (`queries.ts`, nine HogQL queries per day, each `limit 50000`, a cut reported in the job's output): attention per content;
+- **What is asked** (`queries.ts`, fourteen HogQL queries per day, each `limit 50000`, a cut reported in the job's output): attention per content;
   page views per content from attention's `view_id` (quality views: at least `QUALITY_SECONDS` = 15); `content_viewed` and engaged reads;
   plays and completions (audio by the story it was started from, video by clip); appeals by place and story; content seen before a click to
   the donation form in the same visit; one row per visit (`$session_id`: arrival, device and GeoIP of its first page view, its totals); each
-  browser's days seen in the 30 days before; clicks to the form by frequency chosen. Only checked days and fixed words reach a query.
+  browser's days seen in the 30 days before; clicks to the form by frequency chosen; each story's `content_viewed` views in a visit and those
+  followed by another page view (`recirculation`); and each piece of content's page views and seconds by its visit's arrival, device and
+  GeoIP place (attention's `view_id` joined to the visit's first page view, read as the site-level visit row reads it) and by its browser's
+  days seen before (`visitSource`, `visitDevice`, `visitRegion`, `visitFrequency`). Only checked days and fixed words reach a query.
 - **What is kept** (aggregates only: no browser id, visit id, address or page path):
   - `analytics_content_days`: per day, environment, source (`posthog` or `chartbeat`) and content (`post`, `show`, `clip` and its id):
     views, uniques, quality views, attention views, read, listen and watch seconds, the sum of deepest scrolls, engaged reads, audio and video
-    starts and completions, appeals seen and clicked, and visits in which it came before a click to the donation form.
+    starts and completions, appeals seen and clicked, visits in which it came before a click to the donation form, and its recirculation
+    (`session_views`, its `content_viewed` views in a visit, and `recirculated`, those followed by another page view; 0 on Chartbeat's rows).
+  - `analytics_content_visit_days` (PostHog only, so no `source` column; migration `20261203_044028_analytics_content_visits`): per day,
+    environment, content and breakdown value, by `source`, `referrer` (each piece of content's ten busiest sites by name, the rest `other`),
+    `device`, `region` and `frequency`, the same values as the site rows: page views (attention's, on the content's own page), quality views,
+    browsers, and read, listen and watch seconds (every second credited to it, so a story's audio heard on another page counts under the
+    visit it was heard in). Within one dimension a piece of content's rows add up to all its views and seconds. This is what the Content
+    screen reads for one section or author, and for the social, search and mobile flags. Days rolled up before it existed have no rows here
+    until `pnpm analytics:backfill --redo` runs them again.
   - `analytics_site_days`: per day the `total` row and breakdowns by `source` (search, social, ai, direct, email, internal, links; AI
     assistants are ChatGPT, Perplexity, Claude, Gemini, Copilot and a few more, `classify.ts`), `referrer` (the referring site's host name,
     the day's 50 busiest by name and the rest as `other`), `device`, `region`, `frequency`, `length` (of a story: short under 400 words,
@@ -254,7 +265,8 @@ the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migr
 - **Uniques over a range** cannot be added from days. Within PostHog's retention (`POSTHOG_RETENTION_DAYS`, default 365) the screen asks
   PostHog once for the range (`rangeUniquesQuery`, cached); a range past it, or one with Chartbeat days, shows the sum of daily uniques and
   says so ("Sum of daily uniques", `uniques.ts`).
-- **Small numbers** (`thresholds.ts`): a content flag needs at least 25 views in the range, a support rate at least 500, and any count under
+- **Small numbers** (`thresholds.ts`): a content flag needs at least 25 views in the range (a share flag also needs 10 views behind the
+  difference, see "Flags"), a support rate at least 500, and any count under
   10 is shown as "fewer than 10".
 - **Chartbeat's history:** `pnpm analytics:chartbeat --file export.csv [--apply]` reads a Chartbeat CSV (Historical Dashboard or an API v2
   query: date, path, page views, uniques, engaged time; `chartbeat.ts` lists the column names it accepts), matches each wuwf.org path to a
@@ -275,7 +287,7 @@ Support is not also shown as Content). Nothing is embedded and nothing is public
   (`components/admin/Nav`); the screen checks it itself (`Analytics/Frame.tsx`) and the sidebar hides the links from anyone else. The CSV
   export (`/api/analytics/export`) checks the same rule: 401 without a sign-in, 403 without the permission.
 - **Where the figures come from** (`lib/analytics-screen/load.ts`): every day before today from the daily tables ("The rollup",
-  `readRange`, a Chartbeat day only where no PostHog day exists); **today** from PostHog directly, by running the rollup's own nine queries for
+  `readRange`, a Chartbeat day only where no PostHog day exists); **today** from PostHog directly, by running the rollup's own queries for
   today and shaping them as the rollup would (`todayRows`), kept five minutes for every viewer (`unstable_cache`, `TODAY_CACHE_SECONDS`). A
   one-day range's chart is by hour, asked from PostHog (`hourlyQuery`, by the visit's arrival; kept an hour for a past day). Uniques over
   several days are one PostHog count where it can be asked (`rangeUniquesQuery`), else the labelled sum of days. A failed part is named in a
@@ -295,14 +307,21 @@ Support is not also shown as Content). Nothing is embedded and nothing is public
   format filter (all, read, listen, watch): attention minutes with a split bar, views, quality views, uniques, average engaged time,
   completion (audio heard to the end, with at least 10 starts) and flags. **Titles, authors, sections, topics and dates are joined from
   Payload by id** (`contentInfo`); the daily tables hold none of them.
-- **A section or author filter** keeps only stories (`filterContent`): the tiles, the chart (the stories' own minutes per day,
-  `readPostDays`) and the table follow it; recirculation and the site-wide breakdowns (frequency, source, region, device) say "Site-wide only",
-  because a visit is not kept per story; story length is read from the filtered stories; uniques are the labelled sum.
+- **A section or author filter** keeps only stories (`filterContent`), and everything on the screen follows it from the stories' own rows:
+  the tiles (recirculation from their own views in a visit), the chart by format or by source (`readPostSeries`: the total from the content
+  table, by source from the visit table), the breakdowns by frequency, source, region and device (`readContentVisits`), story length, and the
+  Referrers tab (the stories' views from each site, with quality views and no visit count: a visit that read two of them counts twice).
+  Uniques are the labelled sum. The visit rows are PostHog's only, so on a range with Chartbeat days the breakdowns, the source chart and
+  recirculation count PostHog's days, and the screen says so.
 - **Flags** (25 views or more in the range, `FLAG_MIN_VIEWS`): Strong engagement (average engaged time at least 1.5 times the range's),
-  Low engagement (at most half), Shallow scroll (average deepest scroll under 25%), Few finish (under 20% of audio starts heard to the end).
-  Any count under 10 shows as "fewer than 10", on screen and in the CSV.
-- **Not on Content, on purpose:** the home page and section pages (they are not content, so they count in the totals only), a "Low social"
-  flag (the source of a visit is not kept per story), and live-stream listening (the old screen's panel: live streams are out of scope here).
+  Low engagement (at most half), Shallow scroll (average deepest scroll under 25%), Few finish (under 20% of audio starts heard to the end),
+  and **High or Low social, search and mobile** (`shareFlagsOf`): the item's share of its views from social networks, from search, or on a
+  phone against the site's share in the same range (every piece of content's visit rows together), high at 1.5 times, low at half. A share
+  flag also needs 10 views behind the difference (high: 10 from that source; low: the site's share of the item's views is at least 10), so
+  a story with 30 views is never "Low social" because the site's 3% would have been one view. Any count under 10 shows as "fewer than 10",
+  on screen and in the CSV.
+- **Not on Content, on purpose:** the home page and section pages (they are not content, so they count in the totals only), and live-stream
+  listening (the old screen's panel: live streams are out of scope here).
 - **Counts only visitors who did not decline**, and PostHog drops bots, so it is lower than Chartbeat's history; the sponsor placement counts
   stay the sponsor figures.
 - **What Support shows** (`lib/analytics-screen/support.ts`, pure and tested; `loadSupportScreen` in `load.ts`; the same toolbar with the

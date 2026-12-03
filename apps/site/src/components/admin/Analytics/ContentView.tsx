@@ -77,6 +77,7 @@ export async function ContentView(props: AdminViewServerProps) {
             {screen.hasChartbeat && (
               <Notice>
                 Some days in this range are Chartbeat’s history: they have page views, uniques and reading time only, and their uniques are added up.
+                {filtered && ' The source, device, region and frequency of these stories’ visits, their flags and their recirculation count PostHog’s days only.'}
               </Notice>
             )}
 
@@ -111,12 +112,10 @@ export async function ContentView(props: AdminViewServerProps) {
 
             <Panel
               actions={
-                filtered ? undefined : (
-                  <Segmented
-                    items={(['source', 'format'] as const).map((by) => ({ key: by, label: by === 'source' ? 'By source' : 'By format', href: hrefWith(base, params, { by: by === 'source' ? null : by }), current: choices.by === by }))}
-                    label="Chart by"
-                  />
-                )
+                <Segmented
+                  items={(['source', 'format'] as const).map((by) => ({ key: by, label: by === 'source' ? 'By source' : 'By format', href: hrefWith(base, params, { by: by === 'source' ? null : by }), current: choices.by === by }))}
+                  label="Chart by"
+                />
               }
               id="chart-title"
               title={`Engaged minutes by ${range.grain}`}
@@ -160,7 +159,9 @@ export async function ContentView(props: AdminViewServerProps) {
                   The first {TABLE_ROWS} of {fmtNumber(screen.table.length)}. Export CSV has them all.
                 </p>
               )}
-              {choices.tab === 'referrers' && filtered && <p className="wuwf-analytics__muted">Referring sites are site-wide: not available for one section or author.</p>}
+              {choices.tab === 'referrers' && filtered && (
+                <p className="wuwf-analytics__muted wuwf-analytics__small">These stories’ views from each site, not visits: a visit that read two of them counts twice.</p>
+              )}
             </section>
 
             <p className="wuwf-analytics__muted wuwf-analytics__small wuwf-analytics__foot">{NOTE}</p>
@@ -171,8 +172,10 @@ export async function ContentView(props: AdminViewServerProps) {
   )
 }
 
-function ContentTable({ rows, referrers, heading }: { rows: TableRow[]; referrers: boolean; heading: string }) {
+function ContentTable({ rows, referrers: referrersTab, heading }: { rows: TableRow[]; referrers: boolean; heading: string }) {
   if (!rows.length) return <p className="wuwf-analytics__muted">Nothing in this range.</p>
+  // The site's referring sites count visits; one section's or author's count its stories' quality views like any other row.
+  const referrers = referrersTab && rows.some((r) => r.visits !== undefined)
   return (
     <table className="wuwf-analytics__table wuwf-analytics__content-table">
       <thead>
@@ -185,7 +188,7 @@ function ContentTable({ rows, referrers, heading }: { rows: TableRow[]; referrer
           <th scope="col">{referrers ? 'Visits' : 'Quality'}</th>
           <th scope="col">Uniques</th>
           <th scope="col">Avg. engaged</th>
-          {!referrers && <th scope="col">Completion</th>}
+          {!referrersTab && <th scope="col">Completion</th>}
         </tr>
       </thead>
       <tbody>
@@ -223,7 +226,7 @@ function ContentTable({ rows, referrers, heading }: { rows: TableRow[]; referrer
             <td data-label={referrers ? 'Visits' : 'Quality'}>{referrers ? shownCount(r.visits ?? 0) : shownCount(r.qualityViews)}</td>
             <td data-label="Uniques">{shownCount(r.uniques)}</td>
             <td data-label="Avg. engaged">{r.avgEngaged === null ? '—' : fmtDuration(r.avgEngaged)}</td>
-            {!referrers && <td data-label="Completion">{r.completion ?? '—'}</td>}
+            {!referrersTab && <td data-label="Completion">{r.completion ?? '—'}</td>}
           </tr>
         ))}
       </tbody>

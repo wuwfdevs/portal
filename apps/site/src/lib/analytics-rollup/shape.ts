@@ -33,7 +33,37 @@ export interface ContentDayRow {
   appealsClicked: number
   /** Visits in which it was seen before a click through to the donation form. */
   supportSessions: number
+  /** Its `content_viewed` views that belong to a visit (PostHog only; 0 on Chartbeat's rows): the base of its recirculation. */
+  sessionViews: number
+  /** Of those, the views followed by another page view in the same visit. */
+  recirculated: number
 }
+
+export const VISIT_DIMENSIONS = ['source', 'referrer', 'device', 'region', 'frequency'] as const
+export type VisitDimension = (typeof VISIT_DIMENSIONS)[number]
+
+/**
+ * One day of one piece of content by one value of how its visits arrived, where from, on what, and how often the browser comes
+ * (`analytics_content_visit_days`, PostHog only). Within one dimension a piece of content's rows add up to all its views and seconds;
+ * `referrer` holds only the visits from a named site (its busiest `REFERRERS_PER_CONTENT`, the rest as `other`).
+ */
+export interface ContentVisitRow {
+  contentType: ContentType
+  contentId: number
+  dimension: VisitDimension
+  value: string
+  /** Page views on the content's own page, as attention saw them (`attentionViews` on the content row). */
+  views: number
+  qualityViews: number
+  /** Browsers that day: summed over days or items it is a sum of daily uniques. */
+  uniques: number
+  readSeconds: number
+  listenSeconds: number
+  watchSeconds: number
+}
+
+/** How many referring sites one piece of content keeps by name a day; the rest are added up as `other`. */
+export const REFERRERS_PER_CONTENT = 10
 
 export const SITE_DIMENSIONS = ['total', 'source', 'referrer', 'device', 'region', 'frequency', 'length', 'format'] as const
 export type SiteDimension = (typeof SITE_DIMENSIONS)[number]
@@ -81,6 +111,7 @@ export interface ShapedDay {
   content: ContentDayRow[]
   site: SiteDayRow[]
   support: SupportDayRow[]
+  visits: ContentVisitRow[]
   /** Queries that returned `ROW_LIMIT` rows and so may be cut: the day is still written, and the job reports these. */
   truncated: RollupQueryName[]
 }
@@ -107,6 +138,7 @@ export function contentTypeOf(kind: unknown, fallback: ContentType | null = null
 const emptyContent = (contentType: ContentType, contentId: number): ContentDayRow => ({
   contentType, contentId, views: 0, uniques: 0, qualityViews: 0, attentionViews: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0, scrollPctSum: 0,
   engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0,
+  sessionViews: 0, recirculated: 0,
 })
 
 /** The per-content rows. A row with nothing in it is left out. */
@@ -172,6 +204,12 @@ export function shapeContent(results: Partial<Record<RollupQueryName, Rows>>): C
   for (const [kind, id, sessions] of results.paths ?? []) {
     const row = at(kind, id)
     if (row) row.supportSessions += num(sessions)
+  }
+  for (const [kind, id, views, recirculated] of results.recirculation ?? []) {
+    const row = at(kind, id)
+    if (!row) continue
+    row.sessionViews += num(views)
+    row.recirculated += Math.min(num(recirculated), num(views))
   }
 
   const isEmpty = (r: ContentDayRow) =>
@@ -342,6 +380,64 @@ export function shapeSupport(results: Partial<Record<RollupQueryName, Rows>>, me
   return [total, ...sorted(surface), ...sorted(format), ...sorted(frequency), ...sorted(choice), ...sorted(arrival)]
 }
 
+/**
+ * The per-content visit rows: each piece of content's views and seconds by its visits' source, referring site, device, region and the
+ * browser's frequency. A row with nothing in it is left out.
+ */
+export function shapeVisits(results: Partial<Record<RollupQueryName, Rows>>): ContentVisitRow[] {
+  const rows = new Map<string, ContentVisitRow>()
+  const add = (kind: unknown, id: unknown, dimension: VisitDimension, value: string, m: unknown[]) => {
+    const contentType = contentTypeOf(kind)
+    const contentId = contentIdOf(id)
+    if (!contentType || contentId === null) return
+    const key = `${contentType}:${contentId}|${dimension}|${value}`
+    let row = rows.get(key)
+    if (!row) rows.set(key, (row = { contentType, contentId, dimension, value, views: 0, qualityViews: 0, uniques: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0 }))
+    const [views, quality, who, read, listen, watch] = m
+    row.views += num(views)
+    row.qualityViews += Math.min(num(quality), num(views))
+    row.uniques += num(who)
+    row.readSeconds += num(read)
+    row.listenSeconds += num(listen)
+    row.watchSeconds += num(watch)
+  }
+  for (const [kind, id, referrer, medium, utmSource, ...m] of results.visitSource ?? []) {
+    add(kind, id, 'source', sourceOf(str(referrer), str(medium), str(utmSource)), m)
+    const host = referrerHostOf(str(referrer))
+    if (host) add(kind, id, 'referrer', host, m)
+  }
+  for (const [kind, id, device, ...m] of results.visitDevice ?? []) add(kind, id, 'device', deviceOf(str(device)), m)
+  for (const [kind, id, country, state, city, ...m] of results.visitRegion ?? []) add(kind, id, 'region', regionOf(str(country), str(state), str(city)), m)
+  for (const [kind, id, days, ...m] of results.visitFrequency ?? []) add(kind, id, 'frequency', frequencyOf(num(days)), m)
+
+  // Referring sites: each piece of content keeps its busiest by name, the rest as `other`.
+  const referrers = new Map<string, ContentVisitRow[]>()
+  const out: ContentVisitRow[] = []
+  for (const r of rows.values()) {
+    if (r.views + r.readSeconds + r.listenSeconds + r.watchSeconds === 0) continue
+    if (r.dimension !== 'referrer') out.push(r)
+    else {
+      const k = `${r.contentType}:${r.contentId}`
+      referrers.set(k, [...(referrers.get(k) ?? []), r])
+    }
+  }
+  for (const list of referrers.values()) {
+    list.sort((a, b) => b.views - a.views || a.value.localeCompare(b.value))
+    out.push(...list.slice(0, REFERRERS_PER_CONTENT))
+    const rest = list.slice(REFERRERS_PER_CONTENT)
+    if (rest.length)
+      out.push(
+        rest.reduce(
+          (o, r) => ({ ...o, views: o.views + r.views, qualityViews: o.qualityViews + r.qualityViews, uniques: o.uniques + r.uniques, readSeconds: o.readSeconds + r.readSeconds, listenSeconds: o.listenSeconds + r.listenSeconds, watchSeconds: o.watchSeconds + r.watchSeconds }),
+          { ...rest[0]!, value: 'other', views: 0, qualityViews: 0, uniques: 0, readSeconds: 0, listenSeconds: 0, watchSeconds: 0 },
+        ),
+      )
+  }
+  return out.sort(
+    (a, b) => a.contentType.localeCompare(b.contentType) || a.contentId - b.contentId || a.dimension.localeCompare(b.dimension) || a.value.localeCompare(b.value),
+  )
+}
+
 /** The whole day, with the queries that may have been cut by `ROW_LIMIT`. */
 export function shapeDay(results: Partial<Record<RollupQueryName, Rows>>, meta: ReadonlyMap<string, ContentMeta>): ShapedDay {
   const content = shapeContent(results)
@@ -349,6 +445,7 @@ export function shapeDay(results: Partial<Record<RollupQueryName, Rows>>, meta: 
     content,
     site: shapeSite(results, content, meta),
     support: shapeSupport(results, meta),
+    visits: shapeVisits(results),
     truncated: (Object.entries(results) as [RollupQueryName, Rows][]).filter(([, rows]) => rows.length >= ROW_LIMIT).map(([name]) => name),
   }
 }

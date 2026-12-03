@@ -4,8 +4,8 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { ContentDayRow, SiteDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
-import { earliestDay, formClicksBefore, readPostDays, readRange, readSupportDay, readSupportRange, replaceDay, rolledUpDays } from '@/lib/analytics-rollup/store'
+import type { ContentDayRow, ContentVisitRow, SiteDayRow, SupportDayRow } from '@/lib/analytics-rollup/shape'
+import { earliestDay, formClicksBefore, readContentVisits, readPostSeries, readRange, readSupportDay, readSupportRange, replaceDay, rolledUpDays } from '@/lib/analytics-rollup/store'
 
 // The Analytics daily tables end to end on a real database: a day is replaced whole (a rerun gives the same rows), the surge test reads the
 // days before it, and a range reads PostHog's rows for a day that has them and Chartbeat's only for a day that does not, never both.
@@ -17,16 +17,19 @@ const D2 = '2003-03-02'
 
 const content = (id: number, views: number, read: number): ContentDayRow => ({
   contentType: 'post', contentId: id, views, uniques: views, qualityViews: 0, attentionViews: views, readSeconds: read, listenSeconds: 0, watchSeconds: 0,
-  scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0,
+  scrollPctSum: 0, engagedReads: 0, audioStarts: 0, audioCompletes: 0, videoStarts: 0, videoCompletes: 0, appealsSeen: 0, appealsClicked: 0, supportSessions: 0, sessionViews: 0, recirculated: 0,
 })
 const total = (views: number, read: number): SiteDayRow => ({ dimension: 'total', value: 'all', views, uniques: views, sessions: views, recirculated: 0, qualityViews: 0, readSeconds: read, listenSeconds: 0, watchSeconds: 0 })
+const visit = (id: number, dimension: ContentVisitRow['dimension'], value: string, views: number, read = 0): ContentVisitRow => ({
+  contentType: 'post', contentId: id, dimension, value, views, qualityViews: 0, uniques: views, readSeconds: read, listenSeconds: 0, watchSeconds: 0,
+})
 const support = (clicks: number): SupportDayRow[] => [{ dimension: 'total', value: 'all', appealsSeen: 0, appealsClicked: 0, giveVisits: 0, formClicks: clicks, sessions: 0 }]
 
 describe('the Analytics daily tables', () => {
   let payload: Payload
   const clear = () =>
     Promise.all(
-      ['analytics_content_days', 'analytics_site_days', 'analytics_support_days'].map((t) =>
+      ['analytics_content_days', 'analytics_site_days', 'analytics_support_days', 'analytics_content_visit_days'].map((t) =>
         (payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }).drizzle.execute(
           sql`DELETE FROM ${sql.raw(t)} WHERE environment = ${ENV} AND day BETWEEN '2003-01-01'::date AND '2003-12-31'::date`,
         ),
@@ -63,14 +66,57 @@ describe('the Analytics daily tables', () => {
     expect([...(await rolledUpDays(payload, ENV, D1, D2))]).toEqual([D1])
   })
 
-  it('reads chosen stories day by day, from the same chosen source per day', async () => {
-    const days = await readPostDays(payload, ENV, D1, D2, [1, 999, -3])
-    expect(days).toEqual([
-      { day: D1, readSeconds: 120, listenSeconds: 0, watchSeconds: 0 },
-      { day: D2, readSeconds: 400, listenSeconds: 0, watchSeconds: 0 },
+  it('reads chosen stories day by day: the total from the chosen source per day, by source from their visits', async () => {
+    // D1 is PostHog's (story 1: 120 seconds), D2 Chartbeat's (400). Visits are PostHog's only, so D2 has none.
+    await replaceDay(payload, {
+      day: D1,
+      environment: ENV,
+      source: 'posthog',
+      content: [content(1, 12, 120)],
+      site: [total(12, 120)],
+      support: support(1),
+      visits: [visit(1, 'source', 'social', 8, 100), visit(1, 'source', 'direct', 4, 20), visit(2, 'source', 'search', 3, 30)],
+    })
+    const points = await readPostSeries(payload, ENV, D1, D2, [1, 999, -3])
+    expect(points.map((p) => [p.day, p.dimension, p.value, p.readSeconds])).toEqual([
+      [D1, 'source', 'direct', 20],
+      [D1, 'source', 'social', 100],
+      [D1, 'total', 'all', 120],
+      [D2, 'total', 'all', 400],
     ])
-    expect(await readPostDays(payload, ENV, D1, D2, [])).toEqual([])
-    expect(await readPostDays(payload, ENV, D1, D2, [2])).toEqual([])
+    expect(await readPostSeries(payload, ENV, D1, D2, [])).toEqual([])
+  })
+
+  it('keeps each story’s visits and recirculation, replaced with its PostHog day and untouched by a Chartbeat run', async () => {
+    await replaceDay(payload, {
+      day: D1,
+      environment: ENV,
+      source: 'posthog',
+      content: [{ ...content(1, 12, 120), sessionViews: 10, recirculated: 4 }],
+      site: [total(12, 120)],
+      support: support(1),
+      visits: [visit(1, 'source', 'social', 8), visit(1, 'device', 'mobile', 12), visit(1, 'referrer', 'l.facebook.com', 8), visit(2, 'source', 'search', 3)],
+    })
+    await replaceDay(payload, { day: D2, environment: ENV, source: 'posthog', content: [content(1, 5, 50)], site: [total(5, 50)], support: support(1), visits: [visit(1, 'source', 'social', 5)] })
+    // A Chartbeat run of D1 replaces Chartbeat's rows only: the PostHog visits stay.
+    await replaceDay(payload, { day: D1, environment: ENV, source: 'chartbeat', content: [content(1, 500, 5000)], site: [total(900, 9000)] })
+
+    expect((await readRange(payload, ENV, D1, D1)).content.find((c) => c.contentId === 1)).toMatchObject({ sessionViews: 10, recirculated: 4 })
+    const all = await readContentVisits(payload, ENV, D1, D2, { dimensions: ['source', 'device'] })
+    expect(all.map((v) => [v.contentId, v.dimension, v.value, v.views]).sort()).toEqual([
+      [1, 'device', 'mobile', 12],
+      [1, 'source', 'social', 13],
+      [2, 'source', 'search', 3],
+    ])
+    const one = await readContentVisits(payload, ENV, D1, D2, { dimensions: ['referrer', 'source'], postIds: [1] })
+    expect(one.map((v) => [v.dimension, v.value, v.views]).sort()).toEqual([
+      ['referrer', 'l.facebook.com', 8],
+      ['source', 'social', 13],
+    ])
+    expect(await readContentVisits(payload, ENV, D1, D2, { dimensions: ['source'], postIds: [] })).toEqual([])
+    // Rerunning a day replaces its visits.
+    await replaceDay(payload, { day: D2, environment: ENV, source: 'posthog', content: [content(1, 5, 50)], site: [total(5, 50)], support: support(1), visits: [] })
+    expect((await readContentVisits(payload, ENV, D2, D2, { dimensions: ['source'] })).length).toBe(0)
   })
 
   it('flags a surge from the days before it once a week of them exists', async () => {

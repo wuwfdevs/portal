@@ -20,6 +20,7 @@ export interface RollupSummary {
   contentRows: number
   siteRows: number
   supportRows: number
+  visitRows: number
   surge: boolean
   /** Queries that reached the row limit (`ROW_LIMIT`); the day is written, but those totals may be low. */
   truncated: RollupQueryName[]
@@ -50,7 +51,7 @@ export async function loadContentMeta(payload: Payload, ids: readonly number[]):
 /** The post ids the day's results name. */
 export function postIdsOf(results: Partial<Record<RollupQueryName, Rows>>): number[] {
   const ids = new Set<number>()
-  for (const name of ['attention', 'views', 'contentEvents', 'media', 'paths'] as const) {
+  for (const name of ['attention', 'views', 'contentEvents', 'media', 'paths', 'recirculation'] as const) {
     for (const [kind, id] of results[name] ?? []) {
       const contentId = contentIdOf(id)
       if (contentId !== null && contentTypeOf(kind) === 'post') ids.add(contentId)
@@ -74,13 +75,14 @@ export async function rollupDay(
   for (const [name, query] of Object.entries(queries) as [RollupQueryName, string][]) results[name] = await runHogQL(posthog, query, fetchImpl)
   const meta = await loadContentMeta(payload, postIdsOf(results))
   const shaped = shapeDay(results, meta)
-  const stored = await replaceDay(payload, { day, environment, source: 'posthog', content: shaped.content, site: shaped.site, support: shaped.support })
+  const stored = await replaceDay(payload, { day, environment, source: 'posthog', content: shaped.content, site: shaped.site, support: shaped.support, visits: shaped.visits })
   return {
     day,
     environment,
     contentRows: shaped.content.length,
     siteRows: shaped.site.length,
     supportRows: shaped.support.length,
+    visitRows: shaped.visits.length,
     surge: stored?.surge ?? false,
     truncated: shaped.truncated,
   }

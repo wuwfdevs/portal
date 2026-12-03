@@ -51,7 +51,7 @@ console.log(`database: ${guard.where}; environment: ${environment}; ${days.lengt
 if (has('apply') && posthog) {
   for (const [i, day] of todo.entries()) {
     const s = await rollupDay(payload, { day, environment, posthog })
-    console.log(`${day}: ${s.contentRows} content rows, ${s.siteRows} site rows, ${s.supportRows} support rows${s.surge ? ', SURGE' : ''}${s.truncated.length ? `, cut by the row limit: ${s.truncated.join(', ')}` : ''}`)
+    console.log(`${day}: ${s.contentRows} content rows, ${s.siteRows} site rows, ${s.supportRows} support rows, ${s.visitRows} visit rows${s.surge ? ', SURGE' : ''}${s.truncated.length ? `, cut by the row limit: ${s.truncated.join(', ')}` : ''}`)
     if (i < todo.length - 1) await new Promise((r) => setTimeout(r, 3_000))
   }
 }

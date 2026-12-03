@@ -16,6 +16,11 @@ export function countLabel(n: number): string {
 /** Whether a count may be shown as a number (and so used in a share or a chart). */
 export const showsCount = (n: number): boolean => Number.isFinite(n) && n >= SHOW_MIN_COUNT
 
+/** A flag says high at this many times the baseline (the range's average engagement, or the site's share of social, search or mobile)... */
+export const FLAG_HIGH_MULTIPLE = 1.5
+/** ...and low at this fraction of it. */
+export const FLAG_LOW_MULTIPLE = 0.5
+
 export const flagsAllowed = (views: number): boolean => views >= FLAG_MIN_VIEWS
 export const rateAllowed = (views: number): boolean => views >= RATE_MIN_VIEWS
 
