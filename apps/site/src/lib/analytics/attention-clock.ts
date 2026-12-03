@@ -13,7 +13,6 @@ import {
   newViewId,
   PLAYING_FLUSH_MS,
   noteScroll,
-  isPageRef,
   refKey,
   type AttentionRef,
   type AttentionState,

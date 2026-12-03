@@ -315,8 +315,12 @@ Run typecheck, lint and tests before calling a change done.
   **Time comes only from `content_attention`** (`lib/analytics/attention.ts`; `ANALYTICS.md`, "Attention"): never sum `listen_stopped.seconds`
   or video events for time. A play button that hands the player a story's or episode's audio passes its content (`trackFromAudio(..., { content })`,
   `storyTrackContent`), so listening is credited to it; a page that is a piece of content tells the clock through `ContentSeen` (or, for a clip,
-  `ClipVideo`).
-  **The Analytics screens read the daily tables** (`analytics_content_days`, `analytics_content_visit_days`, `analytics_site_days`, `analytics_support_days`), written only by
+  `ClipVideo`). **A page that is not content** (the home page, a page record, a section's, topic's or person's list, an event, `/latest`,
+  `/search`, the calendar) renders `components/Analytics/PageSeen` with its `pageRefOf`/`listPageRef` (`lib/analytics/pages.ts`), never
+  `ContentSeen` (owner, 2026-12-03: pages are tracked, kept distinct from editorial content): it sends `page_viewed` and earns reading as
+  `page_attention`, and rolls up into `analytics_page_days`, never `analytics_content_days`. A new route that draws such a page adds it, and
+  leaves it out of a draft preview.
+  **The Analytics screens read the daily tables** (`analytics_content_days`, `analytics_content_visit_days`, `analytics_page_days`, `analytics_site_days`, `analytics_support_days`), written only by
   the nightly rollup and the Chartbeat import through `lib/analytics-rollup/store.ts`; they hold aggregates only (no browser, visit, address or
   path), and every value a HogQL query is built from is a checked day or a fixed word (`lib/analytics-rollup/queries.ts`).
 - The site must stay usable if analytics, sponsorship serving or personalization is down. The site banner

@@ -42,8 +42,7 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   `readSupportRange`, `readSupportDay` and `formClicksBefore`): the funnel tiles, clicks to the form by day with the 28-day usual and surge
   days, a surge day's content and arrivals, the content that led to support, appeal click rates and the note that the site sees the click,
   not the gift. The sidebar marks only the longest matching link (`currentHref`). Checked in a browser on seeded local rows. **Not yet seen
-  with real data**, as phase 3. Left out: a day-of-week usual (the board's "usual for a Tuesday"; the brief's rule is the trailing 28-day
-  mean, which the rollup already stores).
+  with real data**, as phase 3. (Its day-of-week usual was left out here and built in the pages change below.)
 - **Visits per story, built (2026-12-03, `claude/youthful-dirac-15fl5r-visits`):** phases 2 and 3 had kept how a visit arrived only for
   the whole site, so a section or author filter showed "Site-wide only" for source, device, region, frequency and recirculation, forced the
   chart to format, emptied Referrers, and the board's "Low social" flag was left out. That was a mistake: the board uses the source in all of
@@ -51,6 +50,21 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   (`analytics_content_visit_days`) and its recirculation (`session_views`, `recirculated` on `analytics_content_days`); migration
   `20261203_044028_analytics_content_visits`, applied to staging and verified. The filter uses them everywhere, and the Stories tab has
   High/Low social, search and mobile flags. Days rolled up before this need `pnpm analytics:backfill --redo` for those days.
+- **Pages, and the board's Support details, built (2026-12-03, `claude/youthful-dirac-15fl5r-pages`):** an audit against the boards found
+  four product decisions that had been made quietly and wrongly; each is now built as the boards draw it.
+  - **Pages that are not content are tracked, kept apart from editorial content** (owner: "Yes to tracking pages, though they should be
+    distinct from editorial content"). `page_viewed` and `page_attention` (`PageSeen`, on the home page, page records, section, topic and
+    person lists, events, `/latest`, `/search` and the calendar) roll up into `analytics_page_days` (migration
+    `20261203_200450_analytics_pages`, applied to staging and verified), never into the content tables. Content's Stories tab lists them with
+    a dashed Page chip (the board's Homepage, RadioLive and event rows) when nothing is filtered; Support ranks them with the content that
+    led to support and on a surge day. The appeal events carry the page they were on.
+  - **The surge panel compares a day with its weekday's usual** (the board's "Usual for a Tuesday"; the owner left this to Claude): the mean
+    of the same weekday in the 28 days before, at least two of them, with the 28-day usual under it. The surge test stays the 28-day rule.
+  - **Who clicks to give** (the board's panel) replaces the appeal click rate by visitor frequency: each frequency's share of the clicks to
+    the form.
+  - **Arrivals are named** (Facebook, Instagram, …, Newsletter), as the board's surge panel lists them, not "Social" and "Email".
+  Days rolled up before this have no page rows and the old arrival words until `pnpm analytics:backfill --redo` redoes them; Chartbeat's
+  history has no pages; an appeal's page is known only from this deploy on.
 - **After the four phases:** set the PostHog read key and `ANALYTICS_ROLLUP_STAGING=on` on staging, backfill, import a Chartbeat export for
   the same days and compare (phase 2's note); then switch on `ANALYTICS_ROLLUP` for production at launch.
 
