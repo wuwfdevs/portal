@@ -10,7 +10,8 @@ import { hrefWith, type ScreenParams } from '@/lib/analytics-screen/url'
 /**
  * The date button and its menu ("Date range menu" board): presets on the left, two months to pick a custom range (a start day, then an end
  * day), "Compare with" and Apply. Nothing changes until Apply, which puts the range in the address; the server checks it again
- * (`parseRange`). Escape or Cancel closes it and puts focus back on the button.
+ * (`parseRange`). Escape or Cancel closes it and puts focus back on the button. The choices are a draft that starts from the address each time
+ * the menu opens, so a cancelled choice is never applied later and back and forward are followed.
  */
 
 interface Props {
@@ -47,8 +48,7 @@ export function DateRangeMenu({ base, params, today, earliest, label, compareLab
   const [from, setFrom] = useState(current.from)
   const [to, setTo] = useState<string | null>(current.to)
   const [compare, setCompare] = useState<Compare>(current.compare)
-  const toMonth = { y: Number(current.to.slice(0, 4)), m: Number(current.to.slice(5, 7)) }
-  const [right, setRight] = useState(toMonth)
+  const [right, setRight] = useState({ y: Number(current.to.slice(0, 4)), m: Number(current.to.slice(5, 7)) })
   const button = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -72,6 +72,18 @@ export function DateRangeMenu({ base, params, today, earliest, label, compareLab
       document.removeEventListener('mousedown', onClick)
     }
   }, [open])
+
+  // Each opening starts from the range in the address, never from a draft left by Cancel or Escape (or from an older address).
+  const toggle = () => {
+    if (!open) {
+      setPreset(current.preset)
+      setFrom(current.from)
+      setTo(current.to)
+      setCompare(current.compare)
+      setRight({ y: Number(current.to.slice(0, 4)), m: Number(current.to.slice(5, 7)) })
+    }
+    setOpen((o) => !o)
+  }
 
   const choosePreset = (p: Preset) => {
     const r = parseRange({ range: p }, today, earliest)
@@ -104,7 +116,7 @@ export function DateRangeMenu({ base, params, today, earliest, label, compareLab
 
   return (
     <div className="wuwf-analytics__date">
-      <button aria-controls={id} aria-expanded={open} aria-haspopup="dialog" className="wuwf-analytics__control" onClick={() => setOpen((o) => !o)} ref={button} type="button">
+      <button aria-controls={id} aria-expanded={open} aria-haspopup="dialog" className="wuwf-analytics__control" onClick={toggle} ref={button} type="button">
         <svg aria-hidden="true" height="14" viewBox="0 0 14 14" width="14">
           <rect fill="none" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.4" width="12" x="1" y="2.5" />
           <path d="M1 6h12M4.5 1v3M9.5 1v3" fill="none" stroke="currentColor" strokeWidth="1.4" />
