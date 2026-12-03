@@ -729,14 +729,184 @@
     max-width: 760px;
   }
 
+  // ── Support ──
+
+  &__tiles.is-five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  &__groups.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  &__table-head h2 {
+    padding: 12px 0;
+  }
+
+  &__table-note {
+    margin: 0;
+    padding: 12px 20px;
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+
+  &__support-chart .wuwf-analytics__chart-col {
+    text-decoration: none;
+  }
+
+  &__bar {
+    display: block;
+    min-height: 1px;
+    background: var(--wuwf-series-seen);
+
+    &.is-surge {
+      background: var(--wuwf-series-form);
+    }
+
+    &.is-selected {
+      outline: 2px solid var(--theme-text);
+      outline-offset: 1px;
+    }
+  }
+
+  // The 28-day usual for a day: a dashed mark across its bar.
+  &__usual {
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    z-index: 1;
+    border-top: 2px dashed var(--theme-elevation-800);
+    pointer-events: none;
+  }
+
+  &__usual-key {
+    width: 16px !important;
+    height: 0 !important;
+    border-top: 2px dashed var(--theme-elevation-800);
+    background: none !important;
+  }
+
+  &__surge-days {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 0.875rem;
+
+    a,
+    [aria-current] {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
+
+    [aria-current] {
+      font-weight: 700;
+    }
+  }
+
+  &__surge {
+    margin: 0 0 16px;
+    border: 2px solid var(--theme-success-750);
+    border-radius: 4px;
+    background: var(--theme-bg);
+    scroll-margin-top: 16px;
+
+    h3 {
+      margin: 0 0 2px;
+      font-size: 1rem;
+    }
+  }
+
+  &__surge-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding: 14px 20px;
+    background: var(--theme-success-100);
+
+    p {
+      margin: 0 0 0 auto;
+      color: var(--theme-elevation-800);
+    }
+
+    .wuwf-analytics__eyebrow {
+      color: var(--theme-success-750);
+    }
+  }
+
+  &__surge-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
+    > div {
+      padding: 16px 20px;
+    }
+
+    > div + div {
+      border-left: 1px solid var(--theme-elevation-150);
+    }
+
+    .wuwf-analytics__table {
+      margin-top: 10px;
+    }
+  }
+
+  &__rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    .wuwf-analytics__share-bar {
+      width: 72px;
+    }
+  }
+
+  &__sub {
+    display: block;
+  }
+
+  &__surge td,
+  &__table-panel td {
+    white-space: nowrap;
+  }
+
+  &__note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin-top: 8px;
+
+    svg {
+      flex: none;
+      margin-top: 3px;
+    }
+  }
+
   @container (max-width: 1040px) {
-    &__tiles {
+    &__tiles,
+    &__tiles.is-five {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    &__groups.is-three {
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    }
+
+    &__surge-body {
+      grid-template-columns: minmax(0, 1fr);
+
+      > div + div {
+        border-left: 0;
+        border-top: 1px solid var(--theme-elevation-150);
+      }
     }
   }
 
   @container (max-width: 560px) {
-    &__tiles {
+    &__tiles,
+    &__tiles.is-five {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }

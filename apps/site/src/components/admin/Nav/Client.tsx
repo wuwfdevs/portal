@@ -4,10 +4,10 @@ import { Link, NavGroup } from '@payloadcms/ui'
 import { usePathname } from 'next/navigation'
 import React from 'react'
 
-import { isActivePath, startsOpen, type NavNode } from '@/lib/admin-nav'
+import { currentHref, startsOpen, type NavNode } from '@/lib/admin-nav'
 
-function NavLinkItem({ node, pathname }: { node: Extract<NavNode, { type: 'link' }>; pathname: string }) {
-  const active = isActivePath(pathname, node.href)
+function NavLinkItem({ node, pathname, current }: { node: Extract<NavNode, { type: 'link' }>; pathname: string; current: string | null }) {
+  const active = node.href === current
   const label = (
     <>
       {active ? <div className="nav__link-indicator" /> : null}
@@ -29,21 +29,33 @@ function NavLinkItem({ node, pathname }: { node: Extract<NavNode, { type: 'link'
   )
 }
 
-function NavNodes({ nodes, pathname, openState, depth }: { nodes: NavNode[]; pathname: string; openState: Record<string, { open?: boolean }>; depth: number }) {
+function NavNodes({
+  nodes,
+  pathname,
+  current,
+  openState,
+  depth,
+}: {
+  nodes: NavNode[]
+  pathname: string
+  current: string | null
+  openState: Record<string, { open?: boolean }>
+  depth: number
+}) {
   return (
     <>
       {nodes.map((node) =>
         node.type === 'link' ? (
-          <NavLinkItem key={node.id} node={node} pathname={pathname} />
+          <NavLinkItem current={current} key={node.id} node={node} pathname={pathname} />
         ) : depth === 0 ? (
           // A top-level group is a direct child of the sidebar's flex column, as in Payload's own: a wrapper here would shrink it to its text.
           <NavGroup key={node.label} label={node.label} isOpen={startsOpen(node, pathname, openState)}>
-            <NavNodes nodes={node.items} pathname={pathname} openState={openState} depth={depth + 1} />
+            <NavNodes current={current} depth={depth + 1} nodes={node.items} openState={openState} pathname={pathname} />
           </NavGroup>
         ) : (
           <div key={node.label} className="wuwf-nav__sub">
             <NavGroup label={node.label} isOpen={startsOpen(node, pathname, openState)}>
-              <NavNodes nodes={node.items} pathname={pathname} openState={openState} depth={depth + 1} />
+              <NavNodes current={current} depth={depth + 1} nodes={node.items} openState={openState} pathname={pathname} />
             </NavGroup>
           </div>
         ),
@@ -54,5 +66,5 @@ function NavNodes({ nodes, pathname, openState, depth }: { nodes: NavNode[]; pat
 
 export const AdminNavClient: React.FC<{ groups: Extract<NavNode, { type: 'group' }>[]; openState: Record<string, { open?: boolean }> }> = ({ groups, openState }) => {
   const pathname = usePathname()
-  return <NavNodes nodes={groups} pathname={pathname} openState={openState} depth={0} />
+  return <NavNodes current={currentHref(groups, pathname)} depth={0} nodes={groups} openState={openState} pathname={pathname} />
 }

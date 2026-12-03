@@ -266,9 +266,10 @@ the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migr
 ## The Analytics screens
 
 Staff read the numbers in the admin, not in PostHog. **Analytics** is its own sidebar heading, after Pages (owner's brief, 2026-12-02; it
-replaces the old Audience > Analytics screen, and `/admin/audience` redirects to it): **Content** (`/admin/analytics`) and, in phase 4,
-**Support**. Each is a custom admin view (`components/admin/Analytics`, registered in `payload.config.ts` under `admin.components.views` with
-`exact: true`, and a `view` item in `lib/admin-nav.ts`). Nothing is embedded and nothing is public: the admin login is the lock.
+replaces the old Audience > Analytics screen, and `/admin/audience` redirects to it): **Content** (`/admin/analytics`) and
+**Support** (`/admin/analytics/support`). Each is a custom admin view (`components/admin/Analytics`, registered in `payload.config.ts` under `admin.components.views` with
+`exact: true`, and a `view` item in `lib/admin-nav.ts`; the sidebar marks only the longest matching link as current, `currentHref`, so
+Support is not also shown as Content). Nothing is embedded and nothing is public: the admin login is the lock.
 
 - **Who sees it:** any staff member with any site permission (`canSeeAudience`, `access/permissions.ts`), in `VIEW_ACCESS`
   (`components/admin/Nav`); the screen checks it itself (`Analytics/Frame.tsx`) and the sidebar hides the links from anyone else. The CSV
@@ -304,6 +305,24 @@ replaces the old Audience > Analytics screen, and `/admin/audience` redirects to
   flag (the source of a visit is not kept per story), and live-stream listening (the old screen's panel: live streams are out of scope here).
 - **Counts only visitors who did not decline**, and PostHog drops bots, so it is lower than Chartbeat's history; the sponsor placement counts
   stay the sponsor figures.
+- **What Support shows** (`lib/analytics-screen/support.ts`, pure and tested; `loadSupportScreen` in `load.ts`; the same toolbar with the
+  date button only, and the ⋯ menu's CSV is `/api/analytics/export/support`):
+  - **The funnel:** appeals seen, appeal clicks (with the click rate from 500 appeals seen), Give page visits, clicks to the donation form
+    (`conversion_started`, from the Give page) and the share choosing monthly (from 10 clicks with a choice; its change is in points).
+  - **Clicks to the donation form by day** (or appeal clicks, `?chart=appeal`), with each day's **28-day usual** as a dashed mark (the mean of
+    the days before it that have a row, at least 7, the same rule as the rollup's surge test; the 28 days before the range are read for it)
+    and **surge days** darker. A range over 92 days is by week or month, with no usual line. Today's surge test is made live from the stored
+    days (`withSurge`, `formClicksBefore`).
+  - **A surge day** (`?day=`, only a surge day in the range; the chart's surge bars and the "Surge days" list link to it): its clicks against
+    the usual ("3.6× usual · 15 more than usual"), the stories, episodes and clips seen earlier in the visits that clicked through
+    (`support_sessions`: visits and share of those visits; a visit can include several, so shares add to more than 100%), and how those
+    visits arrived (the `arrival` breakdown). On-air mentions and untagged email links are invisible here.
+  - **Stories that led to support:** appeal seen, appeal clicked, visits to the form and the chosen measure per 1,000 views (from 500 views),
+    ranked by visits to the form or by appeal clicks (`?rank=`).
+  - **Appeal click rate** by place (`surface`), by the story's format and by visitor frequency, each from 500 appeals seen.
+  - **The note:** the site sees the click to the donation form, not the gift; completed gifts, amounts and donors stay with the form, and gifts
+    after an on-air mention, an email or a later visit are not linked to a story. Any count under 10 reads "fewer than 10", on screen and in
+    the CSV; a share of fewer than 10 visits is not shown.
 
 ## Order of work
 
@@ -323,4 +342,4 @@ replaces the old Audience > Analytics screen, and `/admin/audience` redirects to
 7. **The Analytics screens (Chartbeat replacement), in phases:** (1) **built 2026-12-02:** `content_attention`, story audio carrying its
    content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) **built 2026-12-02:** the nightly rollup into the
    site's own tables and the Chartbeat history import ("The rollup"); (3) **built 2026-12-02:** Analytics > Content ("The Analytics
-   screens"); (4) Analytics > Support.
+   screens"); (4) **built 2026-12-02:** Analytics > Support.

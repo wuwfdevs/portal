@@ -50,7 +50,10 @@ describe('the admin sidebar tree', () => {
     const labels = ADMIN_NAV.map((g) => g.label)
     expect(labels.indexOf('Analytics')).toBe(labels.indexOf('Pages') + 1)
     const analytics = ADMIN_NAV.find((g) => g.label === 'Analytics')!
-    expect(analytics.items).toEqual([{ kind: 'view', slug: 'analytics', label: 'Content', path: '/analytics' }])
+    expect(analytics.items).toEqual([
+      { kind: 'view', slug: 'analytics', label: 'Content', path: '/analytics' },
+      { kind: 'view', slug: 'analyticsSupport', label: 'Support', path: '/analytics/support' },
+    ])
     expect(navEntries([analytics])).toEqual([])
   })
 
@@ -66,7 +69,7 @@ describe('the admin sidebar tree', () => {
 
 describe('pruneNav', () => {
   it('drops links a person cannot read and the headings left empty', () => {
-    const staffOnly = new Set(['analytics', 'audience-profiles', 'memberships', 'member-feeds', 'giving-settings'])
+    const staffOnly = new Set(['analytics', 'analyticsSupport', 'audience-profiles', 'memberships', 'member-feeds', 'giving-settings'])
     const pruned = pruneNav(ADMIN_NAV, (_k, slug) => !staffOnly.has(slug))
     expect(pruned.map((g) => g.label)).not.toContain('Audience')
     expect(pruned.map((g) => g.label)).not.toContain('Analytics')

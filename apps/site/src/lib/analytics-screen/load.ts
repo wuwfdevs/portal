@@ -6,15 +6,33 @@ import { unstable_cache } from 'next/cache'
 import { getPayload, type Payload } from 'payload'
 
 import { lengthOf } from '@/lib/analytics-rollup/classify'
-import { addDays, stationDayOf } from '@/lib/analytics-rollup/days'
+import { addDays, isDay, stationDayOf } from '@/lib/analytics-rollup/days'
+import { SURGE_WINDOW_DAYS } from '@/lib/analytics-rollup/thresholds'
 import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment, type RollupQueryName } from '@/lib/analytics-rollup/queries'
 import { loadContentMeta, postIdsOf } from '@/lib/analytics-rollup/run'
-import { shapeDay, type ContentDayRow, type ContentMeta, type Rows } from '@/lib/analytics-rollup/shape'
-import { earliestDay, readPostDays, readRange } from '@/lib/analytics-rollup/store'
+import { shapeDay, type ContentDayRow, type ContentMeta, type Rows, type SupportDayRow } from '@/lib/analytics-rollup/shape'
+import { earliestDay, formClicksBefore, readPostDays, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
 import { retentionDays, uniquesPlan } from '@/lib/analytics-rollup/uniques'
 import { posthogProjectUrl, posthogReadConfig, runHogQL, type PostHogReadConfig } from '@/lib/audience-report/posthog-api'
 
 import { hourlyQuery, HOURLY_MAX_IDS, shapeHourly } from './queries'
+import {
+  rateGroupsOf,
+  supportChartOf,
+  supportTableOf,
+  supportTilesOf,
+  surgeDaysOf,
+  surgePanelOf,
+  SUPPORT_MEASURES,
+  totalsOf,
+  withSurge,
+  type RateGroup,
+  type SupportChart,
+  type SupportMeasure,
+  type SupportRow,
+  type SupportTile,
+  type SurgePanel,
+} from './support'
 import { dayLabel, parseRange, type ScreenRange } from './range'
 import {
   attentionOf,
@@ -96,8 +114,12 @@ export function choicesOf(params: Record<string, unknown>, today: string, earlie
 const cached = <T>(key: string[], seconds: number, fn: () => Promise<T>) => unstable_cache(fn, ['analytics-screen', ...key], { revalidate: seconds, tags: ['analytics-screen'] })()
 
 /** Today's rows, live: the rollup's queries for today, shaped as the rollup would store them. */
-async function todayRows(config: PostHogReadConfig, environment: RollupEnvironment, today: string): Promise<{ rows: RangeRows; meta: [string, ContentMeta][] }> {
-  return cached(['today', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
+async function todayRows(
+  config: PostHogReadConfig,
+  environment: RollupEnvironment,
+  today: string,
+): Promise<{ rows: RangeRows; support: SupportDayRow[]; meta: [string, ContentMeta][] }> {
+  return cached(['today-2', config.projectId, environment, today], TODAY_CACHE_SECONDS, async () => {
     const queries = rollupQueries(today, environment)
     const results: Partial<Record<RollupQueryName, Rows>> = {}
     // One at a time, as the rollup does: PostHog limits concurrent queries per project.
@@ -105,7 +127,7 @@ async function todayRows(config: PostHogReadConfig, environment: RollupEnvironme
     const payload = await getPayload({ config: configPromise })
     const meta = await loadContentMeta(payload, postIdsOf(results))
     const shaped = shapeDay(results, meta)
-    return { rows: rowsOfDay(today, shaped.content, shaped.site), meta: [...meta.entries()] }
+    return { rows: rowsOfDay(today, shaped.content, shaped.site), support: shaped.support, meta: [...meta.entries()] }
   })
 }
 
@@ -356,6 +378,130 @@ export async function loadContentScreen(params: Record<string, unknown>, now = n
     authors: [...authorsList.entries()].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
     hasChartbeat: rows.hasChartbeat,
     hasData: rows.daysWithData > 0,
+    failed: [...failed],
+    posthogUrl: config ? posthogProjectUrl(config.projectId) : null,
+    rollupOn: process.env.ANALYTICS_ROLLUP === 'on',
+  }
+}
+
+// ── Analytics > Support ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface SupportChoices {
+  environment: RollupEnvironment
+  range: ScreenRange
+  /** What the chart counts, and what the table ranks by (`?chart=`, `?rank=`). */
+  chart: SupportMeasure
+  rank: SupportMeasure
+  /** The surge day asked about (`?day=`), if it is a surge day in the range. */
+  day: string | null
+}
+
+export interface SupportScreen {
+  choices: SupportChoices
+  today: string
+  earliest: string | null
+  tiles: SupportTile[]
+  chart: SupportChart
+  /** The range's surge days, newest first, for the list under the chart. */
+  surgeDays: { day: string; label: string; clicks: string }[]
+  surge: SurgePanel | null
+  table: SupportRow[]
+  rates: RateGroup[]
+  hasData: boolean
+  failed: Failure[]
+  posthogUrl: string | null
+  rollupOn: boolean
+}
+
+export const SUPPORT_TABLE_ROWS = 50
+
+const totalDay = (day: string, rows: readonly SupportDayRow[]): Omit<SupportDay, 'trailingMean' | 'historyDays' | 'surge'> => {
+  const t = rows.find((r) => r.dimension === 'total')
+  return { day, appealsSeen: t?.appealsSeen ?? 0, appealsClicked: t?.appealsClicked ?? 0, giveVisits: t?.giveVisits ?? 0, formClicks: t?.formClicks ?? 0, sessions: t?.sessions ?? 0 }
+}
+
+/**
+ * The Support screen's data. Past days from `analytics_support_days` and the content table's appeal and path columns; today from PostHog
+ * (the same cached read as Content's). The usual line needs the 28 days before the range, so they are read too.
+ */
+export async function loadSupportScreen(params: Record<string, unknown>, now = new Date()): Promise<SupportScreen> {
+  const payload = await getPayload({ config: configPromise })
+  const config = posthogReadConfig()
+  const today = stationDayOf(now)
+  const yesterday = addDays(today, -1)
+  const environment = environmentOf(params.env)
+  const earliest = await earliestDay(payload, environment).catch(() => null)
+  const range = parseRange(params, today, earliest)
+  const failed = new Set<Failure>()
+  const meta = new Map<string, ContentMeta>()
+  const label = (d: string) => dayLabel(d, d.slice(0, 4) !== today.slice(0, 4))
+
+  // Stored days: the range, the 28 days before it (for the usual line), and the comparison.
+  const storedTo = range.to < today ? range.to : yesterday
+  const inRange = range.from <= yesterday ? await readSupportRange(payload, environment, range.from, storedTo) : { days: [], rows: [] }
+  const history = await readSupportRange(payload, environment, addDays(range.from, -SURGE_WINDOW_DAYS), addDays(range.from, -1)).then((r) => r.days)
+  const against = range.against ? await readSupportRange(payload, environment, range.against.from, range.against.to < today ? range.against.to : yesterday) : null
+
+  // Today, live.
+  let live: Awaited<ReturnType<typeof todayRows>> | null = null
+  const days = [...history, ...inRange.days]
+  const rows = [...inRange.rows]
+  if (range.to >= today) {
+    if (!config) failed.add('today')
+    else
+      try {
+        live = await todayRows(config, environment, today)
+        for (const [k, m] of live.meta) meta.set(k, m)
+        rows.push(...live.support)
+        days.push(withSurge(totalDay(today, live.support), await formClicksBefore(payload, environment, today)))
+      } catch {
+        failed.add('today')
+      }
+  }
+
+  const choices: SupportChoices = {
+    environment,
+    range,
+    chart: SUPPORT_MEASURES.includes(params.chart as SupportMeasure) ? (params.chart as SupportMeasure) : 'form',
+    rank: SUPPORT_MEASURES.includes(params.rank as SupportMeasure) ? (params.rank as SupportMeasure) : 'form',
+    day: null,
+  }
+  const surges = surgeDaysOf(days, range.from, range.to)
+  if (typeof params.day === 'string' && isDay(params.day)) choices.day = surges.find((d) => d.day === params.day)?.day ?? null
+
+  // Content: the range's rows (stored and today's), for the table.
+  const contentRows = (await rowsFor(payload, null, environment, range.from, range.to < today ? range.to : yesterday, today, new Set(), meta)).content
+  const content = live ? mergeRows({ ...emptyRows(), content: contentRows }, live.rows).content : contentRows
+
+  // The surge day's content and arrival.
+  let surgeRead: Awaited<ReturnType<typeof readSupportDay>> | null = null
+  if (choices.day === today && live)
+    surgeRead = {
+      arrival: live.support.filter((r) => r.dimension === 'arrival'),
+      content: live.rows.content.filter((r) => r.supportSessions > 0).map((r) => ({ contentType: r.contentType, contentId: r.contentId, visits: r.supportSessions })).sort((a, b) => b.visits - a.visits),
+    }
+  else if (choices.day) surgeRead = await readSupportDay(payload, environment, choices.day)
+
+  let info = new Map<ContentKey, ContentInfo>()
+  try {
+    info = await contentInfo(payload, new Set([...content.filter((r) => r.supportSessions > 0 || r.appealsClicked > 0).map(keyOf), ...(surgeRead?.content.slice(0, 10).map(keyOf) ?? [])]))
+  } catch {
+    failed.add('names')
+  }
+
+  const before = against ? totalsOf(against.rows) : null
+  const surgeDay = choices.day ? days.find((d) => d.day === choices.day) : undefined
+  return {
+    choices,
+    today,
+    earliest,
+    tiles: supportTilesOf(totalsOf(rows), before),
+    chart: supportChartOf(days, range.from, range.to, choices.chart),
+    surgeDays: surges.map((d) => ({ day: d.day, label: dayLabel(d.day, d.day.slice(0, 4) !== today.slice(0, 4)), clicks: String(d.formClicks) })),
+    surge: surgeDay && surgeRead ? surgePanelOf(surgeDay, surgeRead, info, label) : null,
+    table: supportTableOf(content, info, choices.rank, label),
+    rates: rateGroupsOf(rows),
+    hasData: inRange.days.length > 0 || live !== null,
     failed: [...failed],
     posthogUrl: config ? posthogProjectUrl(config.projectId) : null,
     rollupOn: process.env.ANALYTICS_ROLLUP === 'on',
