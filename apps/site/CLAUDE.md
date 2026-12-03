@@ -316,6 +316,9 @@ Run typecheck, lint and tests before calling a change done.
   or video events for time. A play button that hands the player a story's or episode's audio passes its content (`trackFromAudio(..., { content })`,
   `storyTrackContent`), so listening is credited to it; a page that is a piece of content tells the clock through `ContentSeen` (or, for a clip,
   `ClipVideo`).
+  **The Analytics screens read the daily tables** (`analytics_content_days`, `analytics_site_days`, `analytics_support_days`), written only by
+  the nightly rollup and the Chartbeat import through `lib/analytics-rollup/store.ts`; they hold aggregates only (no browser, visit, address or
+  path), and every value a HogQL query is built from is a checked day or a fixed word (`lib/analytics-rollup/queries.ts`).
 - The site must stay usable if analytics, sponsorship serving or personalization is down. The site banner
   (above) is how an emergency is shown, so it is a first-class state of the site.
 - Distinguish what is implemented from what is a demonstration. Incomplete integrations are represented

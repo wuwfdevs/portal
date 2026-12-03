@@ -5,6 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "analytics:backfill": "cross-env NODE_OPTIONS=--no-deprecation tsx --tsconfig tsconfig.json scripts/analytics/backfill.ts",
+    "analytics:chartbeat": "cross-env NODE_OPTIONS=--no-deprecation tsx --tsconfig tsconfig.json scripts/analytics/chartbeat-import.ts",
     "build": "node scripts/copy-maplibre-worker.mjs && cross-env NODE_OPTIONS=--no-deprecation next build",
     "census": "cross-env NODE_OPTIONS=--no-deprecation NODE_USE_ENV_PROXY=1 tsx --tsconfig tsconfig.json scripts/census/cli.ts",
     "db:down": "docker compose down",

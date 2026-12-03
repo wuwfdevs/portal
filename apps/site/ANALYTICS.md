@@ -213,6 +213,56 @@ each event to one destination, **placements to the counter only, never to PostHo
   commitment (the commitment is the Portal's); the formal proof of performance, which stays the Portal's (`CLAUDE.md`: proof of delivery is
   not Payload's), reading these totals through a signed contract in `packages/portal-contracts` when that is designed.
 
+## The rollup
+
+The Analytics screens read the site's own daily tables, not PostHog, for every range but today (`lib/analytics-rollup`, pure and tested;
+the job is `jobs/analyticsRollup.ts`; the tables are `db/analyticsDays.ts`, migration `20261202_224100_analytics_days`).
+
+- **When:** `GET /api/analytics/rollup` on the Vercel cron (`vercel.json`, 09:20 UTC, after the station's midnight in either season), with
+  `Authorization: Bearer $CRON_SECRET` (401 otherwise). It queues one `analyticsRollup` job per environment for yesterday, station time
+  (America/Chicago), on the `analytics` queue and runs it, so each day's result or failure is in Payload's job log. A day is replaced whole in one
+  transaction, so running it again is safe. **Off until switched on:** `ANALYTICS_ROLLUP=on` rolls up the public site (`environment =
+  production`); `ANALYTICS_ROLLUP_STAGING=on` also rolls up staging's events (`preview`); both need PostHog's read key
+  (`POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`). Vercel runs crons on production deployments only, so staging's tables are filled with the
+  backfill command.
+- **Backfill:** `pnpm analytics:backfill --from 2026-12-01 [--to …] [--env production|preview] [--apply] [--redo]` (a dry run unless `--apply`;
+  skips days already rolled up unless `--redo`; three seconds between days).
+- **What is asked** (`queries.ts`, nine HogQL queries per day, each `limit 50000`, a cut reported in the job's output): attention per content;
+  page views per content from attention's `view_id` (quality views: at least `QUALITY_SECONDS` = 15); `content_viewed` and engaged reads;
+  plays and completions (audio by the story it was started from, video by clip); appeals by place and story; content seen before a click to
+  the donation form in the same visit; one row per visit (`$session_id`: arrival, device and GeoIP of its first page view, its totals); each
+  browser's days seen in the 30 days before; clicks to the form by frequency chosen. Only checked days and fixed words reach a query.
+- **What is kept** (aggregates only: no browser id, visit id, address or page path):
+  - `analytics_content_days`: per day, environment, source (`posthog` or `chartbeat`) and content (`post`, `production`, `clip` and its id):
+    views, uniques, quality views, attention views, read, listen and watch seconds, the sum of deepest scrolls, engaged reads, audio and video
+    starts and completions, appeals seen and clicked, and visits in which it came before a click to the donation form.
+  - `analytics_site_days`: per day the `total` row and breakdowns by `source` (search, social, ai, direct, email, internal, links; AI
+    assistants are ChatGPT, Perplexity, Claude, Gemini, Copilot and a few more, `classify.ts`), `referrer` (the referring site's host name,
+    the day's 50 busiest by name and the rest as `other`), `device`, `region`, `frequency`, `length` (of a story: short under 400 words,
+    medium under 1,000, long under 2,000, very long) and `format` (text, audio, video, show, clip):
+    views, uniques, visits, recirculated visits, quality views, read, listen and watch seconds.
+  - `analytics_support_days`: per day the `total` row and breakdowns by `surface`, `format` (of the story an appeal was on), `frequency`,
+    `choice` (monthly, one time) and `arrival`: appeals seen and clicked, Give page visits, clicks to the donation form, visits. The total row
+    carries the **surge** test and its inputs: `trailing_mean` (the mean daily form clicks over the 28 days before that are in the table) and
+    `history_days`; a surge is at least 10 clicks and at least twice that mean, with at least seven days of history (`thresholds.ts`).
+- **Visitor frequency** is per browser (`distinct_id`): new had no page view in the 30 days before the day, returning 1 to 7 of those days,
+  loyal 8 or more. A browser that clears its storage or declines is new again; one person on two devices is two browsers.
+- **Region** comes from PostHog's GeoIP (MaxMind GeoLite2): `$geoip_country_code`, `$geoip_subdivision_1_code` and `$geoip_city_name`. **It
+  gives no county**, so "Pensacola area" is a list of Escambia and Santa Rosa cities and Okaloosa a list of its own (`classify.ts`, one place to
+  change); other Florida cities are Florida, then the US, the world and unknown. GeoIP places a phone at its carrier's gateway, so a region is
+  approximate.
+- **Uniques over a range** cannot be added from days. Within PostHog's retention (`POSTHOG_RETENTION_DAYS`, default 365) the screen asks
+  PostHog once for the range (`rangeUniquesQuery`, cached); a range past it, or one with Chartbeat days, shows the sum of daily uniques and
+  says so ("Sum of daily uniques", `uniques.ts`).
+- **Small numbers** (`thresholds.ts`): a content flag needs at least 25 views in the range, a support rate at least 500, and any count under
+  10 is shown as "fewer than 10".
+- **Chartbeat's history:** `pnpm analytics:chartbeat --file export.csv [--apply]` reads a Chartbeat CSV (Historical Dashboard or an API v2
+  query: date, path, page views, uniques, engaged time; `chartbeat.ts` lists the column names it accepts), matches each wuwf.org path to a
+  story, episode, show or clip (its path, `/shows/<slug>`, `/video/<slug>`, or an editor's redirect) and writes the same daily rows with
+  `source = 'chartbeat'`, **reading measures only** (views, uniques, engaged time as read seconds). Pages that match nothing (home, section
+  pages) count in the day's total only, and the script prints the largest. Chartbeat counts every visitor; PostHog counts only those who did
+  not decline, so PostHog days are lower than the Chartbeat days before them.
+
 ## The Audience screen
 
 Staff read the numbers in the admin, not in PostHog: **Audience > Analytics** (`/admin/audience`, owner, 2026-11-26; the heading was "Members & accounts"), a custom admin
@@ -248,5 +298,5 @@ public: the admin login is the lock (a shared PostHog dashboard would be readabl
 6. **The Portal's proof of performance:** a signed contract for the Portal to read a placement's daily totals, designed with the Portal's
    booking work.
 7. **The Analytics screens (Chartbeat replacement), in phases:** (1) **built 2026-12-02:** `content_attention`, story audio carrying its
-   content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) the nightly rollup into the site's own tables and the
-   Chartbeat history import; (3) Analytics > Content; (4) Analytics > Support.
+   content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) **built 2026-12-02:** the nightly rollup into the
+   site's own tables and the Chartbeat history import ("The rollup"); (3) Analytics > Content; (4) Analytics > Support.
