@@ -56,7 +56,8 @@ No production credentials are needed. Without Docker, point `DATABASE_URL` at an
 | `TEST_DATABASE_URL` | Optional. Integration tests default to `wuwf_site_test` on localhost and **refuse any non-local host**. |
 
 Variables for the Portal contracts (signing secrets, one per channel and direction, each at least 32
-characters), Supabase Auth and object storage are specified in `ARCHITECTURE.md` and added as each is built.
+characters) are listed above. Audience sign-in uses only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the claim email
+needs `RESEND_API_KEY` and `RESEND_FROM_EMAIL`; object storage needs the `S3_*` values (`ROADMAP.md`, *Phase 7* and *Launch*).
 
 ## Commands
 

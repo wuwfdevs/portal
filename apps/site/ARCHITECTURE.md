@@ -27,11 +27,11 @@ Share identifiers, not tables. Join through ids.
 
 1. **Editorial publishing** — posts, pages, contributors, publishing identities, topics, fellowships,
    series, productions, media. *Built.*
-2. **Audience identity and participation** — Supabase Auth accounts and audience profile *(specified)*.
+2. **Audience identity and participation** — Supabase Auth accounts and audience profile *(built)*.
    Listening itself is the Portal's system; this site renders it over the Portal's signed API
-   *(specified; the rules package is built, the client and screens are not)*.
+   *(built: the rules package, the signed client and the screens through suite phase E)*.
 3. **Commercial** — sponsors, underwriting agreements *(built)*; campaigns, placements, products, delivery
-   commitments, measurement, entitlements, membership feeds *(specified)*.
+   commitments, measurement *(built: placements and their counts)*; entitlements (memberships granted by hand) and membership feeds *(built)*; the membership database sync *(specified)*.
 
 ## Content relationships (Built)
 
@@ -130,7 +130,7 @@ submission per participant per query and three in total; duration and size caps 
 dates checked on every write; wording editable after responses exist, removal and reordering not.
 Embedding the Portal's public page is a fallback, not the design.
 
-## Membership and entitlements (Specified)
+## Membership and entitlements (Built; the sync is specified)
 
 Entitlements (who holds which level, on which scope, from which source, with an expiry) are separate from
 payment records; access checks read entitlements only. Until a sync from the membership database exists, staff
@@ -140,7 +140,7 @@ record on an email match alone.
 
 ## Identities that stay separate
 
-Authentication (Supabase) · audience profile (this app, keyed to the Supabase user id, RLS) · behavioral
+Authentication (Supabase) · audience profile (this app, keyed to the Supabase user id; its table is reached only by the site's server, with no Data API access) · behavioral
 analytics (consent-governed) · membership and giving (the membership database) · staff (Payload).
 
 ## Design system (Built as tokens)
