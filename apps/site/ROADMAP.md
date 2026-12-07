@@ -7,6 +7,47 @@ Keep it current: update it in the same commit as the work.
 Branch: the current work is on `claude/charming-gauss-p7xx51` in `wuwfdevs/portal` (board 27, see *Resume here*); earlier session branches were merged (PRs 320 to 337). The brief this follows (the "project brief") and the
 design canvas are described under *Sources* below.
 
+## Most popular: an ordering for the List block (2026-12-07; built on `claude/jolly-goodall-67opwj`)
+
+**The owner's decisions (2026-12-07, do not reopen):** the name is **"Most popular"**, never "Top stories" (The Briefing is the editors' top
+stories). It is an **ordering of the List block**, not a new block or source: an **Order** field, "Newest first" (the default, so every saved
+List is unchanged) or "Most popular", shown for Stories (any scope), Episodes of a show, Video stories and Short videos; with Most popular,
+**Popular over** (the last day, 3 or 7 days, default 3) and **Never show these** (stories never promoted for being popular: a death, a
+tragedy). Measure the feedback loop first; **no click attribution**.
+
+**Built:**
+- **The ranking is pure** (`lib/popular/rank.ts`, tested): quality views, ties broken by attention seconds (read + listen + watch), then the
+  newer id; recent days weigh more (yesterday 1, each earlier day 0.7 of the next, `POPULAR_DECAY`); an item needs 25 views in the window
+  (`FLAG_MIN_VIEWS`) to be ranked; anything published before the window began (midnight station time of its first day) is left out, as are
+  the editor's left-out stories and, on a story's page, the story itself (`SectionContext.story`; no route draws sections on a story page
+  yet). Short videos are left out by their story, never by their own id.
+- **The window ends yesterday** (station time), **or the day before until the nightly rollup has written yesterday** (`windowEndOf`): between
+  midnight and about 3:20 a.m. yesterday has no row, and a one-day list would otherwise go blank every night. Never earlier, so a stopped rollup
+  empties the list instead of freezing it.
+- **The loader** (`lib/popular/load.ts`, `lib/section-data/load.ts`): `analytics_content_days` for the deployment's environment
+  (`deploymentEnvironment`, the screens' default), a day's PostHog rows or Chartbeat's only where it has none (`readPopularRows` joins the
+  screens' `CHOSEN_DAYS`). The ranked ids are kept an hour under the tag `popular`, which the rollup job revalidates when it finishes a day;
+  the List then reads them through the Local API with `overrideAccess: false` and its own filter (section, topic, show, the Voyager scope), so
+  an unpublished id drops out, and the list itself is kept five minutes like every List. Nothing ranked: nothing drawn, never the newest.
+- **List takes part in the page's ordered pass** (`listClaim`, registry `claimRequest`) **when it lists posts** (stories, episodes, video
+  stories), in either order, so on the home set and The Voyager a List never shows a story a section above it shows. **Changed for an
+  existing Newest-first story List on such a page:** it used to show its own newest whatever came above it; it now skips those and fills from
+  further down (asking for 12 more than it shows). The seeded home and Voyager pages hold only short-video Lists, which take no part (a clip
+  is another collection), so what they draw today is unchanged.
+- The sample page has a Most popular List (it draws nothing on staging: see below).
+
+**Staging shows nothing until it is backfilled.** `analytics_content_days` was empty on staging on 2026-12-07 and the nightly job runs on
+production deployments only (production is not live until launch). To see a list on staging: `pnpm analytics:backfill --env preview --from
+<date> --apply` with `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` (the script runs outside Next, so the `popular` tag is not
+revalidated by it; the hour does it). No data was faked.
+
+**Worth knowing:** over "the last day", only what was published yesterday can appear (the cut-off is the window's start, and the rollup lags a
+day), so a one-day list is often short. The 3-day default avoids that.
+
+**Watch for the feedback loop** (clicks from the list raising what is already on it): for each listed story, its share of quality views from
+`internal` in `analytics_content_visit_days` (`dimension = 'source'`), before and after a Most popular list goes on the home page. A rise
+well past the site's own internal share is the loop; the mitigations are the short window, the decay, quality views and the no-repeat rule.
+
 ## Analytics screens: the Chartbeat replacement (2026-12-02; phase 1 built on `claude/youthful-dirac-15fl5r`, phase 2 on `claude/youthful-dirac-15fl5r-rollup`, phase 3 on `claude/youthful-dirac-15fl5r-content`, phase 4 on `claude/youthful-dirac-15fl5r-support`; design: the "Analytics" canvas, https://claude.ai/artifact/E8jjTsgCL3mK9xYr9AQRvg)
 
 **The brief:** Analytics > Content and Analytics > Support in the admin, replacing Chartbeat for editorial and development staff, with reading,
