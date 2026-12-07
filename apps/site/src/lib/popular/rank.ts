@@ -2,7 +2,8 @@
 // station's yesterday). The loader (`lib/section-data/load.ts`) reads the daily rows and the records; everything that decides the order is here.
 //
 // The rules (owner, 2026-12-07):
-//  - The window is the last 1, 3 or 7 station days, ending YESTERDAY (the nightly rollup has not closed today).
+//  - The window is the last 1, 3 or 7 station days, ending YESTERDAY (the nightly rollup has not closed today; until it has closed yesterday, the
+//    day before, `windowEndOf`).
 //  - Rank by quality views (a page view with at least 15 attention seconds), ties broken by attention seconds (read + listen + watch).
 //  - Recent days weigh more (`dayWeights`), so a story cannot hold its place for the whole window on readers it gained by being listed.
 //  - An item needs the small-numbers floor (`FLAG_MIN_VIEWS`, 25 views in the window, unweighted) to be ranked at all.
@@ -29,6 +30,19 @@ export const POPULAR_TAG = 'popular'
 export function popularWindowOf(value: unknown): PopularWindow {
   const n = typeof value === 'string' ? Number(value) : value
   return (POPULAR_WINDOWS as readonly unknown[]).includes(n) ? (n as PopularWindow) : DEFAULT_POPULAR_WINDOW
+}
+
+/**
+ * The last day of the window: yesterday once the nightly rollup has written it, else the day before. Between the station's midnight and the rollup
+ * (about 3:20 a.m.) yesterday has no row yet, and a one-day list would otherwise go blank every night. `rolled` holds the days the table has
+ * (any source) among those two. Never earlier than the day before yesterday: older figures are not "popular now", so a stopped rollup empties the
+ * list rather than freezing it.
+ */
+export function windowEndOf(yesterday: string, rolled: ReadonlySet<string>): string {
+  if (!isDay(yesterday)) throw new Error('Not a day')
+  if (rolled.has(yesterday)) return yesterday
+  const before = addDays(yesterday, -1)
+  return rolled.has(before) ? before : yesterday
 }
 
 /** The window's days, oldest first: `days` station days ending `yesterday`. */

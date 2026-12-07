@@ -30,6 +30,8 @@ export interface ClipView {
   series: { id: string | number; slug: string; title: string } | null
   /** The story or episode it came from, when that is published. */
   story: { href: string; label: string } | null
+  /** That story's id (a post), whether or not it is published: a Most popular list leaves a clip out by its story ("Never show these"). */
+  storyId?: string | number | null
   /** The section of that story: where the clip belongs on a section page. A clip has none of its own, so one with no story has no section. */
   sectionId: string | number | null
   captionsHref: string
@@ -42,7 +44,7 @@ function toView(clip: Clip): ClipView | null {
   if (!file?.url || !clip.slug) return null
   const poster = named<Media>(file.poster)
   const series = named<Series>(clip.series)
-  const story = named<{ path?: string | null; section?: { id: string | number } | string | number | null; publishingIdentity?: unknown }>(clip.story as never)
+  const story = named<{ id?: string | number; path?: string | null; section?: { id: string | number } | string | number | null; publishingIdentity?: unknown }>(clip.story as never)
   const section = story?.section
   const people = (clip.contributors ?? []).map((c) => named<Contributor>(c)?.name).filter((n): n is string => Boolean(n))
   return {
@@ -59,6 +61,7 @@ function toView(clip: Clip): ClipView | null {
     publishedAt: clip.publishedAt ?? null,
     series: series?.slug ? { id: series.id, slug: series.slug, title: series.title } : null,
     story: story?.path ? { href: story.path, label: ctaLabelOf(clip.ctaLabel) } : null,
+    storyId: story?.id ?? (typeof clip.story === 'number' || typeof clip.story === 'string' ? clip.story : null),
     sectionId: section == null ? null : typeof section === 'object' ? section.id : section,
     captionsHref: `/video/${clip.slug}/captions.vtt`,
     voyager: isVoyagerIdentity(story?.publishingIdentity),

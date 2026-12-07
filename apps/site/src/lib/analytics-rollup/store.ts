@@ -354,6 +354,42 @@ export async function readRange(payload: Payload, environment: RollupEnvironment
   }
 }
 
+/**
+ * Each piece of content's days in `from`–`to` for one content type, with the measures "Most popular" ranks by (`lib/popular/rank.ts`). A day is read
+ * from PostHog's rows when it has them and from Chartbeat's only when it does not, the screens' own choice (`CHOSEN_DAYS`). One row per day and item.
+ */
+export async function readPopularRows(
+  payload: Payload,
+  environment: RollupEnvironment,
+  from: string,
+  to: string,
+  contentType: 'post' | 'clip',
+): Promise<{ day: string; contentId: number; views: number; qualityViews: number; readSeconds: number; listenSeconds: number; watchSeconds: number }[]> {
+  if (!isDay(from) || !isDay(to)) throw new Error('Not a day')
+  const result = await db(payload).execute(sql`
+    SELECT to_char(c.day, 'YYYY-MM-DD') AS day, c.content_id, c.views, c.quality_views, c.read_seconds, c.listen_seconds, c.watch_seconds
+    FROM analytics_content_days c JOIN (${CHOSEN_DAYS(environment, from, to)}) ch ON ch.day = c.day AND ch.source = c.source
+    WHERE c.environment = ${environment} AND c.content_type = ${contentType}`)
+  return ((result.rows ?? []) as Record<string, unknown>[]).map((r) => ({
+    day: String(r.day),
+    contentId: n(r.content_id),
+    views: n(r.views),
+    qualityViews: n(r.quality_views),
+    readSeconds: n(r.read_seconds),
+    listenSeconds: n(r.listen_seconds),
+    watchSeconds: n(r.watch_seconds),
+  }))
+}
+
+/** The days in `from`–`to` that the tables hold for an environment, from either source (Most popular's window ends on the last of them, `windowEndOf`). */
+export async function storedDays(payload: Payload, environment: RollupEnvironment, from: string, to: string): Promise<Set<string>> {
+  if (!isDay(from) || !isDay(to)) return new Set()
+  const result = await db(payload).execute(sql`
+    SELECT DISTINCT to_char(day, 'YYYY-MM-DD') AS day FROM analytics_site_days
+    WHERE environment = ${environment} AND dimension = 'total' AND day BETWEEN ${from}::date AND ${to}::date`)
+  return new Set(((result.rows ?? []) as { day: string }[]).map((r) => r.day))
+}
+
 /** The first day the tables hold for an environment (any source), for All time; null when they are empty. */
 export async function earliestDay(payload: Payload, environment: RollupEnvironment): Promise<string | null> {
   const result = await db(payload).execute(sql`SELECT to_char(min(day), 'YYYY-MM-DD') AS day FROM analytics_site_days WHERE environment = ${environment} AND dimension = 'total'`)

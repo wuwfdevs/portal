@@ -8,7 +8,7 @@ import { getPayload, type Payload } from 'payload'
 import { lengthOf } from '@/lib/analytics-rollup/classify'
 import { addDays, isDay, stationDayOf } from '@/lib/analytics-rollup/days'
 import { SURGE_WINDOW_DAYS } from '@/lib/analytics-rollup/thresholds'
-import { rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment } from '@/lib/analytics-rollup/queries'
+import { deploymentEnvironment, rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRONMENTS, type RollupEnvironment } from '@/lib/analytics-rollup/queries'
 import { loadContentMeta, postIdsOf, runRollupQueries } from '@/lib/analytics-rollup/run'
 import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type PageDayRow, type SupportDayRow } from '@/lib/analytics-rollup/shape'
 import { earliestDay, formClicksBefore, readContentVisits, readPages, readPostSeries, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
@@ -88,8 +88,7 @@ const idParam = (value: unknown): number | null => (typeof value === 'string' &&
 
 /** Which data a screen shows: the public site's or staging's. A deployment shows its own unless asked (`?env=`). */
 export function environmentOf(value: unknown): RollupEnvironment {
-  const own: RollupEnvironment = process.env.VERCEL_ENV === 'production' ? 'production' : 'preview'
-  return pick(value, ROLLUP_ENVIRONMENTS, own)
+  return pick(value, ROLLUP_ENVIRONMENTS, deploymentEnvironment())
 }
 
 export interface ScreenChoices {

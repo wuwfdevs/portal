@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FLAG_MIN_VIEWS } from '@/lib/analytics-rollup/thresholds'
 
-import { dayWeights, pickPopular, popularWindow, popularWindowOf, POPULAR_DECAY, rankPopular, windowStart, type PopularDayRow } from './rank'
+import { dayWeights, pickPopular, windowEndOf, popularWindow, popularWindowOf, POPULAR_DECAY, rankPopular, windowStart, type PopularDayRow } from './rank'
 
 const Y = '2026-12-06' // the station's yesterday
 const row = (day: string, contentId: number, v: Partial<PopularDayRow> = {}): PopularDayRow => ({
@@ -14,6 +14,12 @@ describe('Most popular: the window', () => {
     expect(popularWindow(Y, 1)).toEqual({ from: Y, to: Y, days: [Y] })
     expect(popularWindow(Y, 3).days).toEqual(['2026-12-04', '2026-12-05', '2026-12-06'])
     expect(popularWindow('2026-03-02', 7).from).toBe('2026-02-24')
+  })
+  it('ends yesterday once it is rolled up, the day before until then (midnight to the nightly run), and never earlier', () => {
+    expect(windowEndOf(Y, new Set([Y, '2026-12-05']))).toBe(Y)
+    expect(windowEndOf(Y, new Set(['2026-12-05']))).toBe('2026-12-05')
+    expect(windowEndOf(Y, new Set())).toBe(Y)
+    expect(windowEndOf(Y, new Set(['2026-12-01']))).toBe(Y)
   })
   it('reads the stored choice, and falls back to 3 days', () => {
     expect(popularWindowOf('1')).toBe(1)
