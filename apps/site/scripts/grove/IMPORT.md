@@ -179,6 +179,25 @@ step is complete). On production, add `--production` to each command, after stag
 published or edited (when `OPENAI_API_KEY` is set on the site's host), so this step is not repeated for new stories; run the backfill again only after a
 failure (the site logs "saved but not embedded"), after a model change, or after a bulk edit made with `disableEmbedding`.
 
+## 6. After the import: check it (staging first, then production)
+
+`check-fidelity.ts` checks the converter before an import; `check-import.ts` checks the import itself, against the database and the site. It
+reads only: nothing is written, and the only site it asks is the one named by `--site`.
+
+```bash
+set -a; source ~/grove/staging.env; set +a
+pnpm exec tsx scripts/grove/check-import.ts --raw ~/grove/raw --site https://<the staging preview> --out ~/grove/import-check.json            # add --sample N for a rehearsal slice
+pnpm exec tsx scripts/grove/check-import.ts --raw ~/grove/raw --site https://<the staging preview> --embedded --out ~/grove/import-check.json # after step 5
+```
+
+Per story it checks that the story the converter makes from each page is in the database by its Grove id, at its Grove address (an
+episode moved to `/shows/...` by step 4 is a warning, any other change a failure) and published; that its page answers 200 with a
+headline and at least 20 words in paragraphs; and that every picture on the page loads. Then that every eligible story has its vector
+(a warning until step 5 has run, a failure with `--embedded`). **The number to watch is the failures, which should be 0**; a
+`story.missing` is a story the import held or failed, and should be in `import-report.json`. The rules are
+`src/lib/grove/import-check.ts`, pure and tested. Rehearsed on a local database on 2026-12-08 with synthetic pages: two imported
+stories passed, a third left out on purpose failed as `story.missing`.
+
 ## Author profiles follow the stories
 
 A profile is saved only when a story in the run credits that person (matched on `/people/<slug>`). Other people (NPR or other-station contributors who never wrote for WUWF) are skipped by rule and counted as `authorsSkippedByRule` in the report, not held. Their `/people/` addresses are not carried over; owner to decide whether they redirect.
