@@ -131,7 +131,7 @@ export type PageKind = (typeof PAGE_KINDS)[number]
  * The `list` pages, by a fixed name: every story (`/latest`), search and the community calendar. `/video` is not one: its reading goes to the
  * clip playing there (`ClipVideo`), as on a clip's own page.
  */
-export const LIST_PAGES = ['latest', 'search', 'calendar'] as const
+export const LIST_PAGES = ['latest', 'search', 'calendar', 'people'] as const
 export type ListPage = (typeof LIST_PAGES)[number]
 
 /** Which page an event is about: its kind and the record's id (or, for a `list` page, its fixed name). */

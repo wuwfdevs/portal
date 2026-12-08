@@ -74,7 +74,7 @@ export const getPagesEntries = unstable_cache(
       select: { slug: true, path: true, isHome: true, updatedAt: true, publishedAt: true, legacy: { groveId: true, legacyPath: true, modifiedAt: true } },
     })
     // `/latest` is every story (`/posts` only redirects to it, so it is not listed).
-    const fixed: SitemapUrl[] = [{ loc: `${base}${pagePath('search')}` }, { loc: `${base}${listHref('latest', 'latest')}` }]
+    const fixed: SitemapUrl[] = [{ loc: `${base}${pagePath('search')}` }, { loc: `${base}${listHref('latest', 'latest')}` }, { loc: `${base}/people` }]
     const pages = results.docs.flatMap((page) => {
       const entry = sitemapEntry(page.isHome ? { ...page, path: '/' } : page, base)
       return entry ? [entry] : []

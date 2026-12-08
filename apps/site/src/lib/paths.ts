@@ -63,6 +63,8 @@ const FORBIDDEN_CHARS = /[\u0000- \u007f?#\\%]/
  */
 export const RESERVED_PATHS: ReadonlySet<string> = new Set([
   '/sponsor/inquiry-token',
+  // The people index (`app/(frontend)/people`); a person's own page under it is their record's (`lib/lists/route.ts`).
+  '/people',
   // Two Grove stories that lived under /support/ and are redirected to the sponsorship pages (`lib/giving/legacy-addresses.ts`): nothing may be imported at them.
   '/support/2014-10-31/wuwf-corporate-sponsors',
   '/support/2017-02-08/wuwf-corporate-support',

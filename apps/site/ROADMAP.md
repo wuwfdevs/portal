@@ -61,7 +61,7 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   template, `RenderBlocks` and `heros/`; retire `themeColors` on publishing identities.
 - *Analytics:* ~~the listening events, `acknowledgment_shown`, `feed_activated`, `account_created`~~ (done 2026-12-08, all from the browser so the
   visitor's choice holds; `ANALYTICS.md` item 5); still `newsletter_subscribed`, event registration, follows and saves; data-center ranges and rate limits in the counter's filter.
-- *Site:* ~~events in the sitemap, and `/posts` taken out of it~~ (done 2026-12-08: `events.xml` lists the calendar and every published event that has not ended; `/latest` replaces `/posts`); a people index; the "This story started
+- *Site:* ~~events in the sitemap, and `/posts` taken out of it~~ (done 2026-12-08: `events.xml` lists the calendar and every published event that has not ended; `/latest` replaces `/posts`); ~~a people index~~ (done 2026-12-08: `/people`, everyone credited on a published WUWF story, by surname, `lib/people`; cached an hour under `people-index` and `posts-sitemap`; in the sitemap); the "This story started
   with your answers" strip (with listening phase F); ~~the gallery page~~ (one Grove address: a page record or a redirect, no code); the clip
   strip on topic and person pages (becomes a block on the list templates, below); ~~read-only enforcement for NPR and wire stories~~ (owner,
   2026-12-08: **NPR and wire stories are editable like any other story**; nothing re-writes a published story's words today (the re-check only
