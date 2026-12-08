@@ -30,9 +30,11 @@ They are enforced in code, not by configuration (they restate `CLAUDE.md`, "Deci
 - **Sponsor links** are `rel="sponsored"` and send no referrer; a link must be a page on this site or a secure https address.
 - **Separate from underwriting.** The "Support for this reporting" panel is editorial acknowledgment, resolved from an agreement. A placement is a
   sponsor's own message in the sponsor's own artwork. They never share a component and never sit inside each other.
-- **Proposed, not yet a rule:** no placement inside a members-only story, a live blog, an emergency page, a listening question or the giving pages
+- **Built for stories and page sets (2026-12-08):** a live blog, a members-only story and a story marked "No sponsor messages" carry no placement
+  (`storyZonesAllowed`, `lib/placements/exclusions.ts`), and the giving and Listens page sets carry none (`placements: false`). **Still proposed:** none on an
+  emergency page or with a listening question. The original proposal: no placement inside a members-only story, a live blog, an emergency page, a listening question or the giving pages
   (`/support`). (`CLAUDE.md` says asking for member support on a page that carries a sponsor message is fine; this is about not putting a sponsor
-  inside those pages.) The story zones below are not built, so nothing yet reaches them.
+  inside those pages.)
 
 ## The zones
 
@@ -136,13 +138,13 @@ These are **not website zones** and are not in the registry; the website must no
 
 ## Decisions that are open
 
-1. **Artwork sizes** for the banner and the rails (above). Corporate support.
+1. **Artwork sizes** for the top units, the rails and the story band (the banner was retired 2026-11-25). Corporate support.
 2. ~~**Proof of performance.**~~ **Decided (owner, 2026-11-25): the site counts each placement's views and clicks itself.** First party, consent-aware,
    ids only, no ad server and nothing on the tile but its picture and link; `ANALYTICS.md` has the definitions and "The placement counter". **Built
    (2026-11-25):** each tile is counted (shown, viewed, clicked) into daily totals, and corporate support reads them in the **Delivery** panel on a
    placement or a sponsor, with **Download for the sponsor (CSV)**. Counting runs without a consent choice, provisionally; whether it may is open for
    counsel. Delivery against a contract's commitment, and the formal proof of performance, are the Portal's.
-3. **Ten tiles on a phone** is still about 3,000 pixels of tiles, now spread between the news sections (two after each tall one) and a "More from our sponsors" row, instead of
+3. **Nine tiles on a phone** (the home rail holds nine) is about 2,700 pixels of tiles, in rows of three after every other news run, each band labelled "Sponsor messages", instead of
    all after the last story. A paid tile is never hidden to shorten it; if it needs shortening, sell fewer places. Revisit once there is data on how far people scroll.
 4. **House promotions versus sponsors** in a rail: they share the column in the order editors set, as on the live site. Promotions marked **Can fill a gap** are the
    one case where a house promotion only fills what a sponsor did not (the foot row's short last row). Whether other house promotions should yield to sponsors is a policy for

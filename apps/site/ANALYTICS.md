@@ -1,15 +1,15 @@
 # Analytics
 
-**Status (2026-11-26): the sponsor placement counter is built, end to end, and PostHog is built behind an opt-out notice.** The placement
+**Status (2026-12-08): the sponsor placement counter, PostHog behind an opt-out notice, the nightly rollup and the Analytics screens (Content, Support) are built; the rollup is off until `ANALYTICS_ROLLUP` is set, and none of it has been looked at with real data.** The placement
 counter is unchanged (below). **PostHog (US Cloud) runs from the first page view unless the visitor declines** (owner, 2026-11-26; see
-"Consent" and "PostHog"), and carries the listening, content and giving events below plus what PostHog measures on its own. It is off on any
+"Consent" and "PostHog"), and carries the content, page and giving events below (the listening steps are not built: Order of work, item 5) plus what PostHog measures on its own. It is off on any
 deployment without `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`. Placement counts still run without a consent choice, provisionally (owner,
 2026-11-25, pending counsel). Where a definition is custom rather than an audited standard, it says so.
 
 ## Principles
 
-- **Vendor independent.** Components call a small dispatch adapter with a typed event. A vendor (PostHog is the
-  primary candidate; GA4 and Chartbeat are possible complements) sits behind it and can be replaced. Do not
+- **Vendor independent.** Components call a small dispatch adapter with a typed event. A vendor (PostHog, chosen
+  2026-11-26; GA4 and Chartbeat are possible complements) sits behind it and can be replaced. Do not
   install redundant trackers.
 - **A notice, and the visitor's choice wins** (owner, 2026-11-26, replacing "consent first"). Measurement is on until the visitor
   declines (the banner, or "Privacy settings" in the footer), or off from the start when the browser sends Global Privacy Control; the
@@ -20,7 +20,7 @@ deployment without `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`. Placement counts still r
   report from a vendor's server is preferred to a vendor's script on the page.
 - **Sponsor counts do not depend on a vendor.** The placement counter is the site's own (an endpoint and a table of daily
   totals), so the definitions and filters in a sponsor's report are ours and stay comparable year to year. A product-analytics
-  vendor (PostHog the candidate) is a second, optional destination behind the same adapter, for staff questions, never the
+  vendor (PostHog, chosen 2026-11-26) is a second, optional destination behind the same adapter, for staff questions, never the
   source of a sponsor's figures.
 - **Minimal.** No raw user text or audio in events or logs. Identifiers, not content.
 - **Anonymous stays anonymous.** Never merge an anonymous history into an identified profile without a basis
@@ -394,11 +394,11 @@ Support is not also shown as Content). Nothing is embedded and nothing is public
 2. **Built (2026-11-25):** the placement counter (above): the sink, the route and filter, `placement_counts`, the Delivery panel and the
    sponsor's export. Counting runs without a consent choice until counsel answers.
 3. **Built (2026-11-26):** the notice and privacy settings (opt-out, Global Privacy Control honoured), PostHog behind the same adapter with
-   its relay, and the listening, content and giving events.
+   its relay, and the content and giving events (the listening events were not added: item 5).
 4. **Next:** ask counsel the counting question, and take the notice's wording and the opt-out model through the university's privacy
    review and the UWF IT-04 notice. Put the privacy-page paragraphs (`lib/analytics/notice.ts`) on the privacy page. Watch the first weeks of
    counts against PostHog's page views, and tighten the counter's filter (a new `FILTER_VERSION`) if automated traffic shows through.
-5. **The rest of the taxonomy** (newsletter signup, event registration, listening steps, follows and saves, acknowledgment shown), each
+5. **The rest of the taxonomy** (newsletter signup, event registration, listening steps, follows and saves, acknowledgment shown, `feed_activated`, `account_created`), each
    added to `events.ts` when something emits it.
 6. **The Portal's proof of performance:** a signed contract for the Portal to read a placement's daily totals, designed with the Portal's
    booking work.

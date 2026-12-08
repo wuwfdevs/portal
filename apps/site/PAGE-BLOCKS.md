@@ -1,6 +1,6 @@
 # Pages built from sections: the plan
 
-**Status: proposed 2026-11-19. Nothing here is built. Phase 0 was run on a scratch database the same day: see "Phase 0 findings" in
+**Status (2026-12-08): phases 1 to 6 are built and on staging, and the home page switched to a page of blocks on 2026-11-21; phase 7's cleanup and the owner's exit checks are open (the sample page has not been written on staging). The history: proposed 2026-11-19. Phase 0 was run on a scratch database the same day: see "Phase 0 findings" in
 `ROADMAP.md`; its checklist below is annotated and the Design section is corrected where it found a difference. The block catalogue
 was then cut to follow board 28 ("Section system") of the design canvas, checked against the code; see *Sources*.** **Phase 1 (the foundation) was built the same day; see its checklist. Phase 2 (the library) was built the same day too, awaiting the owner's look at the sample page. Phase 3 (the sponsor pages) was built the same day, and is the decision point below. Phase 4 (the giving pages) was built on the owner's instruction to go ahead, before the phase 3 exit check in staging; see its checklist. Phase 5 (words still in code) was built the next day on the same footing; see its checklist for where it differs from this plan.** Rules live in
 `CLAUDE.md`; state and history in `ROADMAP.md`. This file is the
@@ -52,7 +52,7 @@ code (phase 5).
    lock on a blocks row. Proposed: accept it (drafts, preview and version history make a mistake cheap to undo).
 5. **The tone list.** Board 28 has four tones (`plain`, `grey`, `accent`, `dark`). The built pages also use teal and lime bands. Either add
    `teal` and `lime` tones, or accept that the sponsor and giving bands change colour when they move. *Built on the recommendation (2026-11-19): `teal` and `lime` tones are in the station theme; the owner can still say otherwise.*
-6. **The Unearthing explore map and timeline.** Kept as a set-only block only if the owner wants it; board 28 marks it "decision pending".
+6. **The Unearthing explore map and timeline.** *Built 2026-11-23 as the Explore block, offered only to the Unearthing set.*
 7. **`themeColors` on publishing identities.** It stores colours in the CMS as a JSON field, which a theme now replaces. Retire it when
    the themes ship, or keep it for shows (`lib/shows/themes.ts` does not read it).
 8. **Three forms drawn on board 28 do not exist in code**: the Unearthing tip, the Voyager pitch and the Barefoot Mary story. Each would
@@ -125,7 +125,7 @@ Code, in the manner of placement zones: a set is a small record in a registry, a
 | `giving` | wuwf | `membership.manage` or `content.publish` | Gift amount card, giving levels, ways-to-give switcher, thank-you hero |
 | `listens` | wuwf | `content.write` | Report list with bars; open questions, sessions, answered (Portal data) |
 | `voyager` | voyager | `content.write` | None. No masthead block: the theme carries the identity (the owner is not committed to the masthead) |
-| `unearthing` | unearthing | `content.write` | Explore map and timeline (owner decision pending) |
+| `unearthing` | unearthing | `content.write` | Explore map and timeline (built 2026-11-23) |
 | `radiolive` | radiolive | `content.write` | None |
 | none | wuwf | `content.write` | Library blocks only |
 
@@ -258,7 +258,7 @@ These addresses are contracts and get a test each: `/sponsor#inquire`, `/sponsor
 | Block | Variants | Fields or source; replaces |
 |---|---|---|
 | Feature | hero, split | typed: label, headline, line, actions, image or audio; 10 openers, 6+ split bands |
-| Featured record † | hero, split | a picked story, episode or show, else "newest of X"; computed leads (RadioLive next show, `RadioLiveHub.tsx:22`; Voyager, Unearthing) |
+| Featured record † | hero, split | a picked story, episode or show, else "newest of X"; computed leads (built: RadioLive's latest recorded set, `lib/radiolive/latest-set.ts`; a show's latest episode) |
 | List † | grid, rail, numbered, lead + list | stories, episodes, videos or artists; A–Z of artists only if a page needs it |
 | Cards | | title, text, link, optional tag or price; about 10 |
 | Quotes | | quote, name, role |
@@ -278,15 +278,14 @@ These addresses are contracts and get a test each: `/sponsor#inquire`, `/sponsor
 | Columns | equal, left wide, right wide | two or three columns, each holding sections (added after phase 3) |
 | Illustration (inline only) | | a decorative sample card, in a column |
 
-*Open design question:* the last sponsor goal is generated from open event programs (`lib/sponsorship/goals.ts:26`) and goal prices are typed
-text today; how a Picker panel refers to a price in `sponsorship-settings` is not decided.
+*Decided (phase 3):* a Picker's price stays typed text; a price shown from the settings is a block that exists to show it.
 
 **Set-only blocks, about 9, and why none is a library block:** rate estimator (arithmetic, shared row); gift amount card and thank-you hero
 (read the address); inquiry form (Payload's form builder stores submissions, `src/plugins/index.ts:66`, but a proposal request is never
 stored, `CLAUDE.md`; also a honeypot and a timing token); ways-to-give switcher (chosen on the server by `?way=`, two levels, works
 without script, old addresses redirect into it, `lib/giving/ways.ts:19`, `legacy-addresses.ts`; not a Picker); giving levels (sorted by
-amount in code, each builds a donation link); open event programs; Listens report list with bars; Unearthing map and timeline (owner
-decision pending). The listens set's open questions, sessions and answered also read the Portal's API: data blocks of that set, not List.
+amount in code, each builds a donation link); open event programs; Listens report list with bars; Unearthing map and timeline (built
+2026-11-23 as Explore). The listens set's open questions, sessions and answered also read the Portal's API: data blocks of that set, not List.
 
 ## Order of work
 
@@ -355,11 +354,11 @@ queries (counts equal before and after, no block tables left). Open branches mus
 
 **Exit:** an editor can make an empty `sections` page in staging; nothing public has changed. (Checked on the scratch database: in a browser the admin
 offered the Sections template, its page-set and navigation fields and a block picker with Cards under "Collections"; pages made through the
-Local API rendered with theme, tone, anchor and set navigation. An admin save was not driven end to end; staging waits for the push.)
+Local API rendered with theme, tone, anchor and set navigation. An admin save was not driven end to end. Applied to staging the same day.)
 
 ### Phase 2: the library
 
-Built 2026-11-19; see `ROADMAP.md` → *Phase 2*. Not yet on staging.
+Built 2026-11-19; see `ROADMAP.md` → *Phase 2*. On staging with the merged code; the sample page has not been written there (2026-12-08).
 
 - [x] The library: 18 blocks with their variants, each with a thumbnail, a test and one registry entry. Built over the shared tone-aware parts in
       `blocks/sections/parts.tsx` and the existing logic (`paragraphs`, `toStats`, `Acknowledgment`, `PlayAudioButton`, `FeatureSection` for the
@@ -376,7 +375,7 @@ Built 2026-11-19; see `ROADMAP.md` → *Phase 2*. Not yet on staging.
 
 ### Phase 3: sponsor pages (the pilot)
 
-Built 2026-11-19; see `ROADMAP.md` → *Phase 3*. Pushed to the working branch; on staging only once its preview build has applied the two migrations.
+Built 2026-11-19; see `ROADMAP.md` → *Phase 3*. Applied to staging; the six pages are there (2026-12-08).
 
 - [x] `sponsorship-settings` global (data only: contact, the form's choices, the rate card, Carpool, packages, events and programs), with a tag-revalidating hook;
       the five sponsor-only blocks (Rate estimator, Packages, Carpool plan, Open programs, Inquiry form), each tested and registered with `sets: ['sponsor']`.
@@ -417,31 +416,32 @@ Built 2026-11-19; see `ROADMAP.md` → *Phase 5*. **Where the code did not fit t
 - [x] **Not pages, so not blocks.** The community calendar's guidelines, the membership appeal (under every story and on the home page) and the fellowship "How the fellowship works" explanation are a new **Shared text** global (slug `shared-text`, Site settings group; **publishers** edit it, because Site settings is the administrator's). The plan said "Site settings"/"the fellowship record"; the fellowship text is the same for every fellowship, so it is shared, not per record.
 - [ ] **The owner's look** at the five pages in staging (below).
 
-**Exit:** the owner has looked at `/schedule`, `/podcasts`, `/listens` and `/listens/host`, and has edited the shared text.
+*(2026-11-27: `/listens/host` and its page were removed; hosting starts from a question's Gather page.)*
 
-### Phase 6: the three hubs, redesigned to board 28
+**Exit:** the owner has looked at `/schedule`, `/podcasts` and `/listens`, and has edited the shared text.
+
+### Phase 6: the three hubs (built 2026-11-23 to the "WUWF Hubs Redesign" canvas)
 
 **Revised 2026-11-23 (the owner, "WUWF Hubs Redesign" canvas): the hubs are rebuilt to that canvas, not board 28; the coded RadioLive and Voyager hubs were works in progress and are replaced directly, with no preview address and no hold for sign-off.** The three themes are built (slice 1), a show's home is a page (slice 2), Unearthing Florida is the first (slice 3), RadioLive the second (slice 4), The Voyager the third (slice 5). See `ROADMAP.md`, "The hubs redesign". The checklist below is the original plan.
 
-- [ ] Themes `unearthing`, `voyager`, `radiolive`, each passing the contrast test (text 4.5:1, button against its ground 3:1), with token
-      values the hub owners have confirmed.
+- [x] Themes `unearthing`, `voyager`, `radiolive`, each passing the contrast test (text 4.5:1, button against its ground 3:1). Open: the hub
+      owners have not confirmed the token values.
 - [x] Unearthing Florida, then RadioLive, then The Voyager, each rebuilt from library blocks to the "WUWF Hubs Redesign" canvas (not board 28); hub globals emptied into
       them by guarded data migrations. (The owner's decision of 2026-11-23: the old coded hubs were works in progress and are replaced directly, with no preview address and no hold for sign-off.)
 - [ ] Deliberate design that board 28 does not cover is kept or raised with the owner (the Unearthing map, the nameplate).
 
-**Exit:** the owner has signed off each hub. The review behind board 28 did not read boards 11 to 25, so each hub's new look needs the
-owner's eye before it is built.
+**Exit:** replaced directly, on the owner's decision of 2026-11-23 (no hold for sign-off; see *Revised* above).
 
 ### Phase 7: close out
 
 - [ ] Drop the emptied page globals and their tables; remove dead loaders. **Done so far (hubs redesign, slice 6, 2026-11-23):** the dead loaders (`loadRadioLive`, the Voyager's `loadVoyagerHub` and its helpers), `sites.map_x` and `map_y` (`20261123_040000_drop_site_map_xy`), and the three hub globals (`unearthing-hub`, `radiolive-hub`, `voyager-hub`) are **retired**: hidden, in `NAV_OMITTED`, read by nothing for a visitor (the home page's two hub panels read the shows and the pages). **Still to drop:** those three globals' configs and tables, `homepage`, `sponsorship` and `support-page`. They stay until a cleanup rewrites the data migrations that read them (`unearthing_home_page`, `radiolive_page`, `voyager_page`, and the earlier sponsor and giving ones) to read the tables with SQL, because a pushed migration is never edited and a database built from the migrations alone needs the globals' configs to run them.
-- [x] Decide on Home with what has been learned: **built as blocks beside the coded page (2026-11-20)**; switching `/` is the owner's call after comparing (see "Home").
+- [x] Decide on Home with what has been learned: **built as blocks beside the coded page (2026-11-20)**; `/` was switched on 2026-11-21 (see "Home").
 - [ ] Editor notes: what a section is, copy and paste (and that "Paste Fields" replaces every section on the page), page sets.
 
 ## Out of scope
 
-Home (until phase 7), stories and their body blocks, record templates, applications, the Grove converter (it keeps writing `standard`
-pages), the Portal, and **Barefoot Mary and every show page**. A themed show is a production record with its own theme, fonts, sub-pages,
+Stories and their body blocks, record templates, applications, the Grove converter (it keeps writing `standard`
+pages), the Portal, and **the themed show shell (Barefoot Mary)** until its pages exist (a show's home is otherwise a page since phase 6). A themed show is a production record with its own theme, fonts, sub-pages,
 seasons and members-only episodes (`lib/shows/themes.ts`, `components/Show/themed`); board 28 lists Barefoot Mary as a sections page, and
 that is rejected.
 
@@ -472,11 +472,11 @@ that is rejected.
   sponsorship 16 to 20b (Sponsor, OnAir, Digital, Events, Audience, Guidelines); giving 14 to 14d (Partners, Form, Ways, Legacy, Welcome);
   Listens 5 and 6 (Listening, ListeningModules).
 - **What was and was not read.** The review behind this revision read board 28 and the code. It did not read boards 11 to 25, so each
-  hub's new look, and the token values for the Voyager and Unearthing themes, still need the owner's eye before phase 6 builds them.
+  hub's new look, and the token values for the Voyager and Unearthing themes, still needed the owner's eye; the owner chose on 2026-11-23 to build without a hold.
 - The audit of the 40 public routes (2026-11-18) and Payload's 3.92.1 docs and adapter source, as at the top of this file.
 
 
-## Home (built 2026-11-20, beside the coded page; `/` is not switched)
+## Home (built 2026-11-20; `/` switched to it 2026-11-21)
 
 **Rethought 2026-11-25** (`ROADMAP.md`, "The homepage rethink"): News run has a `row` variant (one row of three, no lead); **More by section** (`sectionHeadlines`) holds up to three
 sections as text-only headline columns; **Open questions** is offered on the home set, where it draws the reporters' questions as at most three cards; the sponsor rows follow every other

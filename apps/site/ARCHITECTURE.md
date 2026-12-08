@@ -21,7 +21,7 @@ Product decisions are in `CLAUDE.md`; this file says how the parts fit together.
 The apps share **no database, deployment or dependency resolution** (each project has its own lockfile; see the
 root `CLAUDE.md` for why). They exchange only the contracts below, never table reads.
 
-## Three domains (Built as collections; Specified for the rest)
+## Three domains (Built; the membership database sync is specified)
 
 Share identifiers, not tables. Join through ids.
 
@@ -107,20 +107,20 @@ hash of the exact body; the window is 5 minutes.
 
 | Channel | Direction | Status |
 |---|---|---|
-| Identity token | Portal → site | package built; both routes specified |
+| Identity token | Portal → site | package and both routes built; not yet tried between two real deployments |
 | Transcription request | site → Portal | Milestone 2; request/response types only (the shape of the returned transcript is not designed yet) |
 | Traffic daypart names | shared vocabulary | specified |
 
 There is **no Sourcework-to-CMS publish channel** (deferred by the owner, 2026-10-30; see `ROADMAP.md`). Its block schema
 and messages were designed, built and then removed rather than left as dead code.
 
-## Audience listening (Specified; rules Built)
+## Audience listening (Built through suite phase E; reports, phase F, are not)
 
 Decided 2026-11-04: **listening belongs to the Portal; the site only presents it.** Campaigns, sessions,
 conversations, queries, answers, consent, audio and staff review live in the Portal. The site has **no
 listening collections** and stores no submission, consent record or audio.
 
-`@wuwf/listening-core` holds the Portal's pure rules (115 tests, ported) so the site can show limits and
+`@wuwf/listening-core` holds the Portal's pure rules (ported, with their tests) so the site can show limits and
 states exactly as the Portal enforces them. The call path: the browser talks to this site's server actions
 and route handlers; those call the Portal's listening API with **signed requests that assert the subject**
 (contract in `@wuwf/portal-contracts`, versioned). Audio goes straight to Portal storage through a signed
@@ -148,9 +148,9 @@ analytics (consent-governed) · membership and giving (the membership database) 
 `@wuwf/design-tokens` carries the WUWF Design System palette, type scale, spacing, radii and shadows, a CSS-variable
 generator, scoped per-show theme overrides (values validated so a theme cannot break out of a declaration), and a
 contrast helper whose tests pin the design system's own accessibility notes. The values must stay equal to the
-Portal's `src/lib/design-tokens.ts`. The site's Tailwind/CSS is not yet wired to it.
+Portal's `src/lib/design-tokens.ts`. The site's CSS variables (`tokens.css`, `pnpm generate:tokens`) and the admin theme are generated from it; a test fails when either is stale.
 
-## Pages built from sections (Partly built: the foundation, the library and the six sponsor pages; the other pages move in later phases)
+## Pages built from sections (Built through phase 6; phase 7, the cleanup, is open)
 
 An editor-composed page is a `pages` record with `template: sections` and an ordered `sections` blocks field, stored as one `jsonb` column (`blocksAsJSON`). The plan, its phases and the findings behind it are `PAGE-BLOCKS.md` and `ROADMAP.md` → *Phase 0 findings*; the rules are `CLAUDE.md` → *Pages and sections*.
 
@@ -158,15 +158,15 @@ An editor-composed page is a `pages` record with `template: sections` and an ord
 |---|---|---|
 | Section blocks: definition, component, test, picker thumbnail, one registry entry each | `src/blocks/sections/` (`registry.ts`, `RenderSections.tsx`, `fields.ts`) | Built: the registry, the shared fields, shared parts, the 18-block library (phase 2), the five sponsor-only blocks (phase 3), the five giving-only blocks (phase 4), and in phase 5 the Broadcast schedule block, the shows source of List, and the five listens-only blocks |
 | Page sets: theme, edit permission, sub-navigation, which set-only blocks are offered | `src/lib/page-sets/`, `access/pages.ts`, `hooks/enforcePageSet.ts` | Built; both sets' footer lines are wired (`components/Page/SetFooter.tsx`); a `noindex` page is left out of its set's strip |
-| Page themes and tones: tokens in code, stylesheet generated, contrast tested | `src/lib/page-themes/`, `page-themes.css` | Built: the station theme; the three hub themes are named, not built |
+| Page themes and tones: tokens in code, stylesheet generated, contrast tested | `src/lib/page-themes/`, `page-themes.css` | Built: the station theme and the three hub themes |
 | The page, read by the catch-all route | `components/Page/SectionsPageView.tsx` | Built; reads the page record and the set's navigation, never the request |
 | The data behind the Featured record, List, Dates and Credit blocks: pure shaping, specs and cached loaders | `src/lib/section-data/` | Built (phase 2) |
-| The internal sample page: every block in every tone | `src/lib/sections-sample/`, `scripts/sections/seed-sample-page.ts` | Built; not yet on staging |
+| The internal sample page: every block in every tone | `src/lib/sections-sample/`, `scripts/sections/seed-sample-page.ts` | Built; the sample page has not been written on staging (2026-12-08) |
 | The sponsorship settings (prices, rates, contact, form choices, programs) and what reads them | `globals/SponsorshipSettings`, `lib/sponsorship/load.ts`, the five blocks under `blocks/sections/{RateEstimator,Packages,Carpool,OpenPrograms,InquiryForm}` | Built (phase 3) |
-| The six sponsor pages, written from the old global once, by migration | `lib/sponsorship/to-sections.ts`, `migrations/20261119_050400_sponsor_pages.ts` | Built (phase 3); on staging when its preview build has applied it |
-| The schedule, podcast directory and WUWF Listens pages, written once by migration; the Shared text global | `lib/station-pages`, `lib/listening/hub-pages.ts`, `globals/SharedText.ts`, `lib/shared-text`, `migrations/20261119_{233120,235000,235500}_*` | Built (phase 5); on staging when its preview build has applied them |
+| The six sponsor pages, written from the old global once, by migration | `lib/sponsorship/to-sections.ts`, `migrations/20261119_050400_sponsor_pages.ts` | Built (phase 3); on staging (checked 2026-12-08) |
+| The schedule, podcast directory and WUWF Listens pages, written once by migration; the Shared text global | `lib/station-pages`, `lib/listening/hub-pages.ts`, `globals/SharedText.ts`, `lib/shared-text`, `migrations/20261119_{233120,235000,235500}_*` | Built (phase 5); on staging (checked 2026-12-08) |
 | The giving settings (levels, amounts, the donation form, contact, broker details) and what reads them | `globals/GivingSettings`, `lib/giving/load.ts`, the five blocks under `blocks/sections/{GiftCard,GivingLevels,WaysToGive,ThankYou,GivingContact}`; also read by the account page and the shows' support pages | Built (phase 4) |
-| The four giving pages, written from the old global once, by migration; two are coded shells that hand their record the query | `lib/giving/to-sections.ts`, `migrations/20261119_223000_giving_pages_as_sections.ts`, `components/Page/SectionsRoute.tsx`, `app/(frontend)/support/{ways,thanks}` | Built (phase 4); on staging when its preview build has applied it |
+| The four giving pages, written from the old global once, by migration; two are coded shells that hand their record the query | `lib/giving/to-sections.ts`, `migrations/20261119_223000_giving_pages_as_sections.ts`, `components/Page/SectionsRoute.tsx`, `app/(frontend)/support/{ways,thanks}` | Built (phase 4); on staging (checked 2026-12-08) |
 
 A page's cache window is the route's 3600 seconds unless a block loads time-dependent data through `unstable_cache` with a shorter `revalidate`; saving a settings global or a page in a set refreshes, through cache tags, the pages that read it.
 
@@ -176,7 +176,7 @@ Source: the owner's memo *Grove to Payload: Archive Portability and Migration Fe
 recommends **not committing to a replacement until a read-only proof of concept passes four gates** (completeness,
 media, fidelity at 95% of sampled bodies, and NPR's written permission), and treating the new site as a pilot beside
 Grove until then. This section is what the site does so it can take Grove's content without loss when that
-happens. It is *not* a migration; none has been run.
+happens. It is *not* a migration. No migration to production has run; a rehearsal imported 230 Grove stories with their files into staging (2026-11-03).
 
 **The memo's own rank-8 risk is the one this site has to design for:** body fidelity loss (embeds, galleries, pull
 quotes, inline images dropped in HTML conversion), likelihood High. Its mitigation is custom block mapping, and
@@ -189,15 +189,15 @@ quotes, inline images dropped in HTML conversion), likelihood High. Its mitigati
 | `source` on posts (`wuwf`, `npr`, `wire`): NPR and wire stories are not WUWF's to archive separately or alter | Field built; **read-only enforcement not built** |
 | One unique, indexed `path` on stories and pages, resolved by one catch-all route (`app/(frontend)/[...path]`); a `sections` collection; a live address change leaves a permanent redirect | **Built, tested** (unit, integration, production-build smoke: `pnpm smoke:paths`) |
 | Redirects plugin (from, to): editor-made redirects and the ones an address change leaves; the Grove import of exceptions is not built | Built (plugin); import not |
-| Block inventory, tallied from Grove's JSON renderer output | **Not done; next** |
-| Body blocks Gallery, Pull quote, Embed, Promo, Preserved HTML, from Brightspot's documentation (see the table below) | **Built and tested, but provisional**: a guess until the inventory exists |
-| Converter: Grove renderer JSON → Payload (media upload, per-block converters, fidelity report), then migrate | **Not built**; designed from the inventory |
-| Timestamps preserved from the source, never import time; podcast feed URLs, GUIDs and enclosures preserved | Specified |
+| Block inventory, tallied from Grove's JSON renderer output | **Done** (the census, `scripts/census`; `ROADMAP.md` → *Grove migration*) |
+| Body blocks Gallery, Pull quote, Embed, Promo, Preserved HTML, from Brightspot's documentation (see the table below) | **Built and tested**; follows the census (media, gallery, pull quote, embed, audio, video, preserved HTML, widget, link line) |
+| Converter: Grove renderer JSON → Payload (media upload, per-block converters, fidelity report), then migrate | **Built** (`src/lib/grove`; fidelity check `scripts/grove/check-fidelity.ts`); rehearsed on staging, not run on production |
+| Timestamps preserved from the source, never import time; podcast feed URLs, GUIDs and enclosures preserved | Built (dates from Grove; the feed at the same address; the GUID is the Grove id). Whether those equal the GUIDs in Grove's live feeds is unchecked |
 | CDS sync for NPR content (poll inbound, PUT outbound; NPR items read-only, re-pulled, never archived separately) | **Inbound poll, the `network-sources` / `network-items` collections and the admin queue built (2026-11-18)**; the story-body converter, publishing a network story and PUT outbound are not built (needs the site's CDS key). `ROADMAP.md` -> *Network content* |
-| **Story embeddings** (2026-11-13): one pgvector row per published WUWF story in `story_embeddings` (a plain table beside Payload's, declared through the adapter's schema hook, `on delete cascade`, HNSW cosine index), made by `lib/embeddings` from the title, dek, description and body (a members-only story from its title, dek and description only; NPR and wire stories never). Powers "Related stories" on the story page (nearest neighbours, a similarity floor, a small recency preference, at most two from one show) and a "similar topics" list on `/search`. The migration's vectorization step is `scripts/embeddings/backfill.ts` (`scripts/grove/IMPORT.md`, step 5) | **Built and tested; not run on real data** (needs the owner's go-ahead, a key, and the migrated stories) |
-| Semantic search: the visitor's search words are embedded by the provider (the Site settings switch "Find stories by meaning in search" plus a key), then matched to stored vectors; it supplements keyword search, never replaces it, and the site works with the provider down or unset | Built; **off until the owner turns the switch on (it defaults to off)** |
+| **Story embeddings** (2026-11-13): one pgvector row per published WUWF story in `story_embeddings` (a plain table beside Payload's, declared through the adapter's schema hook, `on delete cascade`, HNSW cosine index), made by `lib/embeddings` from the title, dek, description and body (a members-only story from its title, dek and description only; NPR and wire stories never). Powers "Related stories" on the story page (nearest neighbours, a similarity floor, a small recency preference, at most two from one show) and a "similar topics" list on `/search`. The migration's vectorization step is `scripts/embeddings/backfill.ts` (`scripts/grove/IMPORT.md`, step 5) | **Built and tested; run on staging** (243 published stories, 230 of them migrated, 2026-11-18); production gets the backfill at launch |
+| Semantic search: the visitor's search words are embedded by the provider (the Site settings switch "Find stories by meaning in search" plus a key), then matched to stored vectors; it supplements keyword search, never replaces it, and the site works with the provider down or unset | Built; the switch defaults to off. **It is on in staging** (since 2026-11-18), though staging has no privacy page yet |
 
-**Body blocks (provisional).** The plan is that Payload has a block for everything Grove does, derived from a tally of Grove's JSON renderer output (owner decision, 2026-11-02; see `ROADMAP.md` → *Grove migration*, which also records what the first sample showed and the URL scheme). What follows is the first guess, from the rich-text elements Brightspot documents, and is **not** parity. Brightspot's docs could be read
+**Body blocks.** *(2026-12-08: the census has since been run and the blocks follow it; the rows below are updated, and the paragraph keeps its first-guess history.)* The plan is that Payload has a block for everything Grove does, derived from a tally of Grove's JSON renderer output (owner decision, 2026-11-02; see `ROADMAP.md` → *Grove migration*, which also records what the first sample showed and the URL scheme). What follows is the first guess, from the rich-text elements Brightspot documents, and is **not** parity. Brightspot's docs could be read
 only through search summaries (the pages themselves are blocked from the build sandbox), and Grove is a customised
 instance whose Studio is behind a login, so this is a *documented-capability* inventory, not yet a *Grove-actually-uses*
 inventory. Checking it takes about five minutes in Grove: open any story in the editor and list the large toolbar
@@ -208,12 +208,14 @@ buttons and the module picker.
 | Image | Media block (starter), with caption and credit on the media | |
 | Gallery (basic, advanced; list or grid) | **Gallery** block: title, grid or list, images with caption and credit | Dynamic galleries (by tag, date, site) not built |
 | Pull quote (text, attribution, image) | **Pull quote** block | |
-| Video | **Embed** block (YouTube, Vimeo); hosted video later | Grove video is embed-only (memo §C) |
+| Video | **Video** block (a file in the video library), or **Embed** (YouTube, Vimeo) | Grove video is embed-only (memo §C) |
 | HTML embed, Iframe | **Embed** block: a URL plus an allowlist, never free HTML | Spotify, Apple Podcasts, SoundCloud built in; any other host must be approved in Site settings; https only; checked on save and on render |
 | Promo | **Promo card** block: points at a story, page or fellowship, showing its current headline | |
 | List, Video playlist | Not built | Lexical lists exist; a playlist is several embeds |
 | Ad | **Deliberately not migrated** | No ads inside story text (site rule) |
-| Table, audio player, social posts | Not built / unknown | Needs the Grove inventory |
+| Audio player | **Audio** block, played through the site's one player | |
+| Social posts | Link-only card (X, Facebook) in the **Embed** block | Their scripts track readers |
+| Table | Kept as **Preserved HTML** | No table block |
 | Anything unmappable | **Preserved HTML** block | Sanitized on save and on render; administrators only; see below |
 
 **Preserved HTML is the one place the site renders HTML from a string.** `lib/sanitize.ts` keeps typographic structure
@@ -228,7 +230,7 @@ it), the administrators-only rule is a document-level hook comparing the incomin
 
 1. *Inventory first.* Which Grove components actually occur, in what share (memo §G samples about 100 items:
    10 with embeds or galleries, 10 podcast episodes, 10 events, 10 NPR-sourced, 10 older, 10 from the 2022 migration
-   window, 10 with redirects). Building blocks before this is guessing.
+   window, 10 with redirects). Building blocks before this is guessing. *(Done: the census; the blocks follow it.)*
 2. *Raw-HTML fallback:* **decided and built** (sanitize allowlist, administrators only). What remains is how much of a
    typical old body falls into it; the fidelity gate measures that.
 3. *Embeds:* **decided and built** (URL plus allowlist). What remains is which other hosts the archive actually uses,
@@ -240,9 +242,9 @@ it), the administrators-only rule is a document-level hook comparing the incomin
    justified syndicated exceptions.
 5. *Pilot beside Grove vs. replace* is the owner's call, per the memo's gates. The site is built to run in parallel.
 
-## Platform (Specified)
+## Platform (Built on staging; production waits for launch)
 
 Vercel (own project, root `apps/site`), Supabase (own project) for Postgres, Auth and Storage; Payload's storage
-adapter against Supabase's S3-compatible endpoint, private buckets for audience audio. Analytics and error
-reporting behind interfaces. The site must stay usable if analytics, sponsorship serving or personalization is
+adapter against Supabase's S3-compatible endpoint, private buckets for audience audio. Analytics behind an
+interface (`lib/analytics`); error reporting has no interface yet. The site must stay usable if analytics, sponsorship serving or personalization is
 down; the site banner (an emergency or a notice, on the home page or every page) is a first-class state.

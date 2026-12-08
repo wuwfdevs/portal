@@ -4,7 +4,7 @@ Status: **Design, 2026-11-07. Phase A is built (2026-11-07 and 2026-11-09), phas
 phase C is built on the Portal side (2026-11-10, applied to both projects); phase D is half built in the Portal (2026-11-11: campaigns,
 events, tables and seats, with their staff screens and table cards; then the table session: single-use link, agreement, recording in segments, the
 consent wording; then the conversation side: speakers, highlights, contact cards, the organizer's room, Tonight, the Sourcework handoff and the purge).
-**Phase D is built on the Portal and its site screens (phase E) are built on the site (2026-11-13, with the follow-up closing its gaps); phase F is not.** The build order and where each phase stands are in §10.
+**Phase D is built on the Portal and its site screens (phase E) are built on the site (2026-11-13, with the follow-up closing its gaps); §13 (the query as the core record) replaced campaigns in both apps on 2026-11-27; phase F (reports) is not built (checked 2026-12-08).** The build order and where each phase stands are in §10.
 
 Read alongside `docs/audience-listening-design.md` (Milestone 1: queries, questions, submissions,
 answers — built) and `apps/site/ROADMAP.md` → *Listening*. The screens are the WUWF.org Home Redesign
@@ -293,7 +293,7 @@ update and release note, and works before the next begins.
 - **E. Site screens for D** (5c to 5i) and site accounts for organizers.
 - **F. Reports and outcomes polish**, the monthly report (board G), follow-through components E and F.
 
-Where it stands (2026-11-09):
+Where it stands (first written 2026-11-09; entries run to 2026-11-13, and §13 records 2026-11-27):
 
 - **A is built.** The subject-keyed functions, the receiver and the written answers (`20261107120000`, applied to both projects); the hub
   read, `al_outcomes`, `al_queries.listed_on_hub` and the staff Outcomes tab (`20261109120000`, with its Resources content in
@@ -301,14 +301,14 @@ Where it stands (2026-11-09):
   join the message as additive fields. A query is on the hub only when a staff member turns on "List on the website's listening page"
   (off by default, so nothing is published automatically). A count of answers is returned only beside an outcome.
 - **B is built on the site** (`apps/site`, `ROADMAP.md` -> *Listening: where it stands*): the full set, the inline asks B, C and D, the
-  invitation A and the hub. Still to do for B: an editor block to place the inline asks in a story, a topic page and an episode.
+  invitation A and the hub. Since built: the `listeningAsk` block places the question set in a story or after an episode, and a topic's listening query field places it at a topic's head.
 
 - **C is built on the Portal** (`20261110120000`, with its Resources content in `20261110130000`; applied to both projects the same day, with the table privileges of `anon` and `authenticated` revoked first so the column grant for staff actually limits what they can edit): `al_inbox` and `al_host_requests` (staff-only RLS, staff may change only state, notes and
   who and when), `al_site_inbox_send` and `al_site_host_request` (service_role only), the contract's `inbox-send` and `host-request`
   messages, hourly rate limits (5 messages and 3 requests per subject, 30 and 15 per client address), and the staff pages Questions and ideas (the site calls it Ask WUWF; the Portal never names a station) and
   Host requests at `/audience-listening/inbox` and `/audience-listening/host-requests` with a count in the section navigation. Host
   requests list oldest first and flag any still new after five days. **Not built:** the host-request email and the daily Ask WUWF digest
-  (they need the Resend wiring; until then the counts are the signal), and the site's Ask WUWF box and host-request form (board 5c).
+  (they need the Resend wiring; until then the counts are the signal), (the site's Ask WUWF section and host-request form were built on the site in phase C; the form now sits on a question's Gather page, §13).
 
 - **D, first half, is built on the Portal** (`20261111120000`, with its Resources content in `20261111130000`): `al_campaigns`, `al_campaign_prompts`,
   `al_campaign_tags`, `al_events`, `al_tables` and `al_seats` (staff-only RLS; staff write only a table's number and link, never its
@@ -327,7 +327,7 @@ Where it stands (2026-11-09):
   host request. A campaign is one Sourcework project and each table a source in it (§8's two statements are reconciled this way).
   **Decided while building:** the card's second QR is made only with a whole printed card; once the facilitator sends, the conversation reads but
   does not change; retention for contact cards and raw audio waits for a report date (phase F) and is not guessed. **Not built:** the daily Ask
-  digest (no scheduler), the website's pages for all of the above (E), and reports and outcome links (F).
+  digest (no scheduler), the website's pages for all of the above (E, built 2026-11-13: see below), and reports and outcome links (F).
 
 - **E is built on the site** (`apps/site`, 2026-11-13; `apps/site/ROADMAP.md` -> *Listening: where it stands*): the table card's page
   `/listens/table/<token>` (redeemed by a press, never on load, so a link previewer cannot use up a card), the table's phone `/listens/session`
