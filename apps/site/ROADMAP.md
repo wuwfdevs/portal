@@ -36,10 +36,14 @@ tragedy). Measure the feedback loop first; **no click attribution**.
   is another collection), so what they draw today is unchanged.
 - The sample page has a Most popular List (it draws nothing on staging: see below).
 
-**Staging shows nothing until it is backfilled.** `analytics_content_days` was empty on staging on 2026-12-07 and the nightly job runs on
-production deployments only (production is not live until launch). To see a list on staging: `pnpm analytics:backfill --env preview --from
-<date> --apply` with `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` (the script runs outside Next, so the `popular` tag is not
-revalidated by it; the hour does it). No data was faked.
+**Staging runs on made-up figures** (owner, 2026-12-07: staging is test data, seed it). `analytics_content_days` was empty there and the
+nightly job runs on production deployments only. `scripts/staging-demo/popular-figures.sql` (run through the Supabase connector; it refuses any
+database without the demonstration story 900002) moves the nine demonstration stories' publication dates into the last four days (their paths
+keep the old dates) and replaces seven days of `preview` PostHog rows; it was run on 2026-12-08. **The figures go stale**: the list empties
+about three days after a run, so rerun it before a review. A real backfill (`pnpm analytics:backfill --env preview --from <date> --apply`, with
+`POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID`) replaces those days. **Staging's home page** has the Most popular List after the Local News
+run (written into `pages.sections` and the latest version row by SQL, as the rule for rewriting sections says); `homepageToSections` writes the
+same for a new home page.
 
 **Worth knowing:** over "the last day", only what was published yesterday can appear (the cut-off is the window's start, and the rollup lags a
 day), so a one-day list is often short. The 3-day default avoids that.
