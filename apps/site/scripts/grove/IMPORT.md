@@ -203,6 +203,10 @@ headline and at least 20 words in paragraphs; and that every picture on the page
 `src/lib/grove/import-check.ts`, pure and tested. Rehearsed on a local database on 2026-12-08 with synthetic pages: two imported
 stories passed, a third left out on purpose failed as `story.missing`.
 
+**Once production's check shows 0 failures, turn on the section 410s**: set `SECTION_STORIES_GONE = true` in `src/lib/gone.ts` and deploy. A
+section-story address no record owns (a partner or NPR story Grove carried) then answers 410 Gone instead of 404. Not before: until every
+WUWF story is in, a story still to come has the same shape and would be called gone.
+
 ## Author profiles follow the stories
 
 A profile is saved only when a story in the run credits that person (matched on `/people/<slug>`). Other people (NPR or other-station contributors who never wrote for WUWF) are skipped by rule and counted as `authorsSkippedByRule` in the report, not held. Their `/people/` addresses are not carried over; owner to decide whether they redirect.

@@ -72,7 +72,11 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   placement beside a listening question (the proposal is struck), and targeting by format or show and negative targeting wait for a sale and
   for the list templates (below), which move list pages' rail to bands of tiles as on the home page.
 - *Calendar:* ~~staff notice of a submission~~ (done 2026-12-08: a count beside Events > Community calendar > Events in the sidebar and a line above the events list, each a link to the list filtered to pending review, for staff with `content.write`; `lib/events/pending.ts`; no email), ~~an `.ics` download~~ (done 2026-12-08: "Add to calendar" on an event page, `/community-calendar/ics/<id>`, every date still to come as its own event in UTC, `lib/events/ics.ts`), "report a problem" (needs an address: waiting on the owner).
-- *Grove:* 410s for partner stories under section addresses and for the UWF webcasts; the corrections field; the alt-text and description pass;
+- *Grove:* ~~410s for the UWF webcasts~~ (done 2026-12-08: the 152 marked 410 in `standalone-dispositions.csv`, `lib/gone-webcasts.ts`, with their
+  own 410 page; the 24 marked `archive-page` still answer 404 until the archive page exists; six are recent Board of Trustees meetings, which a
+  record at the address would still win); 410s for partner stories under section addresses (**built, switched off**: `SECTION_STORIES_GONE`
+  in `lib/gone.ts`, to turn on once the import's post-import check is clean, since a WUWF story not yet imported has the same shape);
+  ~~the corrections field~~ (a Correction block instead, 2026-12-08); the alt-text and description pass;
   ~~the post-import check~~ (done 2026-12-08: `scripts/grove/check-import.ts`, IMPORT.md step 6); ~~live blogs' import and paging past 250~~ (done 2026-12-08: the importer saves a live blog and its updates, matched on Grove's post
   id, and adds only missing updates on a re-run; a blog of more than 250 updates continues at `/live-updates/<slug>/page/<n>`; running it needs
   the three live pages fetched again with `probe.ts fetch`). Not yet run on staging: the show move (`scripts/shows/consolidate.ts`) and the
