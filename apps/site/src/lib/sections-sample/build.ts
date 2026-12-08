@@ -109,9 +109,11 @@ export const SAMPLES: Record<string, Maker> = {
       refs.topicId !== undefined ? { source: 'stories', scope: 'topic', topic: refs.topicId } : { source: 'stories', scope: 'latest' },
       { source: 'shows' },
       { source: 'episodes', allShows: true },
+      // Most popular: draws nothing until the site's daily table holds enough reading (staging is empty until it is backfilled).
+      { source: 'stories', scope: 'latest', order: 'popular', popularDays: '3' },
     ]
     const picked = plan[toneIndex % plan.length]!
-    return { ...head(`${label} · ${String(picked.source)}`), ...picked, count: variant === 'lead' ? 4 : 6, moreLabel: 'All stories', moreHref: '/latest' }
+    return { ...head(`${label} · ${'order' in picked ? 'most popular stories' : String(picked.source)}`), ...picked, count: variant === 'lead' ? 4 : 6, moreLabel: 'All stories', moreHref: '/latest' }
   },
   sectionArtistIndex: ({ label }) => head(label, 'Every artist who has played RadioLive, from the shows. A search and an A to Z narrow the list.'),
   sectionBroadcastSchedule: ({ label }) => head(label, 'The week’s programs for each stream, from the Listen live settings and NPR Cadence.'),

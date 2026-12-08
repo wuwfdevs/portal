@@ -1732,6 +1732,15 @@ export interface SectionList {
    */
   show?: (number | null) | Production;
   /**
+   * Most popular: what readers and listeners spent real time with in the last days, recent days counting more, from the site's own daily figures (yesterday is the latest day). Only what was published in that time, and only what enough people read; when nothing qualifies the list shows nothing. No numbers are shown.
+   */
+  order?: ('newest' | 'popular') | null;
+  popularDays?: ('1' | '3' | '7') | null;
+  /**
+   * Stories that should not be promoted for being popular (a death, a tragedy). For short videos, a video made from one of these stories is left out.
+   */
+  leaveOut?: (number | Post)[] | null;
+  /**
    * How many to show, 1 to 12. A list of shows has every listed show.
    */
   count?: number | null;

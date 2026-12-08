@@ -37,7 +37,7 @@ import { DatesSection } from './Dates/Component'
 import { FeaturedRecord } from './FeaturedRecord/config'
 import { FeaturedRecordSection } from './FeaturedRecord/Component'
 import { List } from './List/config'
-import { ListSection } from './List/Component'
+import { ListSection, listClaim } from './List/Component'
 import { FrontPage } from './FrontPage/config'
 import { FrontPageSection, frontPageClaim } from './FrontPage/Component'
 import { NewsRun } from './NewsRun/config'
@@ -106,7 +106,7 @@ export const SECTION_BLOCKS: readonly SectionBlockEntry[] = [
   { dir: 'FeaturedRecord', block: FeaturedRecord, Component: FeaturedRecordSection },
   { dir: 'ProfileBand', block: ProfileBand, Component: ProfileBandSection },
   { dir: 'Cards', block: Cards, Component: CardsSection },
-  { dir: 'List', block: List, Component: ListSection },
+  { dir: 'List', block: List, Component: ListSection, claimRequest: listClaim },
   { dir: 'Dates', block: Dates, Component: DatesSection },
   { dir: 'BroadcastSchedule', block: BroadcastSchedule, Component: BroadcastScheduleSection },
   { dir: 'Quotes', block: Quotes, Component: QuotesSection },

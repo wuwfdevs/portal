@@ -24,8 +24,13 @@ describe('homepageToSections', () => {
   const { sections, notCarried } = homepageToSections(full)
   const of = (blockType: string) => sections.filter((s) => s.blockType === blockType)
 
-  it('writes the rethink\'s order: lead, Listens, feature, videos, the news runs, podcasts, and no panels', () => {
-    expect(sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen', 'sectionFellowshipFeature', 'sectionList', 'sectionNewsRun', 'sectionNewsRun', 'sectionShowSpotlight'])
+  it('writes the rethink\'s order: lead, Listens, feature, videos, the first news run, Most popular, the other runs, podcasts, and no panels', () => {
+    expect(sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen', 'sectionFellowshipFeature', 'sectionList', 'sectionNewsRun', 'sectionList', 'sectionNewsRun', 'sectionShowSpotlight'])
+  })
+  it('puts Most popular after the first full run and before the rows: the site\'s stories over 3 days, numbered, five', () => {
+    expect(sections[5]).toMatchObject({ id: 'home-most-popular', variant: 'numbered', source: 'stories', scope: 'latest', order: 'popular', popularDays: '3', count: 5, heading: { title: 'Most popular' } })
+    expect(sections[4]).toMatchObject({ blockType: 'sectionNewsRun', variant: 'lead' })
+    expect(sections[6]).toMatchObject({ blockType: 'sectionNewsRun', variant: 'row' })
   })
   it('puts WUWF Listens second, as the reporters\' questions on the soft lime ground, in the hub\'s own words', () => {
     expect(sections[1]).toMatchObject({ blockType: 'sectionListeningOpen', tone: 'softlime', variant: 'reporters', heading: { eyebrow: 'WUWF Listens', title: 'A reporter would like to hear from you' } })
@@ -56,12 +61,13 @@ describe('homepageToSections', () => {
   it('carries the feature, the videos and the podcasts\' choices', () => {
     expect(of('sectionFellowshipFeature')[0]).toMatchObject({ fellowship: 5, story: 14 })
     expect(of('sectionList')[0]).toMatchObject({ source: 'clips', count: 8, moreHref: '/video', series: 4 })
+    expect(of('sectionList')[1]).toMatchObject({ order: 'popular' })
     expect(of('sectionShowSpotlight')[0]).toMatchObject({ featuredShow: 21 })
     expect(of('sectionFeaturePanels')).toEqual([])
   })
   it('leaves out what is switched off, and a section that has no section or heading', () => {
     const off = homepageToSections({ fellowshipFeature: { enabled: false, fellowship: 5 }, videoRow: { enabled: false }, podcasts: { enabled: false }, radioLive: { enabled: false }, unearthing: { enabled: false }, newsModules: [{ heading: 'No section' }, { section: 4, heading: ' ' }] })
-    expect(off.sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen'])
+    expect(off.sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen', 'sectionList'])
   })
   it('writes only block types that are registered, each for the home set, with unique ids', () => {
     for (const s of sections) {
@@ -74,6 +80,6 @@ describe('homepageToSections', () => {
   it('says what the blocks do not carry over (the "Latest stories" stand-in), and carries a pinned video series', () => {
     expect(notCarried.join(' ')).toContain('Latest stories')
     expect(notCarried.join(' ')).not.toContain('series')
-    expect(homepageToSections(null).sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen', 'sectionList', 'sectionShowSpotlight'])
+    expect(homepageToSections(null).sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen', 'sectionList', 'sectionList', 'sectionShowSpotlight'])
   })
 })

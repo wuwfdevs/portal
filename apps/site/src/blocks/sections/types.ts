@@ -38,6 +38,11 @@ export interface SectionContext {
    */
   show?: { id: number | string }
   /**
+   * The story whose page these sections are drawn on, when they are drawn on one: a Most popular List leaves it out (a reader is never sent to the page they are on).
+   * Set from the record, never from the request. No route draws sections on a story's page yet, so it is unset everywhere today.
+   */
+  story?: { id: number | string }
+  /**
    * The request's query string, handed in by a coded route that has to answer it per request (`/support/ways?way=`, `/support/thanks?name=`), as
    * the page-record renderer's one input from the request. `undefined` on every page the cached catch-all serves. A block reads it only from
    * here, never from the request itself (PAGE-BLOCKS.md → Rendering).

@@ -12,6 +12,9 @@ import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 
 import { getCachedGlobal } from '@/utilities/getGlobals'
+import { stationYesterday } from '@/lib/analytics-rollup/days'
+import { popularRanking } from '@/lib/popular/load'
+import { pickPopular, POPULAR_TAG, windowStart } from '@/lib/popular/rank'
 import { loadCalendar } from '@/lib/events/load'
 import { zonedInstant } from '@/lib/events/schedule'
 import { loadDirectory } from '@/lib/shows/load'
@@ -23,7 +26,7 @@ import { clipsForSection } from '@/lib/video/section'
 import { getFellowshipHubAcknowledgments, getProductionHubAcknowledgments, getSeriesHubAcknowledgments } from '@/lib/underwriting/load'
 import type { AcknowledgmentLine } from '@/lib/underwriting/resolve'
 
-import type { CreditSpec, DatesSpec, FeaturedSpec, ListSpec } from './specs'
+import type { CreditSpec, DatesSpec, FeaturedSpec, ListSpec, PopularChoice } from './specs'
 import {
   artistListItem, episodeListItem, performanceDateItem, performanceListItem, productionFeatured, showListItem, storyFeatured, storyListItem, upcomingDates,
   DEFAULT_DURATION_HOURS, type DateItem, type FeaturedItem, type ListItem,
@@ -54,20 +57,72 @@ const readList = async (spec: Exclude<ListSpec, { source: 'performances' | 'arti
     const { latestEpisodes } = await loadDirectory()
     return latestEpisodes.slice(0, spec.count).map((e) => episodeListItem(e, e.showTitle)).filter((i): i is ListItem => i !== null)
   }
-  const where: Where =
-    spec.source === 'stories'
-      ? spec.scope === 'section'
-        ? { section: { equals: spec.id } }
-        : spec.scope === 'topic'
-          ? { categories: { equals: spec.id } }
-          : {}
-      : spec.source === 'episodes'
-        ? { and: [{ production: { equals: 'id' in spec ? spec.id : 0 } }, { format: { equals: 'audio' } }] }
-        : { format: { equals: 'video' } }
+  const where = postFilterOf(spec)
   const found = await payload.find({ collection: 'posts', where: voyager.length > 0 ? { and: [where, ...voyager] } : where, depth: 1, limit: spec.count, sort: '-publishedAt', overrideAccess: false, draft: false })
   return found.docs.map(storyListItem).filter((i): i is ListItem => i !== null)
 }
+/** The List's own filter on posts: its section or topic, one show's audio episodes, or video stories (stories of every kind for "the newest of everything"). */
+const postFilterOf = (spec: ListSpec): Where =>
+  spec.source === 'stories'
+    ? spec.scope === 'section'
+      ? { section: { equals: spec.id } }
+      : spec.scope === 'topic'
+        ? { categories: { equals: spec.id } }
+        : {}
+    : spec.source === 'episodes'
+      ? { and: [{ production: { equals: 'id' in spec ? spec.id : 0 } }, { format: { equals: 'audio' } }] }
+      : { format: { equals: 'video' } }
+
 const cachedList = unstable_cache(readList, ['section-list'], { revalidate: SECTION_REVALIDATE.list, tags: [...TAGS, 'section-data:list'] })
+
+type PopularPostSpec = Extract<ListSpec, { source: 'stories' | 'videos' } | { source: 'episodes'; id: number | string }> & { popular: PopularChoice }
+
+/**
+ * A Most popular list of posts (`lib/popular/rank.ts`): the ranked ids for the window, then the List's own read of them (its section, topic, show, the
+ * Voyager's scope; published and readable only, `overrideAccess: false`), then the pure pick (rank order, published since the window began, the editor's
+ * left-out stories gone, at most `count`). A ranked id that is no longer published is simply not found. Nothing ranked: nothing shown, never the newest.
+ */
+const readPopularList = async (spec: PopularPostSpec, yesterday: string): Promise<ListItem[]> => {
+  const { to, ids: ranked } = await popularRanking('post', spec.popular.days, yesterday)
+  if (ranked.length === 0) return []
+  const since = windowStart(to, spec.popular.days)
+  const voyager: Where[] = 'voyager' in spec && spec.voyager ? [{ publishingIdentity: { equals: (await voyagerIdentityId()) ?? 0 } }] : []
+  const payload = await getPayload({ config: configPromise })
+  const found = await payload.find({
+    collection: 'posts',
+    where: { and: [postFilterOf(spec), ...voyager, { id: { in: ranked } }, { publishedAt: { greater_than_equal: since.toISOString() } }] },
+    depth: 1,
+    limit: ranked.length,
+    pagination: false,
+    overrideAccess: false,
+    draft: false,
+  })
+  return pickPopular(
+    ranked.map((contentId) => ({ contentId })),
+    found.docs,
+    { since, leaveOut: spec.popular.leaveOut, count: spec.count },
+  )
+    .map(storyListItem)
+    .filter((i): i is ListItem => i !== null)
+}
+const cachedPopularList = unstable_cache(readPopularList, ['section-list-popular'], { revalidate: SECTION_REVALIDATE.list, tags: [...TAGS, 'section-data:list', POPULAR_TAG] })
+
+/** Most popular short videos: the ranked clips among those the List would show (the Voyager's, a section's), by the same pick; a clip is left out by its story. */
+const readPopularClips = async (spec: Extract<ListSpec, { source: 'clips' }> & { popular: PopularChoice }, yesterday: string): Promise<ClipView[]> => {
+  const { to, ids: ranked } = await popularRanking('clip', spec.popular.days, yesterday)
+  if (ranked.length === 0) return []
+  const all = (await loadClips()).filter((c) => !spec.voyager || c.voyager)
+  const pool = spec.scope === 'section' ? clipsForSection(all, spec.id, all.length) : all
+  return pickPopular(
+    ranked.map((contentId) => ({ contentId })),
+    pool,
+    { since: windowStart(to, spec.popular.days), leaveOut: spec.popular.leaveOut, count: spec.count, storyOf: (c) => c.storyId ?? null },
+  )
+}
+const cachedPopularClips = unstable_cache(readPopularClips, ['section-clips-popular'], { revalidate: SECTION_REVALIDATE.list, tags: [...TAGS, 'section-data:list', 'clips', POPULAR_TAG] })
+
+/** The station's yesterday by the cached clock: the last day a Most popular window can hold (the rollup closes a day overnight). */
+const popularYesterday = async (): Promise<string> => stationYesterday(new Date(await sectionClock()))
 
 const readClips = async (spec: Extract<ListSpec, { source: 'clips' }>): Promise<ClipView[]> => {
   // On The Voyager's pages only the clips of a Voyager story (a clip has no identity of its own: it takes its story's).
@@ -79,6 +134,7 @@ const cachedClips = unstable_cache(readClips, ['section-clips'], { revalidate: S
 
 /** The short videos a List of clips shows: the newest, or the ones whose story is in a section. Empty when there are none. */
 export async function loadClipList(spec: Extract<ListSpec, { source: 'clips' }>): Promise<ClipView[]> {
+  if (spec.popular) return cachedPopularClips({ ...spec, popular: spec.popular }, await popularYesterday())
   return cachedClips(spec)
 }
 
@@ -126,6 +182,9 @@ const cachedPerformances = unstable_cache(readPerformances, ['section-performanc
 
 /** The entries a List shows. An empty list (nothing published, a deleted section) is `[]`. */
 export async function loadList(spec: ListSpec): Promise<ListItem[]> {
+  if ((spec.source === 'stories' || spec.source === 'videos' || (spec.source === 'episodes' && 'id' in spec)) && spec.popular) {
+    return cachedPopularList(spec as PopularPostSpec, await popularYesterday())
+  }
   if (spec.source === 'performances') return cachedPerformances(spec, await sectionClock())
   if (spec.source === 'artists') return cachedArtists(spec, await sectionClock())
   return cachedList(spec)
