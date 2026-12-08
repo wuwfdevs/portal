@@ -125,7 +125,7 @@ export interface ContentAttentionEvent {
  * section's, topic's or person's list of stories (`section`, `topic`, `person`, the record's id), a calendar event (`event`) and the lists that
  * have no record (`list`, one of `LIST_PAGES`).
  */
-export const PAGE_KINDS = ['home', 'page', 'section', 'topic', 'person', 'event', 'list'] as const
+export const PAGE_KINDS = ['home', 'page', 'section', 'topic', 'person', 'event', 'list', 'episodes'] as const
 export type PageKind = (typeof PAGE_KINDS)[number]
 /**
  * The `list` pages, by a fixed name: every story (`/latest`), search and the community calendar. `/video` is not one: its reading goes to the

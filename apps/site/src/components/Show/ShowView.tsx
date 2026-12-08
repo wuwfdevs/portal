@@ -6,6 +6,7 @@ import { AuthorBox, Chip } from '@/components/Article/Parts'
 import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 import { AudioPlayerBlock } from '@/blocks/AudioPlayer/Component'
+import { episodesHref } from '@/lib/shows/episodes-route'
 import { formatDuration, formatLongDate } from '@/lib/format'
 import { audioOf, type ShowData } from '@/lib/shows/load'
 import { episodeLabel } from '@/lib/shows/seasons'
@@ -127,7 +128,14 @@ export function ShowView({ data, independenceHref }: { data: ShowData; independe
               })}
             </ol>
           )}
-          {totalEpisodes > episodes.length && <p className="mt-4 text-sm text-ink-3">Showing the {episodes.length} newest of {totalEpisodes} episodes.</p>}
+          {totalEpisodes > episodes.length && show.path && (
+            <p className="mt-4 text-base text-ink-3">
+              Showing the {episodes.length} newest of {totalEpisodes} episodes.{' '}
+              <Link className="font-semibold text-wuwf-blue-700 underline" href={episodesHref(show.path)}>
+                See all {totalEpisodes}
+              </Link>
+            </p>
+          )}
         </section>
       )}
 

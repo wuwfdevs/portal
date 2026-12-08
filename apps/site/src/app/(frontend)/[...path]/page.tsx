@@ -16,6 +16,7 @@ import { ContentSeen } from '@/components/Analytics/ContentSeen'
 import { PageSeen } from '@/components/Analytics/PageSeen'
 import { listPageRef, pageRefOf } from '@/lib/analytics/pages'
 import { showContentRef, storyContentRef } from '@/lib/analytics/engagement'
+import { ShowEpisodesView } from '@/components/Show/ShowEpisodesView'
 import { ThemedListView } from '@/components/Show/themed/ThemedListView'
 import { ThemedShowView } from '@/components/Show/themed/ThemedShowView'
 import { ThemedSupportView } from '@/components/Show/themed/ThemedSupportView'
@@ -29,7 +30,8 @@ import { topUnitHeldBack } from '@/lib/placements/exclusions'
 import { loadListPlacements } from '@/lib/placements/load'
 import { pathFromSegments } from '@/lib/paths'
 import { CODED_SHELL_PATHS } from '@/lib/page-sets/shells'
-import { loadShowByPath, type ShowData } from '@/lib/shows/load'
+import { parseEpisodesPath } from '@/lib/shows/episodes-route'
+import { loadShowByPath, loadShowEpisodes, type ShowData, type ShowEpisodesPage } from '@/lib/shows/load'
 import { parseShowSubpage, type ShowSubpage } from '@/lib/shows/subpaths'
 import { loadMembersListeningLevel, loadStationLevels, loadThemedShow, type ThemedShowData } from '@/lib/shows/themed-load'
 import { showThemeOf } from '@/lib/shows/themes'
@@ -70,6 +72,7 @@ type Result =
   | { kind: 'show'; data: ShowData; url: string }
   | { kind: 'themed-show'; data: ThemedShowData; url: string }
   | { kind: 'themed-subpage'; data: ThemedShowData; subpage: ShowSubpage; url: string }
+  | { kind: 'show-episodes'; data: ShowEpisodesPage; url: string }
   | { kind: 'event'; data: EventPageData; url: string }
   | { kind: 'miss'; url: string }
 
@@ -113,6 +116,13 @@ const resolveRequest = cache(async (joined: string, draft: boolean): Promise<Res
     const full = { notes: sub.subpage === 'field-notes' ? 100 : 1, archive: sub.subpage === 'archive' ? 200 : 1 }
     const themed = await loadThemedShow(sub.showPath, full)
     if (themed) return { kind: 'themed-subpage', data: themed, subpage: sub.subpage, url: path }
+  }
+
+  // Every episode of a show, a page at a time, at the show's address plus /episodes (and /episodes/page/<n>).
+  const episodesList = parseEpisodesPath(path)
+  if (episodesList) {
+    const data = await loadShowEpisodes(episodesList.showPath, episodesList.page)
+    if (data) return { kind: 'show-episodes', data, url: path }
   }
 
   // A community-calendar event at its own address.
@@ -184,6 +194,13 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
         <ThemedShowView data={result.data} independenceHref={await independenceHrefOf()} />
       </>
     )
+  if (result.kind === 'show-episodes')
+    return (
+      <>
+        {!draft && <PageSeen page={pageRefOf('episodes', result.data.show.id)} />}
+        <ShowEpisodesView data={result.data} />
+      </>
+    )
   if (result.kind === 'themed-subpage') {
     if (result.subpage === 'support') return <ThemedSupportView data={result.data} levels={await loadStationLevels()} membersLevel={await loadMembersListeningLevel()} />
     return <ThemedListView data={result.data} list={result.subpage} />
@@ -213,6 +230,11 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const { path: segments } = await paramsPromise
   const result = await resolveRequest((segments ?? []).join('/'), draft)
   if (result.kind === 'post') return generateStoryMeta(result.doc)
+  if (result.kind === 'show-episodes') {
+    const { show, page } = result.data
+    const title = `All episodes${page > 1 ? ` (page ${page})` : ''} · ${show.title}`
+    return { title, alternates: { canonical: result.url }, openGraph: mergeOpenGraph({ title, url: result.url }) }
+  }
   if (result.kind === 'themed-subpage') {
     const { show } = result.data
     const title = result.subpage === 'support' ? `Support ${show.title}` : `${result.subpage === 'archive' ? 'The Archive' : 'Field Notes'} · ${show.title}`

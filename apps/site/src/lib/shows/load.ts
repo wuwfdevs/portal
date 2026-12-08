@@ -8,6 +8,7 @@ import { CARD_FIELDS, type HomeStory } from '@/lib/homepage/story'
 import { getProductionHubAcknowledgments } from '@/lib/underwriting/load'
 import type { AcknowledgmentLine } from '@/lib/underwriting/resolve'
 
+import { EPISODES_LIST_SIZE } from './episodes-route'
 import { showLine } from './line'
 
 const named = <T extends object>(v: T | string | number | null | undefined): T | null => (v && typeof v === 'object' ? v : null)
@@ -87,3 +88,24 @@ export const loadDirectory = cache(async (): Promise<DirectoryData> => {
 
 /** The audio file on an episode when it was loaded, or null. */
 export const audioOf = (e: Pick<Episode, 'featuredAudio'>): Audio | null => named<Audio>(e.featuredAudio as never)
+
+export interface ShowEpisodesPage {
+  show: Pick<Production, 'id' | 'title' | 'path' | 'tagline' | 'kind'>
+  episodes: Episode[]
+  page: number
+  totalPages: number
+  totalEpisodes: number
+}
+
+/**
+ * One page of an original show's episodes, newest first (`<show>/episodes`), or null when the address is not a show, the show is syndicated
+ * (it has no episodes), or the page is past the last. Read through access control: only published episodes.
+ */
+export const loadShowEpisodes = cache(async (showPath: string, page: number): Promise<ShowEpisodesPage | null> => {
+  const payload = await getPayload({ config: configPromise })
+  const show = (await payload.find({ collection: 'productions', where: { path: { equals: showPath } }, limit: 1, depth: 0, overrideAccess: false, select: { title: true, path: true, tagline: true, kind: true } })).docs[0]
+  if (!show || show.kind === 'syndicated') return null
+  const eps = await payload.find({ collection: 'posts', depth: 1, draft: false, limit: EPISODES_LIST_SIZE, page, overrideAccess: false, select: EPISODE_FIELDS, sort: '-publishedAt', where: episodesOf(show.id) as never })
+  if (page > 1 && eps.docs.length === 0) return null
+  return { show, episodes: eps.docs as Episode[], page, totalPages: Math.max(1, eps.totalPages), totalEpisodes: eps.totalDocs }
+})

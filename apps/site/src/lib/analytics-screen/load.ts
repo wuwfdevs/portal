@@ -12,6 +12,7 @@ import { deploymentEnvironment, rangeUniquesQuery, rollupQueries, ROLLUP_ENVIRON
 import { loadContentMeta, postIdsOf, runRollupQueries } from '@/lib/analytics-rollup/run'
 import { shapeDay, VISIT_DIMENSIONS, type ContentDayRow, type ContentMeta, type ContentVisitRow, type PageDayRow, type SupportDayRow } from '@/lib/analytics-rollup/shape'
 import { earliestDay, formClicksBefore, readContentVisits, readPages, readPostSeries, readRange, readSupportDay, readSupportRange, type SupportDay } from '@/lib/analytics-rollup/store'
+import { episodesHref } from '@/lib/shows/episodes-route'
 import { listHref } from '@/lib/lists/route'
 import { retentionDays, uniquesPlan } from '@/lib/analytics-rollup/uniques'
 import { posthogProjectUrl, posthogReadConfig, runHogQL, type PostHogReadConfig } from '@/lib/audience-report/posthog-api'
@@ -294,7 +295,7 @@ async function pageInfo(payload: Payload, keys: Iterable<PageKey>): Promise<Map<
     }
     if (/^\d{1,10}$/.test(id)) byKind.set(kind, [...(byKind.get(kind) ?? []), Number(id)])
   }
-  const find = async (collection: 'pages' | 'sections' | 'categories' | 'contributors' | 'events', list: number[], select: Record<string, true>) =>
+  const find = async (collection: 'pages' | 'sections' | 'categories' | 'contributors' | 'events' | 'productions', list: number[], select: Record<string, true>) =>
     list.length
       ? ((await payload.find({ collection, depth: 0, limit: list.length, pagination: false, overrideAccess: true, select: select as never, where: { id: { in: list } } })).docs as unknown as Record<string, unknown>[])
       : []
@@ -323,6 +324,15 @@ async function pageInfo(payload: Payload, keys: Iterable<PageKey>): Promise<Map<
         label,
       })
     }
+  }
+  // A show's "All episodes" list (`<show>/episodes`), measured under the show's id.
+  for (const d of await find('productions', byKind.get('episodes') ?? [], { title: true, path: true })) {
+    out.set(`page:episodes:${d.id}`, {
+      title: `All episodes · ${String(d.title ?? '')}`,
+      href: typeof d.path === 'string' && d.path.startsWith('/') ? episodesHref(d.path) : null,
+      adminHref: `/admin/collections/productions/${d.id}`,
+      label: 'Episodes list',
+    })
   }
   for (const d of await find('events', byKind.get('event') ?? [], { title: true, path: true })) {
     out.set(`page:event:${d.id}`, {
