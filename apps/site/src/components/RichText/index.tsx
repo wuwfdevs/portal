@@ -16,6 +16,7 @@ import type {
   AudioPlayerBlock as AudioPlayerBlockProps,
   BannerBlock as BannerBlockProps,
   CallToActionBlock as CTABlockProps,
+  CorrectionBlock as CorrectionBlockProps,
   DataVizBlock as DataVizBlockProps,
   EmbedBlock as EmbedBlockProps,
   GalleryBlock as GalleryBlockProps,
@@ -30,6 +31,7 @@ import type {
 import { AudioPlayerBlock } from '@/blocks/AudioPlayer/Component'
 import { BannerBlock } from '@/blocks/Banner/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
+import { CorrectionBlock } from '@/blocks/Correction/Component'
 import { DataVizBlock } from '@/blocks/DataViz/Component'
 import { EmbedBlock } from '@/blocks/Embed/Component'
 import { GalleryBlock } from '@/blocks/Gallery/Component'
@@ -54,6 +56,7 @@ type NodeTypes =
       | GalleryBlockProps
       | PullQuoteBlockProps
       | LinkLineBlockProps
+      | CorrectionBlockProps
       | ListeningAskBlockProps
       | EmbedBlockProps
       | DataVizBlockProps
@@ -83,6 +86,7 @@ const convertersFor = (framing: PlacementVariant): JSXConvertersFunction<NodeTyp
     gallery: ({ node }) => <GalleryBlock {...node.fields} />,
     pullQuote: ({ node }) => <PullQuoteBlock {...node.fields} />,
     linkLine: ({ node }) => <LinkLineBlock {...node.fields} />,
+    correction: ({ node }) => <CorrectionBlock {...node.fields} />,
     listeningAsk: ({ node }) => <ListeningAskBlock {...node.fields} framing={framing} />,
     embed: ({ node }) => <EmbedBlock {...node.fields} />,
     dataViz: ({ node }) => <DataVizBlock {...node.fields} />,

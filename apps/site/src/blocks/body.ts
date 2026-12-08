@@ -1,6 +1,7 @@
 import { AudioPlayer } from './AudioPlayer/config'
 import { Banner } from './Banner/config'
 import { Code } from './Code/config'
+import { Correction } from './Correction/config'
 import { DataViz } from './DataViz/config'
 import { Embed } from './Embed/config'
 import { Gallery } from './Gallery/config'
@@ -21,8 +22,9 @@ import { Widget } from './Widget/config'
  * One block is NOT from the census element list: `linkLine`, a short label and a link. Grove had no such element; editors
  * typed a bold "RELATED:" and a link, or a centred "Support Local Stories. Donate Here." line, into a paragraph. The
  * converter recognizes exactly those two patterns and builds this block from them (owner decisions, 2026-11-03).
+ * `correction` (a correction, update or editor's note, dated) is the owner's too (2026-12-08): a block rather than a field on the story.
  */
-export const bodyBlocks = [Banner, Code, MediaBlock, Gallery, PullQuote, LinkLine, ListeningAsk, Embed, DataViz, AudioPlayer, VideoPlayer, Widget, LegacyHtml]
+export const bodyBlocks = [Banner, Code, MediaBlock, Gallery, PullQuote, LinkLine, Correction, ListeningAsk, Embed, DataViz, AudioPlayer, VideoPlayer, Widget, LegacyHtml]
 
 /** What can open a story: one picture, one gallery or one video. The same definitions as the body, defined once. */
 export const featuredMediaBlocks = [MediaBlock, Gallery, VideoPlayer, Embed]

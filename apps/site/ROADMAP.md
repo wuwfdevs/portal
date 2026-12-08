@@ -79,8 +79,10 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   per kind (a page set whose blocks read their subject from the page context, as a show's home does), with a per-subject page of its own as
   an override, page 2 onward the plain list, list placements as bands of tiles owned by the set (no rail), and a Templates sub-heading under
   Pages. Stories and episodes stay coded.
-- *Corrections:* a story block (Correction, Update or Editor's note; a date and the words), listed in the story's structured data; the Grove
-  converter maps `updatesCorrections` into it. No corrections field (owner, 2026-12-08).
+- ~~*Corrections:* a story block~~ (done 2026-12-08: the `correction` body block, Correction, Update or Editor's note, a date and the words,
+  `blocks/Correction`, `lib/corrections.ts`; a story's corrections are its NewsArticle `correction` entries). No corrections field (owner,
+  2026-12-08). The Grove converter still holds a story with `updatesCorrections` (`story.corrections-not-supported`): no census story had
+  one, so the shape to map is unknown; map it into the block when one is seen.
 - *Phase 7:* the owner granted a one-time exception (2026-12-08) to edit the pushed migrations that read the retired globals, so the
   globals and their tables can be dropped (production is still empty, so only replays change).
 ## Most popular: an ordering for the List block (2026-12-07; built on `claude/jolly-goodall-67opwj`)

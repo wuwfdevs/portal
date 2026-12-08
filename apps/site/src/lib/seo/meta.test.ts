@@ -113,6 +113,13 @@ describe('storySeoInputOf', () => {
     expect(storySeoInputOf(post, SITE).modifiedAt).toBe('2024-05-02T09:00:00Z')
     expect(storySeoInputOf({ ...post, legacy: null }, SITE).modifiedAt).toBe('2026-11-03T12:00:00Z')
   })
+
+  it('lists a story\'s corrections, from Correction blocks in its body, in its NewsArticle data', () => {
+    const content = { root: { type: 'root', children: [{ type: 'block', fields: { blockType: 'correction', kind: 'correction', date: '2026-12-01T12:00:00Z', text: 'Fixed a name.' } }, { type: 'block', fields: { blockType: 'correction', kind: 'update', date: '2026-12-02T12:00:00Z', text: 'More.' } }] } }
+    const schema = storySchema(storySeoInputOf({ ...post, content }, SITE))
+    expect(schema.correction).toEqual([{ '@type': 'CorrectionComment', text: 'Fixed a name.', datePublished: '2026-12-01T12:00:00Z' }])
+    expect(storySchema(storySeoInputOf(post, SITE)).correction).toBeUndefined()
+  })
   it('names the loaded authors and section, and takes the picture from the lead', () => {
     const i = storySeoInputOf(post, SITE)
     expect(i.authors).toEqual(['A Reporter'])

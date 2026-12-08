@@ -11907,6 +11907,27 @@ export interface LinkLineBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CorrectionBlock".
+ */
+export interface CorrectionBlock {
+  /**
+   * A correction fixes something the story got wrong; an update adds what has happened since.
+   */
+  kind: 'correction' | 'update' | 'editorsNote';
+  /**
+   * When the story was changed.
+   */
+  date: string;
+  /**
+   * For example: "An earlier version of this story misspelled the commissioner's name."
+   */
+  text: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'correction';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ListeningAskBlock".
  */
 export interface ListeningAskBlock {
