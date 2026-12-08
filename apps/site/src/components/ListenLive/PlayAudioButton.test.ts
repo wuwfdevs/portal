@@ -21,6 +21,8 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const draw = (props: Partial<React.ComponentProps<typeof PlayAudioButton>> = {}) =>
+  // The provider's `children` prop is required by its type, so it goes in the props.
+  // eslint-disable-next-line react/no-children-prop
   render(React.createElement(PlayerProvider, { channels: [fm], children: React.createElement(PlayAudioButton, { track, ...props }) }))
 
 describe('PlayAudioButton', () => {
