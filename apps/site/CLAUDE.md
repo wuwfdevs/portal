@@ -189,8 +189,10 @@ runs beside Grove, not instead of it. Rules for anything touching bodies or iden
 - **Stable identity:** every migrated record keeps `legacy.legacyPath` and `legacy.groveId` (Grove's `contentId`), and
   `legacy.nprId` when it has one. Preserve
   the source's published and modified dates; never use import time.
-- **NPR and wire stories (`source` ≠ `wuwf`) are not WUWF's to archive separately or alter** beyond headline, teaser
-  and description. They are re-pulled from NPR, not migrated as our own.
+- **NPR and wire stories (`source` ≠ `wuwf`) are not WUWF's to archive separately.** They are re-pulled from NPR, not migrated as our
+  own. **Editors may edit them like any other story** (owner, 2026-12-08, replacing "not ours to alter beyond headline, teaser and
+  description"); a re-check against the original must keep an editor's changes, a story NPR restricts is still blanked, and its canonical
+  address stays the original's.
 - **The block set comes from the data.** The data is Grove's public `?_renderer=json` view of each page (NPR offers no bulk
   export); it is converted to Payload before migrating. The owner's migration plan governs scope (WUWF-originated
   content only; wire stories are URL exceptions); Payload needs a block for everything Grove/Brightspot does, and stories must be able to use them as in

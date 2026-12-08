@@ -36,6 +36,8 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     reuseExistingServer: true,
-    url: 'http://localhost:3000',
+    // Readiness is the sitemap, which answers 200 on any database: the home page is a 404 until a home page record exists, and
+    // Playwright waits forever for a page that answers 404.
+    url: 'http://localhost:3000/sitemap.xml',
   },
 })

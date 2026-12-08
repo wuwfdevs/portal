@@ -206,13 +206,13 @@ export const Posts: CollectionConfig<'posts'> = {
       defaultValue: 'wuwf',
       options: [
         { label: 'WUWF', value: 'wuwf' },
-        { label: 'NPR (not ours to alter)', value: 'npr' },
+        { label: 'NPR', value: 'npr' },
         { label: 'Wire or partner', value: 'wire' },
       ],
       admin: {
         position: 'sidebar',
         description:
-          'NPR and wire stories are not WUWF\'s to archive separately or alter beyond headline, teaser and description. They are re-pulled from NPR, not migrated as our own.',
+          'NPR and wire stories are not WUWF\'s to archive separately: they are re-pulled from NPR, not migrated as our own. Editors may edit them like any other story.',
       },
     },
     {

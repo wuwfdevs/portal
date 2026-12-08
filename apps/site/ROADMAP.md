@@ -48,24 +48,38 @@ read as current but was stale, it now carries a dated note. Add to this list whe
 
 **Code that can be done in the repository**
 
-- *Members:* audio blocks inside a members-only story's body still use the staff-only file address (`blocks/AudioPlayer`); a staff list of
+- *Members:* ~~audio blocks inside a members-only story's body still use the staff-only file address~~ (done 2026-12-08: `blocks/AudioPlayer` plays a members-only file from `/account/files/audio/<id>`); a staff list of
   claims not yet used; the themed show pages' feed links ("Get your feed") and the support page's mention of the members' feed; the per-show
   podcast feed settings (Apple category, explicit, episodic or serial; `lib/shows/feed.ts` hard-codes them).
-- *Compliance:* the community calendar's submission form lacks the IT-04 notice (`PolicyNotice`).
+- ~~*Compliance:* the community calendar's submission form lacks the IT-04 notice (`PolicyNotice`).~~ Done 2026-12-08.
 - *Cleanup (`PAGE-BLOCKS.md` phase 7):* drop the `homepage`, `sponsorship`, `support-page` and three hub globals; remove the `blocks`
   template, `RenderBlocks` and `heros/`; retire `themeColors` on publishing identities.
 - *Analytics:* the listening events and the rest of the taxonomy (`newsletter_subscribed`, `feed_activated`, `account_created`, ...; `ANALYTICS.md`
   item 5); data-center ranges and rate limits in the counter's filter.
-- *Site:* events in the sitemap, and `/posts` taken out of it (`lib/seo/sitemap-data.ts`, it redirects); a people index; the "This story started
-  with your answers" strip; the gallery page; the clip strip on topic and person pages; read-only enforcement for NPR and wire stories;
-  `EmbedBlock`'s doubled `allowFullScreen`; the starter's e2e test, which expects the starter's title and fails.
-- *Placements:* exclusions, targeting by format or show, a "where this shows" preview and a conflicts view.
+- *Site:* ~~events in the sitemap, and `/posts` taken out of it~~ (done 2026-12-08: `events.xml` lists the calendar and every published event that has not ended; `/latest` replaces `/posts`); a people index; the "This story started
+  with your answers" strip (with listening phase F); ~~the gallery page~~ (one Grove address: a page record or a redirect, no code); the clip
+  strip on topic and person pages (becomes a block on the list templates, below); ~~read-only enforcement for NPR and wire stories~~ (owner,
+  2026-12-08: **NPR and wire stories are editable like any other story**; nothing re-writes a published story's words today (the re-check only
+  sends a story NPR restricts back to draft), and the story-body converter, when built, must keep an editor's changes); ~~`EmbedBlock`'s doubled `allowFullScreen`~~ (done 2026-12-08); ~~the starter's e2e test~~ (done 2026-12-08: it checks
+  the station's title, header and footer, `/posts` → `/latest` and the sitemap index; Playwright waits on `/sitemap.xml`, since `/` is a 404
+  until a home page exists).
+- *Placements:* a "where this shows" preview and a conflicts view. **Not built, by the owner's word (2026-12-08):** no rule against a
+  placement beside a listening question (the proposal is struck), and targeting by format or show and negative targeting wait for a sale and
+  for the list templates (below), which move list pages' rail to bands of tiles as on the home page.
 - *Calendar:* staff notice of a submission, an `.ics` download, "report a problem".
 - *Grove:* 410s for partner stories under section addresses and for the UWF webcasts; the corrections field; the alt-text and description pass;
   the post-import check; live blogs' import and paging past 250. Not yet run on staging: the show move (`scripts/shows/consolidate.ts`) and the
   link map.
 - *Unearthing:* the locations pipeline, coordinates for staging's sites, an "All episodes" page.
 - *Listening phase F:* reports and outcome links, starting on the Portal.
+- *Templates (owner, 2026-12-08; design on a canvas first):* section, topic, person, show and fellowship pages drawn from one template page
+  per kind (a page set whose blocks read their subject from the page context, as a show's home does), with a per-subject page of its own as
+  an override, page 2 onward the plain list, list placements as bands of tiles owned by the set (no rail), and a Templates sub-heading under
+  Pages. Stories and episodes stay coded.
+- *Corrections:* a story block (Correction, Update or Editor's note; a date and the words), listed in the story's structured data; the Grove
+  converter maps `updatesCorrections` into it. No corrections field (owner, 2026-12-08).
+- *Phase 7:* the owner granted a one-time exception (2026-12-08) to edit the pushed migrations that read the retired globals, so the
+  globals and their tables can be dropped (production is still empty, so only replays change).
 ## Most popular: an ordering for the List block (2026-12-07; built on `claude/jolly-goodall-67opwj`)
 
 **The owner's decisions (2026-12-07, do not reopen):** the name is **"Most popular"**, never "Top stories" (The Briefing is the editors' top

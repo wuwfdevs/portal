@@ -57,7 +57,6 @@ export const EmbedBlock: React.FC<EmbedBlockProps & { className?: string }> = as
   const frame = (
     <iframe
       allow={embedAllow(embed.shape)}
-      allowFullScreen={embed.shape !== 'audio'}
       className="size-full border-0"
       loading="lazy"
       referrerPolicy={EMBED_REFERRER_POLICY}

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import React, { useActionState, useEffect, useRef } from 'react'
 
 import { submitEvent, type FormState } from '@/app/(frontend)/community-calendar-event-submission/actions'
+import { PolicyNotice } from '@/components/Account/PolicyNotice'
 import { HONEYPOT_FIELD, TOKEN_FIELD } from '@/lib/events/abuse'
 
 // The public form for the community calendar. It posts to a server action, so it works without a script: the one-time and
@@ -419,6 +420,7 @@ export function SubmissionForm({ categories, initialToken, today }: { categories
         <p className="text-sm text-ink-3">
           WUWF staff may edit what is announced and decide which announcements are listed, and may reject any that do not serve the community. All submissions are reviewed before they appear on this site or are announced on air.
         </p>
+        <PolicyNotice />
         <button className="inline-flex min-h-12 items-center justify-center self-start rounded-sm bg-wuwf-blue-700 px-8 text-base font-bold text-surface hover:bg-wuwf-blue-600 disabled:opacity-60" disabled={pending} type="submit">
           {pending ? 'Sending…' : 'Send event'}
         </button>

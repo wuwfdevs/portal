@@ -8,6 +8,7 @@ import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
+import { stationToday } from '@/lib/events/schedule'
 import { listHref } from '@/lib/lists/route'
 import { pagePath } from '@/lib/paths'
 import { sitemapEntry } from '@/lib/seo/meta'
@@ -57,7 +58,7 @@ export const getPostsChunk = unstable_cache(
   { tags: ['posts-sitemap'] },
 )
 
-/** Standard pages, the home page and the two fixed addresses. The fixed ones carry no `lastmod`: there is no true date for them. */
+/** Standard pages, the home page and the fixed addresses. The fixed ones carry no `lastmod`: there is no true date for them. */
 export const getPagesEntries = unstable_cache(
   async (): Promise<SitemapUrl[]> => {
     const payload = await getPayload({ config })
@@ -72,7 +73,8 @@ export const getPagesEntries = unstable_cache(
       where: published,
       select: { slug: true, path: true, isHome: true, updatedAt: true, publishedAt: true, legacy: { groveId: true, legacyPath: true, modifiedAt: true } },
     })
-    const fixed: SitemapUrl[] = [{ loc: `${base}${pagePath('search')}` }, { loc: `${base}/posts` }]
+    // `/latest` is every story (`/posts` only redirects to it, so it is not listed).
+    const fixed: SitemapUrl[] = [{ loc: `${base}${pagePath('search')}` }, { loc: `${base}${listHref('latest', 'latest')}` }]
     const pages = results.docs.flatMap((page) => {
       const entry = sitemapEntry(page.isHome ? { ...page, path: '/' } : page, base)
       return entry ? [entry] : []
@@ -144,8 +146,34 @@ export const getRadioLiveEntries = unstable_cache(
   { tags: ['radiolive-sitemap'], revalidate: SLOW_REVALIDATE },
 )
 
+/**
+ * The community calendar and every published event that has not ended (its last date is today or later, station time). A past
+ * event's page stays up, but it is not worth a crawler's visit. `lastmod` is the event's last save.
+ */
+export const getEventEntries = unstable_cache(
+  async (): Promise<SitemapUrl[]> => {
+    const payload = await getPayload({ config })
+    const base = siteUrl()
+    const found = await payload.find({
+      collection: 'events',
+      overrideAccess: false,
+      draft: false,
+      depth: 0,
+      limit: 5000,
+      pagination: false,
+      sort: 'firstDate',
+      where: { and: [published, { lastDate: { greater_than_equal: stationToday(new Date()) } }, { path: { exists: true } }] },
+      select: { path: true, updatedAt: true },
+    })
+    const events = found.docs.flatMap((e) => (e.path ? [{ loc: `${base}${e.path}`, ...(e.updatedAt ? { lastmod: e.updatedAt } : {}) }] : []))
+    return events.length > 0 ? [{ loc: `${base}/community-calendar` }, ...events] : []
+  },
+  ['sitemap-events'],
+  { revalidate: SLOW_REVALIDATE },
+)
+
 /** The files the index lists right now. */
 export async function getIndexRequests(): Promise<SitemapRequest[]> {
-  const [posts, pages, lists, shows, video, radiolive] = await Promise.all([countPosts(), getPagesEntries(), getListEntries(), getShowEntries(), getVideoEntries(), getRadioLiveEntries()])
-  return indexRequests({ posts, pages: pages.length, lists: lists.length, shows: shows.length, video: video.length, radiolive: radiolive.length })
+  const [posts, pages, lists, shows, video, radiolive, events] = await Promise.all([countPosts(), getPagesEntries(), getListEntries(), getShowEntries(), getVideoEntries(), getRadioLiveEntries(), getEventEntries()])
+  return indexRequests({ posts, pages: pages.length, lists: lists.length, shows: shows.length, video: video.length, radiolive: radiolive.length, events: events.length })
 }

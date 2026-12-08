@@ -5,13 +5,14 @@ import type { AudioPlayerBlock as AudioPlayerBlockProps } from '@/payload-types'
 import { Media } from '@/components/Media'
 import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { formatDuration } from '@/lib/format'
+import { memberFileHref } from '@/lib/members/file-href'
 import { trackFromAudio } from '@/lib/player/track'
 import { cn } from '@/utilities/ui'
 
 /**
  * A piece of audio on a page: its title, a line about it, and a button that plays it in the site's one player (the bar at the bottom
  * of the page, which keeps playing as the reader moves around). It has no player of its own. Without script a plain browser control
- * stands in. `href` is the page the audio belongs to, so the player can link back to it.
+ * stands in. A members-only file plays from the members' address. `href` is the page the audio belongs to, so the player can link back to it.
  */
 export const AudioPlayerBlock: React.FC<AudioPlayerBlockProps & { className?: string; href?: string | null }> = ({
   audio,
@@ -21,7 +22,10 @@ export const AudioPlayerBlock: React.FC<AudioPlayerBlockProps & { className?: st
   className,
   href,
 }) => {
-  const file = audio && typeof audio === 'object' ? audio : null
+  const stored = audio && typeof audio === 'object' ? audio : null
+  // A members-only file is not readable at its library address (staff only); a member plays it through the members' route, which
+  // checks the membership on every request, so the address is safe to hand to every reader.
+  const file = stored?.membersOnly === true ? { ...stored, url: memberFileHref('audio', stored.id) } : stored
   const track = trackFromAudio(file, { title: title || file?.title, href })
   if (!file || !track) return null
   const text = description || file.description
