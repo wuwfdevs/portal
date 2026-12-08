@@ -148,7 +148,7 @@ export const getRadioLiveEntries = unstable_cache(
 
 /**
  * The community calendar and every published event that has not ended (its last date is today or later, station time). A past
- * event's page stays up, but it is not worth a crawler's visit. `lastmod` is the event's last save.
+ * event's page stays up, but it is not worth a crawler's visit. `lastmod` is the event's last save. Refreshed by the event hooks (`events-sitemap`).
  */
 export const getEventEntries = unstable_cache(
   async (): Promise<SitemapUrl[]> => {
@@ -169,7 +169,7 @@ export const getEventEntries = unstable_cache(
     return events.length > 0 ? [{ loc: `${base}/community-calendar` }, ...events] : []
   },
   ['sitemap-events'],
-  { revalidate: SLOW_REVALIDATE },
+  { tags: ['events-sitemap'], revalidate: SLOW_REVALIDATE },
 )
 
 /** The files the index lists right now. */

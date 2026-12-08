@@ -5,6 +5,7 @@ import { ChipLink } from '@/components/Events/ChipLink'
 import { Media } from '@/components/Media'
 import RichText from '@/components/RichText'
 import { calendarHref } from '@/lib/events/calendar'
+import { eventIcsHref } from '@/lib/events/ics'
 import { describeSchedule, stationToday, timeRange } from '@/lib/events/schedule'
 import { eventJsonLd } from '@/lib/events/structured'
 import type { EventPageData } from '@/lib/events/load'
@@ -117,6 +118,12 @@ export function EventView({ data }: { data: EventPageData }) {
                   ))}
                 </ul>
               </details>
+            )}
+            {next && (
+              // A file, not a page: a plain link (the player keeps playing; the browser downloads it).
+              <a className={`${link} mt-3 inline-flex min-h-11 items-center`} download href={eventIcsHref(event.id)}>
+                Add to calendar{recurring ? ' (every date still to come)' : ''}
+              </a>
             )}
           </section>
 

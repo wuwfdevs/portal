@@ -752,7 +752,7 @@ export interface Post {
    */
   path?: string | null;
   /**
-   * NPR and wire stories are not WUWF's to archive separately or alter beyond headline, teaser and description. They are re-pulled from NPR, not migrated as our own.
+   * NPR and wire stories are not WUWF's to archive separately: they are re-pulled from NPR, not migrated as our own. Editors may edit them like any other story.
    */
   source: 'wuwf' | 'npr' | 'wire';
   /**

@@ -66,7 +66,7 @@ read as current but was stale, it now carries a dated note. Add to this list whe
 - *Placements:* a "where this shows" preview and a conflicts view. **Not built, by the owner's word (2026-12-08):** no rule against a
   placement beside a listening question (the proposal is struck), and targeting by format or show and negative targeting wait for a sale and
   for the list templates (below), which move list pages' rail to bands of tiles as on the home page.
-- *Calendar:* staff notice of a submission, an `.ics` download, "report a problem".
+- *Calendar:* staff notice of a submission (a count in the admin, batch 2), ~~an `.ics` download~~ (done 2026-12-08: "Add to calendar" on an event page, `/community-calendar/ics/<id>`, every date still to come as its own event in UTC, `lib/events/ics.ts`), "report a problem" (needs an address: waiting on the owner).
 - *Grove:* 410s for partner stories under section addresses and for the UWF webcasts; the corrections field; the alt-text and description pass;
   the post-import check; live blogs' import and paging past 250. Not yet run on staging: the show move (`scripts/shows/consolidate.ts`) and the
   link map.

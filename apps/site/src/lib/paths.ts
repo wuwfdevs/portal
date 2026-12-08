@@ -70,7 +70,8 @@ export const RESERVED_PATHS: ReadonlySet<string> = new Set([
 
 export function isReservedPath(path: string): boolean {
   const first = path.split('/').filter(Boolean)[0] ?? ''
-  return RESERVED_FIRST_SEGMENTS.has(first) || /-sitemap\.xml$/.test(first) || RESERVED_PATHS.has(path)
+  // `/community-calendar/ics/<id>` is a route (an event's calendar file, `lib/events/ics.ts`); the rest of the calendar's segment is for events.
+  return RESERVED_FIRST_SEGMENTS.has(first) || /-sitemap\.xml$/.test(first) || RESERVED_PATHS.has(path) || path.startsWith('/community-calendar/ics/')
 }
 
 /** The address of a live blog. It lives under `/live-updates`, a first segment that is otherwise reserved for the site's own routes. */
