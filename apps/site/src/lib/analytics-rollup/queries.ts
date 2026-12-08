@@ -11,6 +11,11 @@ import { STATION_TIME_ZONE, addDays, isDay } from './days'
 export const ROLLUP_ENVIRONMENTS = ['production', 'preview'] as const
 export type RollupEnvironment = (typeof ROLLUP_ENVIRONMENTS)[number]
 
+/** The environment whose rows this deployment reads by default: the public site's on a production deployment, staging's on any other. */
+export function deploymentEnvironment(env: Record<string, string | undefined> = process.env): RollupEnvironment {
+  return env.VERCEL_ENV === 'production' ? 'production' : 'preview'
+}
+
 /** The Give page: its page views are "Give page visits". */
 export const GIVE_PATH = '/support'
 

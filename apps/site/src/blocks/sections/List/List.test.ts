@@ -7,7 +7,10 @@ import type { ListItem } from '@/lib/section-data/shape'
 import { testContext } from '../testing'
 import type { ClipView } from '@/lib/video/load'
 
-import { ClipListView, ListSection, ListView } from './Component'
+import { OrderedSections } from '../RenderSections'
+import { sectionEntry } from '../registry'
+import type { SectionBlockEntry, SectionContext } from '../types'
+import { ClipListView, LIST_CLAIM_EXTRA, listClaim, ListSection, ListView, postIdOf } from './Component'
 
 let items: ListItem[] = []
 const loadList = vi.fn(async () => items)
@@ -178,4 +181,125 @@ describe('List cards with no picture', () => {
       expect(view({ variant }, bare)).not.toContain('data-placeholder')
     })
   }
+})
+
+describe('List: Most popular', () => {
+  it('asks for the popular order with its window and left-out stories, and for newest first otherwise', async () => {
+    await draw({ source: 'stories', scope: 'topic', topic: 9, order: 'popular', popularDays: '7', leaveOut: [{ id: 3 }] })
+    expect(loadList).toHaveBeenLastCalledWith({ source: 'stories', scope: 'topic', id: 9, count: 6, popular: { days: 7, leaveOut: [3] } })
+    await draw({ source: 'stories', scope: 'topic', topic: 9, order: 'newest', popularDays: '7' })
+    expect(loadList).toHaveBeenLastCalledWith({ source: 'stories', scope: 'topic', id: 9, count: 6 })
+    await draw({ source: 'clips', order: 'popular', series: 4 })
+    expect(loadClipList).toHaveBeenLastCalledWith({ source: 'clips', scope: 'latest', count: 6, popular: { days: 3, leaveOut: [] } })
+  })
+  it('leaves out the story the page is about, on a story\'s page', async () => {
+    await ListSection({ block: { blockType: 'sectionList', source: 'stories', order: 'popular', leaveOut: [3] } as never, context: { ...testContext, story: { id: 12 } } })
+    expect(loadList).toHaveBeenLastCalledWith({ source: 'stories', scope: 'latest', count: 6, popular: { days: 3, leaveOut: [3, 12] } })
+    await ListSection({ block: { blockType: 'sectionList', source: 'stories' } as never, context: { ...testContext, story: { id: 12 } } })
+    expect(loadList).toHaveBeenLastCalledWith({ source: 'stories', scope: 'latest', count: 6 })
+  })
+  it('draws nothing when nothing ranks (never the newest instead)', async () => {
+    items = []
+    expect(await draw({ source: 'stories', order: 'popular', heading: { title: 'Most popular' } })).toBe('')
+  })
+  it('shows no counts: the numbered layout\'s rank is the only number', () => {
+    const out = view({ variant: 'numbered', heading: { title: 'Most popular' } }, entries)
+    expect(out.replace(/Nov 1, 2026/g, '').match(/>\s*\d[\d,]*\s*</g)).toEqual(['>1<', '>2<', '>3<'])
+  })
+})
+
+describe('List: the page\'s ordered pass', () => {
+  const posts = (ids: number[]): ListItem[] => ids.map((n) => ({ id: `post-${n}`, title: `Story ${n}`, href: `/news/${n}`, image: null, meta: null }))
+
+  it('reads a post id from an entry, and nothing from another kind', () => {
+    expect(postIdOf('post-12')).toBe(12)
+    expect(postIdOf('show-12')).toBeNull()
+    expect(postIdOf('post-x')).toBeNull()
+  })
+  it('asks for more than it shows, in its own order, for stories, episodes and video stories, in either order', async () => {
+    items = posts([5, 3, 8])
+    expect(await listClaim({ blockType: 'sectionList', source: 'stories', count: 2 })).toEqual({ candidates: [5, 3, 8], take: 2 })
+    expect(loadList).toHaveBeenLastCalledWith({ source: 'stories', scope: 'latest', count: 2 + LIST_CLAIM_EXTRA })
+    await listClaim({ blockType: 'sectionList', source: 'stories', count: 2, order: 'popular' })
+    expect(loadList).toHaveBeenLastCalledWith({ source: 'stories', scope: 'latest', count: 2 + LIST_CLAIM_EXTRA, popular: { days: 3, leaveOut: [] } })
+    expect(await listClaim({ blockType: 'sectionList', source: 'videos' })).toEqual({ candidates: [5, 3, 8], take: 6 })
+    expect(await listClaim({ blockType: 'sectionList', source: 'episodes', show: 4 })).not.toBeNull()
+    expect(await listClaim({ blockType: 'sectionList', source: 'episodes', allShows: true })).not.toBeNull()
+  })
+  it('takes no part for short videos (another collection: a clip\'s id could match a post\'s), shows, artists or performances', async () => {
+    loadList.mockClear()
+    for (const source of ['clips', 'shows', 'artists', 'performances']) expect(await listClaim({ blockType: 'sectionList', source, order: 'popular' })).toBeNull()
+    expect(await listClaim({ blockType: 'sectionList', source: 'stories', scope: 'section' })).toBeNull()
+    expect(loadList).not.toHaveBeenCalled()
+  })
+  it('draws exactly the stories the pass gave it, in that order, and nothing when it was given none', async () => {
+    items = posts([1, 2, 3, 4])
+    const block = { blockType: 'sectionList', id: 'pop', source: 'stories', order: 'popular', heading: { title: 'Most popular' } }
+    const with_ = async (claims: Map<string, number[]>) => {
+      const out = await ListSection({ block: block as never, context: { ...testContext, claims } })
+      return out ? renderToStaticMarkup(out as never) : ''
+    }
+    const out = await with_(new Map([['pop', [3, 1]]]))
+    expect(out.indexOf('Story 3')).toBeLessThan(out.indexOf('Story 1'))
+    expect(out).not.toContain('Story 2')
+    expect(await with_(new Map([['pop', []]]))).toBe('')
+  })
+
+  describe('on a home page', () => {
+    const run = (label: string, candidates: number[], take: number): SectionBlockEntry => ({
+      dir: label,
+      block: { slug: `section${label}`, fields: [] },
+      Component: ({ block, context }: { block: { id?: string }; context: SectionContext }) => createElement('section', null, `${label}:${(context.claims?.get(block.id ?? '') ?? []).join(',')}`),
+      claimRequest: async () => ({ candidates, take }),
+    })
+    const listEntry = sectionEntry('sectionList')!
+    // The real List entry (its claim request and its component); the pass is rendered synchronously, so the List's context is caught there and the
+    // async List is drawn after it with exactly that context.
+    const page = async (list: Record<string, unknown>, setId: SectionContext['setId'] = 'home') => {
+      let caught: SectionContext | null = null
+      const block = { blockType: 'sectionList', id: 'pop', heading: { title: 'Most popular' }, ...list }
+      const catching: SectionBlockEntry = { ...listEntry, Component: ({ context }: { context: SectionContext }) => ((caught = context), createElement('i', null, 'LIST')) }
+      const above = renderToStaticMarkup(
+        (await OrderedSections({
+          drawn: [
+            { block: { blockType: 'sectionLead', id: 'lead' }, key: 'lead', entry: run('Lead', [1, 2], 2) },
+            { block: { blockType: 'sectionRun', id: 'run' }, key: 'run', entry: run('Run', [3, 4, 5, 6], 3) },
+            { block, key: 'pop', entry: catching },
+          ],
+          context: { ...testContext, setId },
+        })) as never,
+      )
+      const drawnList = await listEntry.Component({ block, context: caught! })
+      return above.replace('<i>LIST</i>', drawnList ? renderToStaticMarkup(drawnList as never) : '')
+    }
+
+    it('skips what the lead and the runs above took, and fills its count from further down its ranking', async () => {
+      // The popular order: 4 and 1 are already on the page above it.
+      items = posts([4, 1, 9, 2, 7, 8, 10])
+      const out = await page({ source: 'stories', order: 'popular', count: 3 })
+      expect(out).toContain('Lead:1,2')
+      expect(out).toContain('Run:3,4,5')
+      for (const shown of ['Story 9', 'Story 7', 'Story 8']) expect(out).toContain(shown)
+      for (const taken of ['Story 4<', 'Story 1<', 'Story 2<']) expect(out).not.toContain(taken)
+      expect(out.indexOf('Story 9')).toBeLessThan(out.indexOf('Story 7'))
+    })
+    it('does the same for a newest-first story List (the change for an existing List on a home-set page)', async () => {
+      items = posts([6, 5, 4, 3, 11])
+      const out = await page({ source: 'stories', count: 2 })
+      expect(out).toContain('Story 6')
+      expect(out).toContain('Story 11')
+      expect(out).not.toContain('Story 5<')
+    })
+    it('leaves the short-video row as it was: it claims nothing and draws its own clips', async () => {
+      clips = [clip({ id: 3, slug: 'clip-3', title: 'Clip three' })]
+      const out = await page({ source: 'clips', count: 4 })
+      expect(out).toContain('Clip three')
+      expect(out).toContain('Run:3,4,5')
+    })
+    it('draws its own list on a page that does not hand stories out in order', async () => {
+      items = posts([4, 1, 9])
+      const out = await page({ source: 'stories', order: 'popular', count: 3 }, 'sponsor')
+      for (const shown of ['Story 4', 'Story 1', 'Story 9']) expect(out).toContain(shown)
+    })
+  })
 })

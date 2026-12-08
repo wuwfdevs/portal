@@ -2,8 +2,8 @@
 // choices gets a page from them (`scripts/sections/seed-home-page.ts`). Pure: it reads the global's fields and says what to write, and what it could not carry over.
 //
 // The order is the homepage rethink's (2026-11-25): the front page lead, WUWF Listens (the reporters' open questions), the fellowship feature, the short videos, then the
-// news in three tiers (the first news section as a full run with its lead, the next two as one row of three each, and up to three more as text-only headline columns,
-// "More by section"), then the podcasts. The RadioLive and Unearthing panels are left off the home page: they keep their hubs. The banner is not here (it is the Site
+// news in three tiers (the first news section as a full run with its lead, then Most popular (2026-12-07), the next two as one row of three each, and up to three more as
+// text-only headline columns, "More by section"), then the podcasts. The RadioLive and Unearthing panels are left off the home page: they keep their hubs. The banner is not here (it is the Site
 // banner global), and neither are the sponsor tiles (the page set's slots draw those, after every other news run) or the page's foot (`HomeFoot`: the "All stories"
 // button and the membership appeal).
 
@@ -100,6 +100,19 @@ export function homepageToSections(settings: HomepageFields | null | undefined):
   const tail = news.slice(NEWS_TIERS.lead + NEWS_TIERS.rows, NEWS_TIERS.lead + NEWS_TIERS.rows + NEWS_TIERS.headlines)
   const dropped = news.slice(NEWS_TIERS.lead + NEWS_TIERS.rows + NEWS_TIERS.headlines)
   for (const m of leads) sections.push(section(`news-${m.key}`, 'sectionNewsRun', 'plain', { variant: 'lead', section: m.sectionId, count: newsRunCount(m.count), heading: { title: m.heading } }))
+  // Most popular (owner, 2026-12-07): after the first full news run and before the rows, so the flagship run stays as the editors filed it and the list still sits
+  // high. On the page's ordered pass it takes what the lead and that run left, and the rows below it skip what it shows. It draws nothing until the daily figures rank something.
+  sections.push(
+    section('most-popular', 'sectionList', 'plain', {
+      variant: 'numbered',
+      source: 'stories',
+      scope: 'latest',
+      order: 'popular',
+      popularDays: '3',
+      count: 5,
+      heading: { title: 'Most popular' },
+    }),
+  )
   for (const m of rows) sections.push(section(`news-${m.key}`, 'sectionNewsRun', 'plain', { variant: 'row', section: m.sectionId, heading: { title: m.heading } }))
   if (tail.length > 0) sections.push(section('more-by-section', 'sectionHeadlines', 'plain', { sections: tail.map((m) => m.sectionId), count: 4, heading: { title: 'More by section' } }))
   if (dropped.length > 0) notCarried.push(`The home page holds ${NEWS_TIERS.lead + NEWS_TIERS.rows + NEWS_TIERS.headlines} news sections; these are not carried over: ${dropped.map((m) => m.heading).join(', ')}. Add one by hand if it is wanted.`)

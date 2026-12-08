@@ -6,7 +6,7 @@ import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { ClipRail } from '@/components/Video/ClipRail'
 import { listItemTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
-import { listSpecOf } from '@/lib/section-data/specs'
+import { listSpecOf, listsPosts, type ListSpec } from '@/lib/section-data/specs'
 import { storyScopeOf } from '../slots'
 import type { ListItem } from '@/lib/section-data/shape'
 import type { ClipView } from '@/lib/video/load'
@@ -15,7 +15,7 @@ import { SectionBand } from '../SectionBand'
 import { safeHref } from '@/lib/section-links'
 
 import { SectionImage, SectionLink } from '../parts'
-import type { SectionData, SectionProps } from '../types'
+import type { SectionContext, SectionData, SectionProps } from '../types'
 
 export interface ListData extends SectionData {
   source?: string | null
@@ -25,6 +25,9 @@ export interface ListData extends SectionData {
   show?: unknown
   allShows?: boolean | null
   count?: number | null
+  order?: string | null
+  popularDays?: string | null
+  leaveOut?: unknown
   moreLabel?: string | null
   moreHref?: string | null
 }
@@ -206,11 +209,51 @@ export function ClipListView({ block, clips }: { block: ListData; clips: readonl
   )
 }
 
-/** List. Draws nothing when its source needs a choice that is not made, or when there is nothing published to list. */
+/** How many more entries than it shows a List asks for in the page's ordered pass, so it still has enough after what the sections above it took. */
+export const LIST_CLAIM_EXTRA = 12
+
+/** What this List reads on this page: its own spec, with a Most popular list also leaving out the story the page is about (`context.story`). */
+function listSpecIn(block: ListData, context: SectionContext | undefined): ListSpec | null {
+  const spec = listSpecOf(block, context?.show, storyScopeOf(context))
+  const own = context?.story?.id
+  if (!spec || own == null || !('popular' in spec) || !spec.popular || spec.popular.leaveOut.some((id) => String(id) === String(own))) return spec
+  return { ...spec, popular: { ...spec.popular, leaveOut: [...spec.popular.leaveOut, own] } } as ListSpec
+}
+
+const widened = (spec: ListSpec): ListSpec => ('count' in spec ? ({ ...spec, count: spec.count + LIST_CLAIM_EXTRA } as ListSpec) : spec)
+
+/** A List entry's post id (`post-12` → 12), or null for an entry that is not a post. */
+export function postIdOf(itemId: string): number | null {
+  const m = /^post-(\d{1,10})$/.exec(itemId)
+  return m ? Number(m[1]) : null
+}
+
+/**
+ * What the page's ordered pass asks of a List (`RenderSections`, on a set with `dedupe`: the home page, The Voyager): its entries in its own order (newest, or
+ * most popular), more than it shows, and how many it shows. Only a List of posts (stories, episodes, video stories) takes part, in either order: a short video is a clip, another
+ * collection, whose id could match a post's; shows, artists and RadioLive performances are not stories.
+ */
+export async function listClaim(block: ListData, context?: SectionContext): Promise<{ candidates: number[]; take: number } | null> {
+  const spec = listSpecIn(block, context)
+  if (!spec || !listsPosts(spec)) return null
+  const { loadList } = await import('@/lib/section-data/load')
+  const candidates = (await loadList(widened(spec))).map((i) => postIdOf(i.id)).filter((id): id is number => id !== null)
+  return { candidates, take: spec.count }
+}
+
+/**
+ * List. Draws nothing when its source needs a choice that is not made, or when there is nothing published to list. On a page that hands its stories out in order,
+ * a List of posts draws exactly the ones it was given (none: nothing), so it never repeats a story a section above it shows.
+ */
 export async function ListSection({ block, context }: SectionProps<ListData>) {
-  const spec = listSpecOf(block, context.show, storyScopeOf(context))
+  const spec = listSpecIn(block, context)
   if (!spec) return null
   const loaded = await import('@/lib/section-data/load')
   if (spec.source === 'clips') return <ClipListView block={block} clips={await loaded.loadClipList(spec)} />
+  const claimed = block.id && listsPosts(spec) ? context.claims?.get(block.id) : undefined
+  if (claimed) {
+    const byId = new Map((await loaded.loadList(widened(spec))).map((i) => [String(postIdOf(i.id)), i]))
+    return <ListView block={block} items={claimed.map((id) => byId.get(String(id))).filter((i): i is ListItem => Boolean(i))} />
+  }
   return <ListView block={block} items={await loaded.loadList(spec)} />
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { creditSpecOf, datesSpecOf, featuredSpecOf, listSpecOf } from './specs'
+import { creditSpecOf, datesSpecOf, featuredSpecOf, listSpecOf, listsPosts, popularOffered } from './specs'
 
 describe('listSpecOf: short videos', () => {
   it('reads the newest clips, or a section\'s, and nothing for a section that is not chosen', () => {
@@ -94,5 +94,38 @@ describe('a list on The Voyager\'s pages (hubs redesign, slice 5)', () => {
     expect(listSpecOf({ source: 'clips', count: 4 })).not.toHaveProperty('voyager')
     expect(listSpecOf({ source: 'artists', count: 3 }, null, 'voyager')).toEqual({ source: 'artists', count: 3 })
     expect(listSpecOf({ source: 'shows' }, null, 'voyager')).toEqual({ source: 'shows' })
+  })
+})
+
+describe('listSpecOf: Most popular', () => {
+  it('leaves every saved List as it was: no order, or newest first, adds nothing to the spec (so its cache key is unchanged)', () => {
+    expect(listSpecOf({ source: 'stories', order: 'newest', popularDays: '7', leaveOut: [3] })).toEqual({ source: 'stories', scope: 'latest', count: 6 })
+    expect(listSpecOf({ source: 'stories' })).toEqual({ source: 'stories', scope: 'latest', count: 6 })
+  })
+  it('reads the window, 3 days by default, and the left-out stories (a deleted one stays a bare id)', () => {
+    expect(listSpecOf({ source: 'stories', scope: 'section', section: 4, order: 'popular' })).toEqual({ source: 'stories', scope: 'section', id: 4, count: 6, popular: { days: 3, leaveOut: [] } })
+    expect(listSpecOf({ source: 'stories', order: 'popular', popularDays: '1', leaveOut: [{ id: 7 }, 9, null] })).toEqual({ source: 'stories', scope: 'latest', count: 6, popular: { days: 1, leaveOut: [7, 9] } })
+    expect(listSpecOf({ source: 'videos', order: 'popular', popularDays: '30' })).toEqual({ source: 'videos', count: 6, popular: { days: 3, leaveOut: [] } })
+    expect(listSpecOf({ source: 'episodes', show: 3, order: 'popular', popularDays: '7' })).toEqual({ source: 'episodes', id: 3, count: 6, popular: { days: 7, leaveOut: [] } })
+  })
+  it('keeps the Voyager scope with it', () => {
+    expect(listSpecOf({ source: 'stories', order: 'popular' }, null, 'voyager')).toEqual({ source: 'stories', scope: 'latest', count: 6, popular: { days: 3, leaveOut: [] }, voyager: true })
+  })
+  it('has no "Series first" for short videos: the ranking is the order', () => {
+    expect(listSpecOf({ source: 'clips', series: 4, order: 'popular' })).toEqual({ source: 'clips', scope: 'latest', count: 6, popular: { days: 3, leaveOut: [] } })
+  })
+  it('is offered and read only for the sources measured per item', () => {
+    for (const source of ['stories', 'videos', 'clips']) expect(popularOffered({ source })).toBe(true)
+    expect(popularOffered({ source: 'episodes' })).toBe(true)
+    expect(popularOffered({ source: 'episodes', allShows: true })).toBe(false)
+    for (const source of ['shows', 'artists', 'performances', undefined]) expect(popularOffered({ source })).toBe(false)
+    expect(listSpecOf({ source: 'episodes', allShows: true, order: 'popular' })).toEqual({ source: 'episodes', all: true, count: 6 })
+    expect(listSpecOf({ source: 'artists', order: 'popular' })).toEqual({ source: 'artists', count: 6 })
+    expect(listSpecOf({ source: 'shows', order: 'popular' })).toEqual({ source: 'shows' })
+  })
+  it('says which sources list posts (they take part in the page\'s ordered pass) and which do not (clips are another collection)', () => {
+    const posts = [{ source: 'stories' }, { source: 'videos' }, { source: 'episodes', show: 3 }, { source: 'episodes', allShows: true }]
+    for (const b of posts) expect(listsPosts(listSpecOf(b)!)).toBe(true)
+    for (const b of [{ source: 'clips' }, { source: 'shows' }, { source: 'artists' }, { source: 'performances' }]) expect(listsPosts(listSpecOf(b)!)).toBe(false)
   })
 })

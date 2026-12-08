@@ -3,6 +3,7 @@ import type { TaskConfig } from 'payload'
 import { posthogReadConfig } from '@/lib/audience-report/posthog-api'
 import { isDay } from '@/lib/analytics-rollup/days'
 import { ROLLUP_ENVIRONMENTS, type RollupEnvironment } from '@/lib/analytics-rollup/queries'
+import { POPULAR_TAG } from '@/lib/popular/rank'
 
 /** The queue the rollup runs in, so the cron route runs only these jobs. */
 export const ANALYTICS_QUEUE = 'analytics'
@@ -15,7 +16,7 @@ type Io = {
 /**
  * The nightly rollup of one station day for one environment (`lib/analytics-rollup/run.ts`), as a Payload job so each run, its result and a
  * failure are recorded in Payload's job log and a failed day is retried. Queued by `app/api/analytics/rollup` (the Vercel cron); the backfill
- * script calls `rollupDay` directly. Re-running a day replaces it.
+ * script calls `rollupDay` directly. Re-running a day replaces it. A finished day revalidates the `popular` tag (the List's Most popular order).
  */
 export const analyticsRollupTask: TaskConfig<Io> = {
   slug: 'analyticsRollup',
@@ -39,6 +40,10 @@ export const analyticsRollupTask: TaskConfig<Io> = {
     // Imported here, not at the top: the Payload CLI loads this file through the config.
     const { rollupDay } = await import('@/lib/analytics-rollup/run')
     const summary = await rollupDay(req.payload, { day: input.day, environment: input.environment, posthog })
+    // The day is finished: Most popular lists re-rank on their next draw instead of waiting out their hour (`lib/popular`). Outside a Next request (a
+    // script) this is logged and skipped, and the hour does it.
+    const { revalidateTag } = await import('@/lib/revalidate')
+    revalidateTag(POPULAR_TAG, 'max')
     return {
       output: {
         contentRows: summary.contentRows,

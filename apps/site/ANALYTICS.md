@@ -387,6 +387,22 @@ Support is not also shown as Content). Nothing is embedded and nothing is public
     after an on-air mention, an email or a later visit are not linked to a story. Any count under 10 reads "fewer than 10", on screen and in
     the CSV; a share of fewer than 10 visits is not shown.
 
+## Most popular (a product use of the aggregates)
+
+The List block's **Most popular** order (2026-12-07; `lib/popular`, `ROADMAP.md`, "Most popular") is the first thing a **reader** sees that
+comes from these tables. It reads **`analytics_content_days` only** (aggregates; nothing per reader, never PostHog at request time), for the
+deployment's own environment, PostHog's rows for a day or Chartbeat's where a day has none, as the screens read them.
+
+- **What it ranks by:** quality views (above, "Definitions"), recent days weighted more (yesterday 1, each earlier day 0.7 of the next), ties
+  broken by attention seconds. The window is the last 1, 3 or 7 station days ending yesterday (or the day before, until the rollup has
+  written yesterday). An item needs **25 views in the window** (`FLAG_MIN_VIEWS`, the content flags' floor) to be ranked; anything published
+  before the window began is left out.
+- **No numbers reach a reader**: the list shows titles in rank order, and the numbered layout's position is its only number.
+- **Freshness:** the ranked ids are cached an hour under the tag `popular`; the nightly rollup job revalidates it when it finishes a day.
+- **The feedback loop** (being listed brings readers, which keeps an item listed) is measured, not engineered away: watch a listed story's
+  share of quality views from `internal` in `analytics_content_visit_days` before and after a list goes on the home page. No click
+  attribution is collected.
+
 ## Order of work
 
 1. **Built (2026-11-25):** the events, `parseEvent`, consent rules, the dispatcher and the viewable rule (`src/lib/analytics`); tiles carrying
@@ -406,3 +422,4 @@ Support is not also shown as Content). Nothing is embedded and nothing is public
    content, `video_started` / `video_progressed` on clip pages, the appeal's story; (2) **built 2026-12-02:** the nightly rollup into the
    site's own tables and the Chartbeat history import ("The rollup"); (3) **built 2026-12-02:** Analytics > Content ("The Analytics
    screens"); (4) **built 2026-12-02:** Analytics > Support.
+8. **Built 2026-12-07: Most popular** (the List block's popularity order, above), the first reader-facing use of the daily tables.

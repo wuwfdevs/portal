@@ -259,7 +259,7 @@ These addresses are contracts and get a test each: `/sponsor#inquire`, `/sponsor
 |---|---|---|
 | Feature | hero, split | typed: label, headline, line, actions, image or audio; 10 openers, 6+ split bands |
 | Featured record † | hero, split | a picked story, episode or show, else "newest of X"; computed leads (built: RadioLive's latest recorded set, `lib/radiolive/latest-set.ts`; a show's latest episode) |
-| List † | grid, rail, numbered, lead + list | stories, episodes, videos or artists; A–Z of artists only if a page needs it |
+| List † | grid, rail, numbered, lead + list | stories, episodes, videos or artists; A–Z of artists only if a page needs it. **Order** (2026-12-07): newest first, or **Most popular** for stories, one show's episodes, video stories and short videos (`ROADMAP.md`, "Most popular") |
 | Cards | | title, text, link, optional tag or price; about 10 |
 | Quotes | | quote, name, role |
 | Dates † | rows, cards | RadioLive shows or community events, or typed. Not "Schedule" (`/schedule` is the broadcast schedule) |
@@ -496,6 +496,8 @@ by the editor**:
 The home set's blocks (offered only in the set; each reuses the coded page's view, so a card, the lead band and the funder panel look the same): **Front page lead** (`FrontPage`: the
 lead and The Briefing, curated or the newest of WUWF's own), **Fellowship feature**, **News run** (a section's newest, `More from…` in the header), **Show spotlight** (podcasts),
 **Feature panels** (RadioLive and Unearthing Florida), plus the library's **List** with the new **Short videos** source. The Banner is the site banner (a global in the layout), not a block.
+
+**List in the home page's ordered pass (2026-12-07).** A List that lists posts (stories, episodes, video stories) asks for its stories in the page's order on a set with `dedupe`, in either order (newest or Most popular), so it never repeats a story a section above it shows; a List of short videos, shows, artists or performances takes no part (a clip's id could match a post's), so the short-video row is unchanged.
 
 **Switched 2026-11-21.** The page of blocks is the home page. The record the owner compared at `/home-blocks` was **renamed in place** by the migration `20261121_055549_home_page_record_site_banner`
 ("Use as the home page" ticked, address name `home`, no path of its own, title "Home page", indexed; the page and its versions), so every edit made while comparing is kept. `/` is a coded shell (`app/(frontend)/page.tsx`,
