@@ -18,7 +18,9 @@ read as current but was stale, it now carries a dated note. Add to this list whe
 - **Audience sign-in, first real use.** The Supabase dashboard settings (*Phase 7*, "Supabase settings the owner sets") and `RESEND_API_KEY` /
   `RESEND_FROM_EMAIL` on Vercel (set nowhere). Then a first sign-in and a claim on staging, which has no auth user, profile or membership yet.
 - **Membership sync (7e).** Needs what WUWF's membership database is and how it can be read. Not started.
-- **Analytics on real data.** Set `ANALYTICS_ROLLUP_STAGING=on`, run `pnpm analytics:backfill --redo`, import a Chartbeat export for the same
+- **Analytics on real data.** Set `ANALYTICS_ROLLUP=on` and `ANALYTICS_ROLLUP_STAGING=on` on staging (the nightly job runs nothing without the first), run
+  `pnpm analytics:backfill --env preview --from <date> --apply --redo` (a dry run without `--apply`; `--redo` because the seeded days below
+  count as rolled up), import a Chartbeat export for the same
   days and compare (*Analytics screens*). The read key is set. Staging's `analytics_content_days` rows are made-up figures from
   `scripts/staging-demo/popular-figures.sql` (run 2026-12-08, for Most popular; they go stale in about three days); a real backfill replaces them.
 - **Privacy.** The university's review of the consent notice; counsel on the placement count; **a privacy page** with the paragraphs from
@@ -97,7 +99,7 @@ tragedy). Measure the feedback loop first; **no click attribution**.
 nightly job runs on production deployments only. `scripts/staging-demo/popular-figures.sql` (run through the Supabase connector; it refuses any
 database without the demonstration story 900002) moves the nine demonstration stories' publication dates into the last four days (their paths
 keep the old dates) and replaces seven days of `preview` PostHog rows; it was run on 2026-12-08. **The figures go stale**: the list empties
-about three days after a run, so rerun it before a review. A real backfill (`pnpm analytics:backfill --env preview --from <date> --apply`, with
+about three days after a run, so rerun it before a review. A real backfill (`pnpm analytics:backfill --env preview --from <date> --apply --redo`, with
 `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID`) replaces those days. **Staging's home page** has the Most popular List after the Local News
 run (written into `pages.sections` and the latest version row by SQL, as the rule for rewriting sections says); `homepageToSections` writes the
 same for a new home page.
@@ -128,7 +130,7 @@ streams, sponsor delivery, gift amounts or donors, headline tests.
   staging), `pnpm analytics:backfill` and `pnpm analytics:chartbeat`. `ANALYTICS.md`, "The rollup". **Off until `ANALYTICS_ROLLUP=on`** (and
   `ANALYTICS_ROLLUP_STAGING=on` for staging's events). **Not yet done:** a run against real PostHog data and the Chartbeat comparison over the
   same days (this session had no PostHog read key and no Chartbeat export): set the key on staging, run
-  `pnpm analytics:backfill --env preview --from <first day of content_attention> --apply`, import a Chartbeat export for the same days, and
+  `pnpm analytics:backfill --env preview --from <first day of content_attention> --apply --redo` (`--redo` replaces the seeded days), import a Chartbeat export for the same days, and
   compare views and engaged minutes per story.
 - **Phase 3, built (2026-12-02, `claude/youthful-dirac-15fl5r-content`):** the **Analytics** sidebar heading after Pages, with **Content** at
   `/admin/analytics` (`components/admin/Analytics`; `lib/analytics-screen`: `range.ts`, `report.ts`, `url.ts` and `queries.ts` pure and tested,
