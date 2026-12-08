@@ -46,6 +46,12 @@ const named = <T extends object>(value: T | string | number | null | undefined):
   value && typeof value === 'object' ? value : null
 
 /** The story page (board 3). Rendered by the catch-all route for any path that belongs to a story. */
+/** The story or episode for the acknowledgment event, by the same rule as the player's (`storyTrackContent`). */
+function ackContent(post: Post) {
+  const c = storyTrackContent(post)
+  return c ? { id: c.content_id, kind: c.content_kind } : null
+}
+
 export async function StoryView({ post, draft, url }: { post: Post; draft: boolean; url: string }) {
   const fellowship = named(post.fellowship)
   const series = named(post.series)
@@ -160,7 +166,7 @@ export async function StoryView({ post, draft, url }: { post: Post; draft: boole
           </div>
         </div>
 
-        <Acknowledgment hubHref={hubHref} independenceHref={independenceHref} lines={acknowledgments.lines} />
+        <Acknowledgment content={draft ? false : ackContent(post)} hubHref={hubHref} independenceHref={independenceHref} lines={acknowledgments.lines} />
       </header>
 
       {/* The audio version comes first, straight under the headline block, so a listener does not scroll past the picture to find it. */}

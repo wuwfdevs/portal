@@ -44,6 +44,26 @@ describe('parseEvent', () => {
   })
 })
 
+describe('parseEvent: listening, acknowledgment, account and feed', () => {
+  it('accepts the listening steps with only the query code and the answer mode', () => {
+    expect(parseEvent({ name: 'listening_started', listening_query_id: 'Ab12Cd34Ef56Gh78' })).not.toBeNull()
+    expect(parseEvent({ name: 'listening_answered', listening_query_id: 'Ab12Cd34Ef56Gh78', answer_mode: 'audio' })).not.toBeNull()
+    expect(parseEvent({ name: 'listening_answered', listening_query_id: 'Ab12Cd34Ef56Gh78', answer_mode: 'video' })).toBeNull()
+    expect(parseEvent({ name: 'listening_submitted', listening_query_id: 'Ab12Cd34Ef56Gh78', text: 'my answer' })).toBeNull()
+  })
+  it('accepts an acknowledgment on a story or on a page', () => {
+    expect(parseEvent({ name: 'acknowledgment_shown', agreement_id: '7', content_id: '12', content_kind: 'story', page_kind: null, page_id: null })).not.toBeNull()
+    expect(parseEvent({ name: 'acknowledgment_shown', agreement_id: '7', content_id: null, content_kind: null, page_kind: 'home', page_id: '1' })).not.toBeNull()
+    expect(parseEvent({ name: 'acknowledgment_shown', agreement_id: 'Acme Corp. Inc.', content_id: null, content_kind: null, page_kind: null, page_id: null })).toBeNull()
+  })
+  it('accepts account_created and feed_activated with fixed words', () => {
+    expect(parseEvent({ name: 'account_created', method: 'email_link' })).not.toBeNull()
+    expect(parseEvent({ name: 'account_created', method: 'reader@example.org' })).toBeNull()
+    expect(parseEvent({ name: 'feed_activated', show_id: '3', via: 'app' })).not.toBeNull()
+    expect(parseEvent({ name: 'feed_activated', show_id: '3', via: 'email' })).toBeNull()
+  })
+})
+
 describe('consent', () => {
   const e = parseEvent(ev()) as PlacementEvent
   it('puts placement events under counting, which needs no choice (provisional, until counsel answers)', () => {

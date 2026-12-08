@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 
 import { isLinkType, safeNext } from '@/lib/audience/rules'
-import { NEXT_COOKIE, recordSignIn } from '@/lib/audience/sign-in'
+import { NEW_ACCOUNT_COOKIE, NEXT_COOKIE, recordSignIn } from '@/lib/audience/sign-in'
 import { supabaseAudienceAuth } from '@/lib/audience/supabase'
 
 /**
@@ -25,9 +25,12 @@ export async function GET(request: NextRequest) {
   const user = await supabaseAudienceAuth.verifyLink(tokenHash, type)
   if (!user) return fail()
   const payload = await getPayload({ config: configPromise })
-  await recordSignIn(payload, user, new Date()).catch((error: unknown) => {
+  const profile = await recordSignIn(payload, user, new Date()).catch((error: unknown) => {
     // The session is valid without the profile; it is made again at the next sign-in. Never log the reader's address.
     payload.logger.error(`Audience sign-in: the profile could not be saved: ${error instanceof Error ? error.message : 'unknown error'}`)
+    return null
   })
-  return NextResponse.redirect(new URL(next, request.nextUrl.origin))
+  const response = NextResponse.redirect(new URL(next, request.nextUrl.origin))
+  if (profile?.created) response.cookies.set(NEW_ACCOUNT_COOKIE, '1', { httpOnly: false, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 600 })
+  return response
 }

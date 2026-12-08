@@ -59,8 +59,8 @@ read as current but was stale, it now carries a dated note. Add to this list whe
 - ~~*Compliance:* the community calendar's submission form lacks the IT-04 notice (`PolicyNotice`).~~ Done 2026-12-08.
 - *Cleanup (`PAGE-BLOCKS.md` phase 7):* drop the `homepage`, `sponsorship`, `support-page` and three hub globals; remove the `blocks`
   template, `RenderBlocks` and `heros/`; retire `themeColors` on publishing identities.
-- *Analytics:* the listening events and the rest of the taxonomy (`newsletter_subscribed`, `feed_activated`, `account_created`, ...; `ANALYTICS.md`
-  item 5); data-center ranges and rate limits in the counter's filter.
+- *Analytics:* ~~the listening events, `acknowledgment_shown`, `feed_activated`, `account_created`~~ (done 2026-12-08, all from the browser so the
+  visitor's choice holds; `ANALYTICS.md` item 5); still `newsletter_subscribed`, event registration, follows and saves; data-center ranges and rate limits in the counter's filter.
 - *Site:* ~~events in the sitemap, and `/posts` taken out of it~~ (done 2026-12-08: `events.xml` lists the calendar and every published event that has not ended; `/latest` replaces `/posts`); a people index; the "This story started
   with your answers" strip (with listening phase F); ~~the gallery page~~ (one Grove address: a page record or a redirect, no code); the clip
   strip on topic and person pages (becomes a block on the list templates, below); ~~read-only enforcement for NPR and wire stories~~ (owner,

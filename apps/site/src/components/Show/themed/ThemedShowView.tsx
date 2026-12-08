@@ -148,7 +148,7 @@ export function ThemedShowView({ data, independenceHref }: { data: ThemedShowDat
         {acknowledgments.length > 0 && (
           // The funder panel keeps the station's neutral look on purpose: never in a sponsor's or a show's colours.
           <div className="self-start">
-            <Acknowledgment independenceHref={independenceHref} lines={acknowledgments} />
+            <Acknowledgment content={{ id: show.id, kind: 'show' }} independenceHref={independenceHref} lines={acknowledgments} />
           </div>
         )}
       </section>

@@ -46,7 +46,7 @@ export function ShowView({ data, independenceHref }: { data: ShowData; independe
 
       {!syndicated && acknowledgments.length > 0 && (
         <section aria-label="Funding" className="container mt-10 max-w-[52rem]">
-          <Acknowledgment independenceHref={independenceHref} lines={acknowledgments} />
+          <Acknowledgment content={{ id: show.id, kind: 'show' }} independenceHref={independenceHref} lines={acknowledgments} />
         </section>
       )}
 

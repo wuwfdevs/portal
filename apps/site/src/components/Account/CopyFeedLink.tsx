@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react'
 
-/** A feed address with a copy button. Without a script the address can still be selected and copied by hand. */
-export function CopyFeedLink({ url, label }: { url: string; label: string }) {
+import { analytics } from '@/lib/analytics/dispatch'
+
+/** A feed address with a copy button. Without a script the address can still be selected and copied by hand. A copy sends `feed_activated`. */
+export function CopyFeedLink({ url, label, showId }: { url: string; label: string; showId: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-sm border border-rule bg-surface-2 p-2">
@@ -20,6 +22,7 @@ export function CopyFeedLink({ url, label }: { url: string; label: string }) {
           try {
             await navigator.clipboard.writeText(url)
             setCopied(true)
+            analytics.track({ name: 'feed_activated', show_id: showId, via: 'copy' })
           } catch {
             setCopied(false)
           }
@@ -29,5 +32,18 @@ export function CopyFeedLink({ url, label }: { url: string; label: string }) {
         <span aria-live="polite">{copied ? 'Copied' : 'Copy link'}</span>
       </button>
     </div>
+  )
+}
+
+/** "Add to <app>": a link that opens the feed in a podcast app, sending `feed_activated` when pressed. */
+export function FeedAppLink({ href, app, showId }: { href: string; app: string; showId: string }) {
+  return (
+    <a
+      className="inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-bold text-surface hover:no-underline hover:opacity-90"
+      href={href}
+      onClick={() => analytics.track({ name: 'feed_activated', show_id: showId, via: 'app' })}
+    >
+      Add to {app}
+    </a>
   )
 }

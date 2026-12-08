@@ -56,6 +56,12 @@ export function categoryOf(event: AnalyticsEvent): ConsentCategory {
     case 'membership_appeal_shown':
     case 'membership_appeal_clicked':
     case 'conversion_started':
+    case 'listening_started':
+    case 'listening_answered':
+    case 'listening_submitted':
+    case 'acknowledgment_shown':
+    case 'account_created':
+    case 'feed_activated':
       return 'measurement'
   }
 }

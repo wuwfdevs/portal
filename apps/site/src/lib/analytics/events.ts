@@ -212,6 +212,48 @@ export interface ConversionStartedEvent {
   frequency: string | null
 }
 
+/** The listening flow's steps (a question set: `components/Listening/QuestionSet`). Only the query's public code and how an answer was given; never
+ * the answer, a name or anything a person typed or said. */
+export interface ListeningStartedEvent {
+  name: 'listening_started'
+  listening_query_id: string
+}
+export const ANSWER_MODES = ['audio', 'text'] as const
+export type AnswerMode = (typeof ANSWER_MODES)[number]
+export interface ListeningAnsweredEvent {
+  name: 'listening_answered'
+  listening_query_id: string
+  answer_mode: AnswerMode
+}
+export interface ListeningSubmittedEvent {
+  name: 'listening_submitted'
+  listening_query_id: string
+}
+
+/** An underwriting acknowledgment line was half in view (once per line per page): the agreement and where it was, the story, episode, show
+ * or clip (`content_id`, `content_kind`) or else the page (`page_kind`, `page_id`, from `PageSeen`). */
+export interface AcknowledgmentShownEvent {
+  name: 'acknowledgment_shown'
+  agreement_id: string
+  content_id: string | null
+  content_kind: AttentionKind | null
+  page_kind: PageKind | null
+  page_id: string | null
+}
+
+/** A reader's first sign-in made their account (sent by the browser on the page the link returned them to, so the visitor's choice holds). */
+export interface AccountCreatedEvent {
+  name: 'account_created'
+  method: 'email_link'
+}
+
+/** A member took their private feed for a show from their account: copied its address or opened it in a podcast app. */
+export interface FeedActivatedEvent {
+  name: 'feed_activated'
+  show_id: string
+  via: 'copy' | 'app'
+}
+
 export type MeasurementEvent =
   | ListenStartedEvent
   | ListenStoppedEvent
@@ -226,6 +268,12 @@ export type MeasurementEvent =
   | AppealShownEvent
   | AppealClickedEvent
   | ConversionStartedEvent
+  | ListeningStartedEvent
+  | ListeningAnsweredEvent
+  | ListeningSubmittedEvent
+  | AcknowledgmentShownEvent
+  | AccountCreatedEvent
+  | FeedActivatedEvent
 
 export type AnalyticsEvent = PlacementEvent | MeasurementEvent
 export type AnalyticsEventName = AnalyticsEvent['name']
@@ -296,6 +344,12 @@ const SCHEMAS: Record<AnalyticsEventName, Record<string, Check>> = {
   membership_appeal_shown: APPEAL_FIELDS,
   membership_appeal_clicked: APPEAL_FIELDS,
   conversion_started: { surface: oneOf(['give_page']), frequency: isNullableId },
+  listening_started: { listening_query_id: isId },
+  listening_answered: { listening_query_id: isId, answer_mode: oneOf(ANSWER_MODES) },
+  listening_submitted: { listening_query_id: isId },
+  acknowledgment_shown: { agreement_id: isId, content_id: isNullableId, content_kind: nullableOneOf(ATTENTION_KINDS), page_kind: nullableOneOf(PAGE_KINDS), page_id: isNullableId },
+  account_created: { method: oneOf(['email_link']) },
+  feed_activated: { show_id: isId, via: oneOf(['copy', 'app']) },
 }
 
 const isPlacementName = (v: unknown): v is PlacementEventName => (PLACEMENT_EVENT_NAMES as readonly unknown[]).includes(v)
