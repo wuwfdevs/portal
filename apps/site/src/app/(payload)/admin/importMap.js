@@ -20,6 +20,7 @@ import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { NetworkQueue as NetworkQueue_e849784a6e4bce31f588a445b63c6f7f } from '@/components/admin/NetworkQueue'
+import { PendingEvents as PendingEvents_4f6be3b50826def1d6dab119192a545b } from '@/components/admin/PendingEvents'
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { ColumnSelect as ColumnSelect_2fa38830595e4f3d8c363d2f254e175d } from '@/components/admin/ColumnSelect'
@@ -71,6 +72,7 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@/components/admin/NetworkQueue#NetworkQueue": NetworkQueue_e849784a6e4bce31f588a445b63c6f7f,
+  "@/components/admin/PendingEvents#PendingEvents": PendingEvents_4f6be3b50826def1d6dab119192a545b,
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/ColumnSelect#ColumnSelect": ColumnSelect_2fa38830595e4f3d8c363d2f254e175d,

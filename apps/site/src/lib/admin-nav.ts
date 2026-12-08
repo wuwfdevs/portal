@@ -154,7 +154,8 @@ export function pruneNav(tree: readonly NavGroup[], canRead: (kind: NavItem['kin
 }
 
 /** A resolved sidebar node, as the server hands it to the client: a link with its address, or a heading holding more nodes. */
-export type NavNode = { type: 'link'; label: string; href: string; id: string } | { type: 'group'; label: string; items: NavNode[] }
+/** A link may carry a count of things waiting for the person (the calendar's review queue), drawn beside its label with `countLabel` read aloud. */
+export type NavNode = { type: 'link'; label: string; href: string; id: string; count?: number; countLabel?: string } | { type: 'group'; label: string; items: NavNode[] }
 
 /** Whether `pathname` is this address or somewhere under it (`/admin/collections/posts` and `/admin/collections/posts/12`, not `/admin/collections/posts-extra`). */
 export const isActivePath = (pathname: string, href: string): boolean => pathname.startsWith(href) && ['/', undefined].includes(pathname[href.length])

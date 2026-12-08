@@ -185,3 +185,26 @@
 .toolbar-popup__dropdown-item .btn__tooltip {
   display: none;
 }
+
+// A count beside a sidebar link (the calendar's review queue): a small pill in the theme's blue, read aloud by its hidden text.
+.wuwf-nav__count {
+  margin-inline-start: calc(var(--base) * 0.4);
+  padding: 0 calc(var(--base) * 0.35);
+  min-width: calc(var(--base) * 1.1);
+  border-radius: 999px;
+  background: var(--theme-success-500);
+  color: var(--theme-bg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

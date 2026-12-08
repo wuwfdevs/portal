@@ -12,6 +12,12 @@ function NavLinkItem({ node, pathname, current }: { node: Extract<NavNode, { typ
     <>
       {active ? <div className="nav__link-indicator" /> : null}
       <span className="nav__link-label">{node.label}</span>
+      {node.count ? (
+        <span className="wuwf-nav__count">
+          <span aria-hidden="true">{node.count}</span>
+          <span className="sr-only">{`, ${node.countLabel ?? node.count}`}</span>
+        </span>
+      ) : null}
     </>
   )
   // The page being shown is not a link to itself (Payload's own sidebar does the same).

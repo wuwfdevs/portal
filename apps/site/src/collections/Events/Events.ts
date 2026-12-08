@@ -30,6 +30,8 @@ export const Events: CollectionConfig = {
     defaultColumns: ['title', 'review.status', 'firstDate', '_status'],
     listSearchableFields: ['title', 'venue.name', 'organization.name'],
     description: 'Events on the community calendar, including those sent in through the public form (they arrive as drafts marked "Pending review"). Saving a draft is private; publishing approves it and makes it public.',
+    // How many are waiting for review, as a link to them (the sidebar's Community calendar link carries the same count).
+    components: { beforeListTable: ['@/components/admin/PendingEvents#PendingEvents'] },
   },
   defaultSort: '-firstDate',
   fields: [

@@ -4,7 +4,8 @@ import type { ServerProps } from 'payload'
 import { PREFERENCE_KEYS } from 'payload/shared'
 import React from 'react'
 
-import { canSeeAudience } from '@/access/permissions'
+import { canSeeAudience, userCan } from '@/access/permissions'
+import { PENDING_EVENTS_WHERE, pendingLine } from '@/lib/events/pending'
 import { ADMIN_NAV, isNavGroup, pruneNav, type NavGroup as TreeGroup, type NavItem, type NavNode } from '@/lib/admin-nav'
 
 import { AdminNavClient } from './Client'
@@ -36,6 +37,14 @@ function nameOf(label: Label, language: string, fallback: string): string {
   }
   if (label && typeof label === 'object') return label[language] ?? label.en ?? Object.values(label)[0] ?? fallback
   return fallback
+}
+
+/** Puts a count on the link with this id, wherever it sits in the tree. */
+function withCount(nodes: NavNode[], id: string, count: number, countLabel: string): void {
+  for (const n of nodes) {
+    if (n.type === 'group') withCount(n.items, id, count, countLabel)
+    else if (n.id === id) Object.assign(n, { count, countLabel })
+  }
 }
 
 export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, user, i18n, visibleEntities }) => {
@@ -75,6 +84,15 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
           }
 
   const groups = pruneNav(ADMIN_NAV, canRead).map((g) => toNode(g) as Extract<NavNode, { type: 'group' }>)
+
+  // The calendar's review queue, for staff who review it (the review fields are readable with `content.write`). A failed count shows none.
+  if (canRead('collection', 'events') && userCan(user as Parameters<typeof userCan>[0], 'content.write')) {
+    const pending = await payload
+      .count({ collection: 'events', overrideAccess: false, user, where: PENDING_EVENTS_WHERE as never })
+      .then((r) => r.totalDocs)
+      .catch(() => 0)
+    if (pending > 0) withCount(groups, 'nav-events', pending, pendingLine(pending))
+  }
 
   // Which groups the person has collapsed (Payload keeps this per person; the toggle writes it).
   const prefs = user?.collection
