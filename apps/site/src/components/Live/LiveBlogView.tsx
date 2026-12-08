@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import React from 'react'
 
 import type { LiveUpdate } from '@/payload-types'
@@ -5,7 +6,7 @@ import type { LiveUpdate } from '@/payload-types'
 import { FeaturedMedia } from '@/components/Article/FeaturedMedia'
 import { LiveRefresh } from '@/components/Live/LiveRefresh'
 import RichText from '@/components/RichText'
-import { updateAuthors, type LiveBlogData } from '@/lib/live/load'
+import { liveBlogHref, updateAuthors, type LiveBlogData } from '@/lib/live/load'
 import { jsonLdText, liveBlogSchema } from '@/lib/live/jsonld'
 import { formatCentral } from '@/lib/live/time'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -37,11 +38,13 @@ function Update({ update, pinned }: { update: LiveUpdate; pinned?: boolean }) {
   )
 }
 
-/** A live blog (`/live-updates/<slug>`): the blog's header, then its updates, newest first. */
+/**
+ * A live blog (`/live-updates/<slug>`): the blog's header, then its updates, newest first. A blog with more than one page of updates
+ * links to the older ones at the foot; a later page (`/page/<n>`) shows only its updates and does not poll for new ones.
+ */
 export function LiveBlogView({ data }: { data: LiveBlogData }) {
-  const { blog, pinned, updates, live, startedAt, token } = data
-  const total = pinned.length + updates.length
-  const url = `${getServerSideURL()}/live-updates/${blog.slug}`
+  const { blog, pinned, updates, live, startedAt, token, total, page, totalPages } = data
+  const url = `${getServerSideURL()}${liveBlogHref(blog.slug, page)}`
   const schema = liveBlogSchema({
     url,
     headline: blog.title,
@@ -55,7 +58,8 @@ export function LiveBlogView({ data }: { data: LiveBlogData }) {
 
   return (
     <article className="pb-20">
-      <script type="application/ld+json">{jsonLdText(schema)}</script>
+      {/* The blog's structured data is on its own address only; a later page is a continuation of it. */}
+      {page === 1 && <script type="application/ld+json">{jsonLdText(schema)}</script>}
       <header className="container flex max-w-[52rem] flex-col gap-4 pt-8 md:pt-12">
         <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
           {live ? (
@@ -87,7 +91,8 @@ export function LiveBlogView({ data }: { data: LiveBlogData }) {
       )}
 
       <div className="container mt-8 max-w-[52rem]">
-        <LiveRefresh key={token} live={live} slug={blog.slug ?? ''} token={token} />
+        {page === 1 && <LiveRefresh key={token} live={live} slug={blog.slug ?? ''} token={token} />}
+        {page > 1 && <p className="border-t border-rule py-4 text-base text-ink-2">Older updates, page {page} of {totalPages}.</p>}
         {pinned.map((u) => (
           <Update key={u.id} pinned update={u} />
         ))}
@@ -95,6 +100,22 @@ export function LiveBlogView({ data }: { data: LiveBlogData }) {
           <p className="border-t border-rule py-8 text-base text-ink-3">{live ? 'No updates yet. They will appear here as they are posted.' : 'This blog has no updates.'}</p>
         ) : (
           updates.map((u) => <Update key={u.id} update={u} />)
+        )}
+        {totalPages > 1 && (
+          <nav aria-label="Pages of updates" className="flex flex-wrap justify-between gap-4 border-t border-rule pt-6 text-base">
+            {page > 1 ? (
+              <Link className="inline-flex min-h-11 items-center font-semibold text-wuwf-blue-700 underline" href={liveBlogHref(blog.slug, page - 1)}>
+                ← Newer updates
+              </Link>
+            ) : (
+              <span />
+            )}
+            {page < totalPages && (
+              <Link className="inline-flex min-h-11 items-center font-semibold text-wuwf-blue-700 underline" href={liveBlogHref(blog.slug, page + 1)}>
+                Older updates →
+              </Link>
+            )}
+          </nav>
         )}
       </div>
     </article>

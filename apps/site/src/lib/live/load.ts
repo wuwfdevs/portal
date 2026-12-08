@@ -39,8 +39,13 @@ export interface LiveBlogData {
   blog: LiveBlog
   /** Pinned updates, in the order an editor set (only ones that belong to this blog). */
   pinned: LiveUpdate[]
-  /** Every other update, newest first. */
+  /** Every other update on this page, newest first. */
   updates: LiveUpdate[]
+  /** Every update the blog has, on all its pages. */
+  total: number
+  /** This page (1 is the blog's own address) and how many there are. */
+  page: number
+  totalPages: number
   live: boolean
   startedAt: string
   /** Changes whenever an update, or the blog itself (ended, pinned, introduction), changes; what the page polls for. */
@@ -70,33 +75,40 @@ export async function loadFeedState(slug: string): Promise<{ live: boolean; toke
   return post ? feedStateFor(payload, toBlog(post as Post)) : null
 }
 
-/** The most updates one page shows. A blog longer than this would need paging; none of the three in the archive is close. */
+/**
+ * The most updates one page shows; older ones are on `/live-updates/<slug>/page/<n>`. 250 keeps every update of the three archived
+ * blogs (143 at most) on the first page, so the `#anchor` links shared from Grove still land.
+ */
 export const MAX_UPDATES = 250
+
+/** The address of a page of a live blog's updates. Page 1 is the blog's own address. */
+export const liveBlogHref = (slug: string, page = 1): string => (page > 1 ? `/live-updates/${slug}/page/${page}` : `/live-updates/${slug}`)
 
 const idOf = (v: { id: string | number } | string | number | null | undefined): string | number | null => (v == null ? null : typeof v === 'object' ? v.id : v)
 
 /**
- * A published live blog and its updates, or null when none has that address. Reads go through access control: a draft blog
- * is invisible, and so are its updates.
+ * A published live blog and one page of its updates (newest first), or null when none has that address or the page is past the last.
+ * Reads go through access control: a draft blog is invisible, and so are its updates. The pinned updates are read by id, so one older
+ * than the first page still leads it; they are shown on the first page only.
  */
-export async function loadLiveBlog(slug: string): Promise<LiveBlogData | null> {
+export async function loadLiveBlog(slug: string, page = 1): Promise<LiveBlogData | null> {
+  if (!Number.isInteger(page) || page < 1) return null
   const payload = await getPayload({ config: configPromise })
   const found = await payload.find({ collection: 'posts', where: liveBlogsWhere(slug) as never, draft: false, depth: 2, limit: 1, overrideAccess: false })
   const post = found.docs[0]
   if (!post) return null
   const blog = toBlog(post)
 
-  const all = await payload.find({
-    collection: 'live-updates',
-    depth: 1,
-    limit: MAX_UPDATES,
-    overrideAccess: false,
-    pagination: false,
-    sort: '-postedAt',
-    where: { livePost: { equals: blog.id } },
-  })
   const pinnedIds = (blog.pinned ?? []).map((p) => idOf(p as never)).filter((v): v is string | number => v !== null)
-  const byId = new Map(all.docs.map((u) => [String(u.id), u]))
+  const [all, pinnedFound] = await Promise.all([
+    payload.find({ collection: 'live-updates', depth: 1, limit: MAX_UPDATES, page, overrideAccess: false, sort: '-postedAt', where: { livePost: { equals: blog.id } } }),
+    page === 1 && pinnedIds.length
+      ? payload.find({ collection: 'live-updates', depth: 1, limit: pinnedIds.length, overrideAccess: false, pagination: false, where: { and: [{ livePost: { equals: blog.id } }, { id: { in: pinnedIds } }] } })
+      : Promise.resolve({ docs: [] as LiveUpdate[] }),
+  ])
+  // A page past the last is not a page (page 1 of a blog with no updates is).
+  if (page > 1 && all.docs.length === 0) return null
+  const byId = new Map(pinnedFound.docs.map((u) => [String(u.id), u]))
   const pinned = pinnedIds.map((id) => byId.get(String(id))).filter((u): u is LiveUpdate => Boolean(u))
   const pinnedSet = new Set(pinned.map((u) => String(u.id)))
   const state = await feedStateFor(payload, blog)
@@ -105,6 +117,9 @@ export async function loadLiveBlog(slug: string): Promise<LiveBlogData | null> {
     blog,
     pinned,
     updates: all.docs.filter((u) => !pinnedSet.has(String(u.id))),
+    total: all.totalDocs,
+    page,
+    totalPages: Math.max(1, all.totalPages),
     live: state.live,
     startedAt: post.publishedAt ?? post.createdAt,
     token: state.token,

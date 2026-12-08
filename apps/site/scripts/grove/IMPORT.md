@@ -128,6 +128,11 @@ The report (`import-report.json` in the cache folder) lists what was saved, what
 why, and every decision the importer made for the owner to review (stories filed by path, credited to "WUWF Staff", extra
 byline names). A held story is fixed or decided by a person, then the same command is run again.
 
+**Live blogs** (`/live-updates/<slug>`, three in the archive) are saved by the same save phase when their pages are among `--raw`: the blog
+as a story with format "live", each update as a `live-updates` record matched on Grove's post id. A blog already in is kept and only its
+missing updates are added. Their pages are not in the census archives: fetch them first with `scripts/live-updates/probe.ts fetch` into a
+folder and pass it as another `--raw`.
+
 ## 4. After the import: move shows to /shows (staging first, then production)
 
 The import keeps Grove's exact show addresses (`/show/<slug>`, `/podcast/<slug>`, and each episode under its show). Then, in one

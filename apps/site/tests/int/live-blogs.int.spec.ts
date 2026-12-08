@@ -53,6 +53,19 @@ describe('live blogs', () => {
     expect(d?.updates.map((u) => u.headline)).toEqual(['Road closures', 'Shelters open at noon', 'Shelters open at noon'])
   })
 
+  it('pages a blog: the first page has the total and the page count, a page past the last is none, and an old pinned update still leads', async () => {
+    const paged = await make<{ id: string | number; slug: string }>('posts', blogData(`Paged ${run}`))
+    const first = await update(paged, 'First of all', 1)
+    await update(paged, 'Then this', 2)
+    await payload.update({ collection: 'posts', id: paged.id, data: { live: { pinned: [first.id] }, _status: 'published' } as never, overrideAccess: true, context: ctx })
+    const d = await loadLiveBlog(paged.slug)
+    expect(d).toMatchObject({ total: 2, page: 1, totalPages: 1 })
+    expect(d?.pinned.map((u) => u.headline)).toEqual(['First of all'])
+    expect(d?.updates.map((u) => u.headline)).toEqual(['Then this'])
+    expect(await loadLiveBlog(paged.slug, 2)).toBeNull()
+    expect(await loadLiveBlog(paged.slug, 0)).toBeNull()
+  })
+
   it('refuses a second update with an anchor already used in the same blog, but allows it in another blog', async () => {
     await expect(update(blog, 'Another', 9, { anchor: 'road-closures' })).rejects.toThrow(/already uses the anchor/)
     const other = await make<{ id: string | number }>('posts', blogData(`Other ${run}`))

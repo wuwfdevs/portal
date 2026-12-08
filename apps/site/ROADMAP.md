@@ -69,7 +69,9 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   for the list templates (below), which move list pages' rail to bands of tiles as on the home page.
 - *Calendar:* staff notice of a submission (a count in the admin, batch 2), ~~an `.ics` download~~ (done 2026-12-08: "Add to calendar" on an event page, `/community-calendar/ics/<id>`, every date still to come as its own event in UTC, `lib/events/ics.ts`), "report a problem" (needs an address: waiting on the owner).
 - *Grove:* 410s for partner stories under section addresses and for the UWF webcasts; the corrections field; the alt-text and description pass;
-  ~~the post-import check~~ (done 2026-12-08: `scripts/grove/check-import.ts`, IMPORT.md step 6); live blogs' import and paging past 250. Not yet run on staging: the show move (`scripts/shows/consolidate.ts`) and the
+  ~~the post-import check~~ (done 2026-12-08: `scripts/grove/check-import.ts`, IMPORT.md step 6); ~~live blogs' import and paging past 250~~ (done 2026-12-08: the importer saves a live blog and its updates, matched on Grove's post
+  id, and adds only missing updates on a re-run; a blog of more than 250 updates continues at `/live-updates/<slug>/page/<n>`; running it needs
+  the three live pages fetched again with `probe.ts fetch`). Not yet run on staging: the show move (`scripts/shows/consolidate.ts`) and the
   link map.
 - *Unearthing:* the locations pipeline, coordinates for staging's sites, an "All episodes" page.
 - *Listening phase F:* reports and outcome links, starting on the Portal.
