@@ -5,6 +5,7 @@ import { restrictedBlocksGuard } from '../../hooks/restrictedBlocksGuard'
 import { revalidateShow, revalidateShowDelete } from '../../hooks/revalidateShow'
 import { showPathBeforeChange } from '../../hooks/showPath'
 import { syndicatedRules } from '../../hooks/syndicatedRules'
+import { APPLE_CATEGORY_OPTIONS } from '../../lib/shows/apple-categories'
 import { SHOW_THEME_OPTIONS } from '../../lib/shows/themes'
 import { validateSupportHref } from '../../lib/support-link'
 import { fundableCollection } from './fundable'
@@ -133,6 +134,29 @@ export const Productions = fundableCollection({
           fields: [
             { name: 'question', type: 'text', required: true },
             { name: 'answer', type: 'textarea', required: true, maxLength: 800 },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'podcastFeed',
+      type: 'group',
+      label: 'Podcast feed',
+      admin: {
+        condition: (data) => data?.kind !== 'syndicated',
+        description: 'How podcast apps list the show (its public feed at /podcast/<slug>/rss.xml and members\' feeds). Apple asks for a category.',
+      },
+      fields: [
+        { name: 'category', type: 'select', label: 'Apple Podcasts category', options: APPLE_CATEGORY_OPTIONS, admin: { description: 'A category, or a category › subcategory, from Apple\'s list.' } },
+        { name: 'explicit', type: 'checkbox', label: 'Explicit', defaultValue: false, admin: { description: 'Tick only if episodes carry language or content Apple treats as explicit.' } },
+        {
+          name: 'type',
+          type: 'select',
+          label: 'Show type',
+          defaultValue: 'episodic',
+          options: [
+            { label: 'Episodic (newest first; episodes stand alone)', value: 'episodic' },
+            { label: 'Serial (listened to in order, from episode 1)', value: 'serial' },
           ],
         },
       ],

@@ -52,8 +52,10 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   claims not yet used~~ (done 2026-12-08: a "Claim" column on Members' listening, and a line above the list counting links still working
   and expired, each a link to the list filtered to them; `lib/members/claim-state.ts`); ~~the themed show pages' feed links ("Get your feed") and the support page's mention of the members' feed~~ (done 2026-12-08:
   "Already a member? Get your feed", linking to `/account`, in the membership band and on the support page of a show with a members-only
-  episode, and on a members-only episode's page; never a feed address on a public page); the per-show
-  podcast feed settings (Apple category, explicit, episodic or serial; `lib/shows/feed.ts` hard-codes them).
+  episode, and on a members-only episode's page; never a feed address on a public page); ~~the per-show
+  podcast feed settings~~ (done 2026-12-08: Original productions → "Podcast feed": an Apple category from Apple's list
+  (`lib/shows/apple-categories.ts`), explicit, episodic or serial, read by the public and members' feeds; columns by the early-named
+  `20261119_031425_production_feed_columns`, applied to staging and verified).
 - ~~*Compliance:* the community calendar's submission form lacks the IT-04 notice (`PolicyNotice`).~~ Done 2026-12-08.
 - *Cleanup (`PAGE-BLOCKS.md` phase 7):* drop the `homepage`, `sponsorship`, `support-page` and three hub globals; remove the `blocks`
   template, `RenderBlocks` and `heros/`; retire `themeColors` on publishing identities.
