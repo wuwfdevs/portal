@@ -125,7 +125,7 @@ export function ThemedEpisodeView({
           </div>
         )}
       </article>
-      <MembershipBand heading={show.showSupport?.heading} intro={show.showSupport?.intro} showPath={showPath} showTitle={show.title} />
+      <MembershipBand heading={show.showSupport?.heading} hasMembersFeed={post.membersOnly === true} intro={show.showSupport?.intro} showPath={showPath} showTitle={show.title} />
     </ThemedShell>
   )
 }

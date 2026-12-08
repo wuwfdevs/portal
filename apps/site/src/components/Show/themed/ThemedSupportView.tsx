@@ -5,6 +5,7 @@ import { supportHref } from '@/lib/support-link'
 import type { StationLevel, ThemedShowData } from '@/lib/shows/themed-load'
 import { cn } from '@/utilities/ui'
 
+import { MembersFeedLink } from './MembershipBand'
 import { t } from './styles'
 import { ThemedShell } from './ThemedShell'
 
@@ -15,7 +16,8 @@ import { ThemedShell } from './ThemedShell'
  * or a thank-you of its own (owner, 2026-11-06). The show adds only its own words and questions.
  *
  * Not here (ROADMAP → Phase 7): the amount picker (the gift is chosen on WUWF's form), "Sign in to claim your feed",
- * and the three steps to the members' feed (7b to 7d). Nothing on this page promises a feed.
+ * and the three steps to the members' feed. A show with members-only episodes points a member to their account
+ * for the feed ("Already a member? Get your feed"); nothing here shows a feed address.
  */
 export function ThemedSupportView({ data, levels, membersLevel }: { data: ThemedShowData; levels: StationLevel[]; membersLevel?: string | null }) {
   const { show, theme, totalArchive, totalFieldNotes } = data
@@ -39,6 +41,7 @@ export function ThemedSupportView({ data, levels, membersLevel }: { data: Themed
               {s.donateLabel || "Give on WUWF's secure form"}
             </a>
             {membersLevel && <p className={cn('text-base', t.muted)}>Members&rsquo; listening on every WUWF original, {show.title} included, comes with {membersLevel}.</p>}
+            {data.hasMembersFeed && <MembersFeedLink />}
             <p className={cn('text-sm', t.muted)}>You give on WUWF&rsquo;s own donation form. Monthly gifts are WUWF sustaining memberships, which you can change or cancel at any time through WUWF Member Services.</p>
           </div>
         ) : (

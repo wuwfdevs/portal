@@ -20,8 +20,8 @@ import { ThemedShell } from './ThemedShell'
  * A themed show's home on wuwf.org (board 21): the show in its own look, its newest episode, every episode marked Free or
  * Members, its Field Notes and Archive, the membership band, then about the show and who funds it.
  *
- * Not here (ROADMAP → Phase 7): seasons, Share Your Story (the listening ask; listening is deferred), the members' feed and
- * "Already a member? Get your feed" (sign-in and member feeds, 7b to 7d), and podcast-app buttons.
+ * Not here (ROADMAP → Phase 7): seasons, Share Your Story (the listening ask; listening is deferred), the members' feed itself
+ * (a member gets it from their account; the membership band links there when the show has members-only episodes) and podcast-app buttons.
  */
 export function ThemedShowView({ data, independenceHref }: { data: ThemedShowData; independenceHref: string | null }) {
   const { show, theme, hosts, heroImage: showImage, episodes, fieldNotes, totalFieldNotes, archive, totalArchive, acknowledgments, seasonGroups, current } = data
@@ -124,7 +124,7 @@ export function ThemedShowView({ data, independenceHref }: { data: ThemedShowDat
         </section>
       )}
 
-      <MembershipBand heading={show.showSupport?.heading} intro={show.showSupport?.intro} showPath={path} showTitle={show.title} />
+      <MembershipBand heading={show.showSupport?.heading} hasMembersFeed={data.hasMembersFeed} intro={show.showSupport?.intro} showPath={path} showTitle={show.title} />
 
       <section aria-labelledby="about" className={cn(t.container, 'mt-16 grid scroll-mt-24 gap-10 md:grid-cols-[2fr_1fr]')} id="about-section">
         <div className="flex flex-col gap-4">
