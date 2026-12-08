@@ -32,9 +32,6 @@ import { Sites } from './collections/Sites'
 import { Clips } from './collections/Clips'
 import { Artists } from './collections/Artists'
 import { Performances } from './collections/Performances'
-import { UnearthingHub } from './UnearthingHub/config'
-import { VoyagerHub } from './VoyagerHub/config'
-import { RadioLiveHub } from './RadioLiveHub/config'
 import { EventCategories } from './collections/Events/EventCategories'
 import { EventSubmissionImages } from './collections/Events/EventSubmissionImages'
 import { SubmissionRateLimits } from './collections/Events/SubmissionRateLimits'
@@ -52,12 +49,9 @@ import {
 } from './collections/Underwriting'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
-import { Homepage } from './Homepage/config'
 import { SiteSettings } from './globals/SiteSettings'
 import { ListenLive } from './globals/ListenLive'
-import { Sponsorship } from './globals/Sponsorship'
 import { SponsorshipSettings } from './globals/SponsorshipSettings'
-import { SupportPage } from './SupportPage/config'
 import { GivingSettings } from './globals/GivingSettings'
 import { SharedText } from './globals/SharedText'
 import { SiteBanner } from './globals/SiteBanner'
@@ -178,7 +172,7 @@ export default buildConfig({
     MemberFeeds,
   ],
   cors: [getServerSideURL()].filter(Boolean),
-  globals: [Header, Footer, Homepage, SiteSettings, SupportPage, UnearthingHub, VoyagerHub, RadioLiveHub, ListenLive, Sponsorship, SponsorshipSettings, GivingSettings, SharedText, SiteBanner],
+  globals: [Header, Footer, SiteSettings, ListenLive, SponsorshipSettings, GivingSettings, SharedText, SiteBanner],
   // `adminNavGroups` runs last so it also reaches the collections the other plugins add.
   plugins: [...plugins, storagePlugin, adminNavGroups],
   secret: process.env.PAYLOAD_SECRET,

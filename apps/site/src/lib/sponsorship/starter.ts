@@ -2,6 +2,8 @@
 // `sponsorship_copy` migration. After that the admin owns it; nothing reads this file at runtime. Edit copy in the admin, not here.
 // Rates, prices and figures are as the boards print them; the boards' bracketed review notes are deliberately not here.
 
+import { SPONSORSHIP_SETTINGS_STARTER } from './settings-starter'
+
 export const SPONSORSHIP_STARTER = {
   "phone": "850 473-7453",
   "address": "11000 University Parkway, Building 88, Pensacola, FL 32514",
@@ -1517,4 +1519,13 @@ export const SPONSORSHIP_STARTER = {
       "label": "Get a proposal"
     }
   }
+}
+
+/**
+ * The starting wording as the old global held it on a database built from the migrations: `SPONSORSHIP_STARTER` (written by `sponsorship_copy`)
+ * with the two open programs that `sponsorship_pages` seeded in SQL. The sponsor pages were written from this; since phase 7 dropped the global
+ * (2026-12-08) it is put together here instead of read back. The programs are the Sponsorship settings' starting ones, which were copied from it.
+ */
+export function sponsorshipStarterAsMigrated(): typeof SPONSORSHIP_STARTER & { programs: typeof SPONSORSHIP_SETTINGS_STARTER.programs } {
+  return { ...SPONSORSHIP_STARTER, programs: SPONSORSHIP_SETTINGS_STARTER.programs }
 }

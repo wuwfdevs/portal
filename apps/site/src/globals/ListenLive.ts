@@ -64,38 +64,5 @@ export const ListenLive: GlobalConfig = {
         { name: 'description', type: 'text', maxLength: 140, admin: { description: 'One line, e.g. "News and information from NPR and WUWF."' } },
       ],
     },
-    {
-      name: 'otherWays',
-      type: 'array',
-      label: 'Other ways to listen',
-      maxRows: 6,
-      labels: { singular: 'Way', plural: 'Ways' },
-      // Moved to the Broadcast schedule page's own sections (PAGE-BLOCKS.md phase 5); the rows stay until phase 7 drops the field. Nothing reads them.
-      admin: { hidden: true, description: 'Moved to the schedule page’s sections. Kept until phase 7.' },
-      fields: [
-        { name: 'title', type: 'text', required: true, maxLength: 60 },
-        { name: 'text', type: 'textarea', required: true, maxLength: 300 },
-        {
-          type: 'row',
-          fields: [
-            { name: 'linkLabel', type: 'text', maxLength: 40, admin: { width: '40%' } },
-            {
-              name: 'linkUrl',
-              type: 'text',
-              admin: { width: '60%', description: 'A page on this site ("/podcasts") or a full https address.' },
-              validate: (value: string | null | undefined) => {
-                if (!value) return true
-                if (value.startsWith('/') && !value.startsWith('//')) return true
-                try {
-                  return new URL(value).protocol === 'https:' ? true : 'Use https.'
-                } catch {
-                  return 'Use a page on this site ("/podcasts") or a full https:// address.'
-                }
-              },
-            },
-          ],
-        },
-      ],
-    },
   ],
 }

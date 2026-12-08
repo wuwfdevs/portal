@@ -102,19 +102,8 @@ for (const [title, s, a, d, dek] of voyagerStories) {
   }, `Voyager story "${title}"`))
 }
 
-// The hub itself: sections, staff, podcast and the join band, only where an editor has not chosen already.
-{
-  const hub = (await payload.findGlobal({ slug: 'voyager-hub', depth: 0, overrideAccess: true })) as { sections?: unknown[]; staff?: unknown[]; podcast?: unknown; join?: { text?: string | null; href?: string | null } }
-  const patch: Record<string, unknown> = {}
-  if (!hub.sections?.length) patch.sections = voySections.map((s) => s.id)
-  if (!hub.staff?.length) patch.staff = students.map(([, role], i) => ({ person: people[i].id, role }))
-  if (!hub.podcast) patch.podcast = voyagerPod.id
-  if (!hub.join?.text) patch.join = { heading: 'Write for The Voyager (demonstration)', text: DEMO, href: 'https://example.org/voyager-join' }
-  if (Object.keys(patch).length) {
-    made.push('voyager-hub: sections, staff, podcast, join')
-    if (go) await payload.updateGlobal({ slug: 'voyager-hub', data: patch as never, overrideAccess: true, context: ctx })
-  }
-}
+// The Voyager's hub is a page set now (PAGE-BLOCKS.md phase 6); its old global, which this used to fill, was dropped in phase 7.
+void voyagerPod
 
 // ---------------------------------------------------------------- Short vertical video
 const videoFile = await ensure('video', byTitle('Demonstration vertical clip'), { title: 'Demonstration vertical clip', credit: 'WUWF (demonstration)', durationSeconds: 6, description: DEMO }, 'video file', { filePath: asset('demo-vertical.mp4') })
@@ -204,15 +193,8 @@ if (unearthing) {
     title: 'Demonstration: Rebuilding on the coast, today', dek: DEMO, format: 'web', _status: 'published', publishedAt: dayAgo(3), section: sectionNews.id,
     content: body(DEMO, 'A current news story to pair with a history episode in the hub’s “Then & now” band.'),
   }, 'a "now" news story')
-  const hub = (await payload.findGlobal({ slug: 'unearthing-hub', depth: 0, overrideAccess: true })) as { thenNow?: { pairs?: unknown[] }; dateline?: string; about?: string }
-  const patch: Record<string, unknown> = {}
-  if (!hub.dateline) patch.dateline = 'Northwest Florida to the Keys (demonstration)'
-  if (!hub.about) patch.about = `${DEMO} Unearthing Florida tells stories of the state’s buried and forgotten history.`
-  if (!hub.thenNow?.pairs?.length && added[1] && nowStory) patch.thenNow = { heading: 'People have rebuilt on this coast after storms for 500 years.', blurb: DEMO, pairs: [{ then: added[1].id, now: nowStory.id }] }
-  if (Object.keys(patch).length) {
-    made.push('unearthing-hub: dateline, about, then & now')
-    if (go) await payload.updateGlobal({ slug: 'unearthing-hub', data: patch as never, overrideAccess: true, context: ctx })
-  }
+  // Its hub is the show's home page now; the old global this used to fill (dateline, about, then & now) was dropped in phase 7.
+  void nowStory
 } else {
   console.log('! No Unearthing Florida production here; skipped its demonstration (run the migrations first).')
 }

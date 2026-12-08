@@ -14,12 +14,6 @@ import { PAGE_SETS, PAGE_SET_IDS } from '../../lib/page-sets/registry'
 import { PAGE_THEMES } from '../../lib/page-themes/themes'
 import { duplicateAnchors } from '../../lib/sections-anchors'
 import { restrictedBlocksGuard } from '../../hooks/restrictedBlocksGuard'
-import { Archive } from '../../blocks/ArchiveBlock/config'
-import { CallToAction } from '../../blocks/CallToAction/config'
-import { Content } from '../../blocks/Content/config'
-import { FormBlock } from '../../blocks/Form/config'
-import { MediaBlock } from '../../blocks/MediaBlock/config'
-import { hero } from '@/heros/config'
 import { slugField, validations } from 'payload'
 
 import { demoteOtherHomePages, guardHomePage, isHomeField } from '@/hooks/homePage'
@@ -77,7 +71,6 @@ export const Pages: CollectionConfig<'pages'> = {
       defaultValue: 'standard',
       options: [
         { label: 'Standard page: a title, a short lead and a body', value: 'standard' },
-        { label: 'Blocks (the starter\'s layout; existing pages only)', value: 'blocks' },
         { label: 'Sections: an ordered list of section blocks', value: 'sections' },
       ],
       admin: { position: 'sidebar', description: 'The structure of the page. A developer adds templates; staff fill them in.' },
@@ -144,30 +137,11 @@ export const Pages: CollectionConfig<'pages'> = {
         },
         {
           label: 'Page',
-          admin: { condition: (_, { template }) => template !== 'blocks' && template !== 'sections' },
+          admin: { condition: (_, { template }) => template !== 'sections' },
           fields: [
             { name: 'summary', type: 'textarea', admin: { description: 'A short lead shown under the title. Optional.' } },
             { name: 'body', type: 'richText', editor: bodyEditor, label: 'Body', admin: { description: 'Text, pictures, audio, video and embeds, the same blocks as a story.' } },
           ],
-        },
-        {
-          fields: [hero],
-          label: 'Hero',
-          admin: { condition: (_, { template }) => template === 'blocks' },
-        },
-        {
-          fields: [
-            {
-              name: 'layout',
-              type: 'blocks',
-              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock],
-              admin: {
-                initCollapsed: true,
-              },
-            },
-          ],
-          label: 'Content',
-          admin: { condition: (_, { template }) => template === 'blocks' },
         },
         {
           name: 'meta',

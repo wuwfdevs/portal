@@ -1,15 +1,14 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
-import { SPONSORSHIP_STARTER } from '../lib/sponsorship/starter'
-
 /**
  * The Sponsorship global becomes the home of every word, price and figure on /sponsor (the page copy used to be code). This creates
- * its tables, then writes the reviewed boards' wording into the global once, through the Local API so every array row gets its
- * own id. Events and programs are left alone (the earlier migration seeded them, and an editor may have changed them). The
- * `down` drops the tables with the rest of the global's data.
+ * its tables. It used to write the reviewed boards' wording into the global as well, through the Local API; that write was taken out when
+ * phase 7 of PAGE-BLOCKS.md dropped the global (2026-12-08, under the owner's exception for pushed migrations while the site is still a test):
+ * the pages are written from `SPONSORSHIP_STARTER` directly and the settings from `SPONSORSHIP_SETTINGS_STARTER` (`settings_starters`).
+ * The `down` drops the tables with the rest of the global's data.
  */
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_sponsorship_hub_places_items_page" AS ENUM('onAir', 'digital', 'events');
   CREATE TYPE "public"."enum_sponsorship_on_air_buy_items_anchor" AS ENUM('rates', 'carpool', 'programs', 'packages');
@@ -718,8 +717,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "sponsorship_guidelines_rules_items_order_idx" ON "sponsorship_guidelines_rules_items" USING btree ("_order");
   CREATE INDEX "sponsorship_guidelines_rules_items_parent_id_idx" ON "sponsorship_guidelines_rules_items" USING btree ("_parent_id");`)
 
-  const { programs: _programs, ...copy } = SPONSORSHIP_STARTER as Record<string, unknown>
-  await payload.updateGlobal({ slug: 'sponsorship', data: copy as never, req, overrideAccess: true, context: { disableRevalidate: true } })
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {

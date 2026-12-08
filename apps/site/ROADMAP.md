@@ -57,8 +57,9 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   (`lib/shows/apple-categories.ts`), explicit, episodic or serial, read by the public and members' feeds; columns by the early-named
   `20261119_031425_production_feed_columns`, applied to staging and verified).
 - ~~*Compliance:* the community calendar's submission form lacks the IT-04 notice (`PolicyNotice`).~~ Done 2026-12-08.
-- *Cleanup (`PAGE-BLOCKS.md` phase 7):* drop the `homepage`, `sponsorship`, `support-page` and three hub globals; remove the `blocks`
-  template, `RenderBlocks` and `heros/`; retire `themeColors` on publishing identities.
+- ~~*Cleanup (`PAGE-BLOCKS.md` phase 7):* drop the `homepage`, `sponsorship`, `support-page` and three hub globals; remove the `blocks`
+  template, `RenderBlocks` and `heros/`; retire `themeColors` on publishing identities.~~ Done 2026-12-08 under the owner's exception for pushed
+  migrations (the thirteen data migrations that read those globals were rewritten; a fresh database holds the same pages before and after; `PAGE-BLOCKS.md`, phase 7).
 - *Analytics:* ~~the listening events, `acknowledgment_shown`, `feed_activated`, `account_created`~~ (done 2026-12-08, all from the browser so the
   visitor's choice holds; `ANALYTICS.md` item 5); still `newsletter_subscribed`, event registration, follows and saves; data-center ranges and rate limits in the counter's filter.
 - *Site:* ~~events in the sitemap, and `/posts` taken out of it~~ (done 2026-12-08: `events.xml` lists the calendar and every published event that has not ended; `/latest` replaces `/posts`); ~~a people index~~ (done 2026-12-08: `/people`, everyone credited on a published WUWF story, by surname, `lib/people`; cached an hour under `people-index` and `posts-sitemap`; in the sitemap); the "This story started
@@ -359,7 +360,7 @@ A look change, not a structure change: type weight, corners, chips, buttons, a s
 - Known failures that are not C2's: `pnpm lint` has one error in `ListenLive/PlayerProvider.test.ts`, and vitest reports one unhandled Payload-config error from `src/globals/hooks/revalidateSiteSettings.test.ts`; both reproduce on the base commit.
 - The routes whose buttons changed shape in slice 2 (sponsor inquiry form and rate estimator, the giving donate card, the listening screens) were checked only as markup, never in a browser. Look at them on a preview.
 
-## Pages built from sections (proposed 2026-11-19; approved, and built in phases 1 to 6; phase 7, the cleanup, is not done)
+## Pages built from sections (proposed 2026-11-19; approved, and built in phases 1 to 7; the cleanup was done 2026-12-08)
 
 *(2026-12-08: the status sentences below are as of the proposal. The owner approved the plan; see Phase 1 and later.)*
 

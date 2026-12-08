@@ -41,15 +41,12 @@ describe('RadioLive', () => {
   let pastShow: { id: string | number; slug: string }
   let futureShow: { id: string | number; slug: string }
   let hostedShow: { id: string | number; slug: string }
-  let original: unknown
 
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    original = await payload.findGlobal({ slug: 'radiolive-hub', depth: 0, overrideAccess: true })
     const sponsor = await make('sponsors', { name: `RL Sponsor ${run}` })
     const agreement = await make('underwriting-agreements', { label: `RL ${run}`, sponsor: sponsor.id, kind: 'recognition', text: `RadioLive is made possible by RL Sponsor ${run}.`, startsOn: '2026-01-01', endsOn: null, active: true })
-    const production = await make<{ id: string | number }>('productions', { title: `RadioLive ${run}`, agreements: [agreement.id] })
-    await payload.updateGlobal({ slug: 'radiolive-hub', overrideAccess: true, context: ctx, data: { production: production.id } as never })
+    await make('productions', { title: `RadioLive ${run}`, agreements: [agreement.id] })
     artistA = await make('artists', { name: `Angel ${run}`, bio: 'Singer-songwriter.', link: 'https://angel.example.com' })
     artistB = await make('artists', { name: `Joe ${run}` })
     const file = await make<{ id: string | number }>('video', { title: `Set ${run}` }, { file: await mp4() })
@@ -60,9 +57,7 @@ describe('RadioLive', () => {
   }, 90_000)
 
   afterAll(async () => {
-    await payload.updateGlobal({ slug: 'radiolive-hub', overrideAccess: true, context: ctx, data: { production: null, visit: { items: [] }, membership: { heading: null, text: null, contactName: null, contactEmail: null, contactPhone: null, href: null } } as never }).catch(() => undefined)
     for (const { collection, id } of [...created].reverse()) await payload.delete({ collection: collection as never, id, overrideAccess: true, context: ctx }).catch(() => undefined)
-    void original
   })
 
   it('puts a coming show in "upcoming" with a ticket button, and a past one with a recording among the recorded', async () => {
@@ -106,12 +101,6 @@ describe('RadioLive', () => {
     expect(splitPerformances(await loadShows(), new Date()).past.some((x) => x.slug === hostedShow.slug && x.recording)).toBe(true)
     for (const bad of ['https://example.com/set', 'https://www.youtube.com/playlist?list=PL7wabVdOsi0NL7ozG7c702xTmikRYGwEJ', 'http://youtu.be/hVgWH8kF_RQ']) {
       await expect(payload.create({ collection: 'performances', overrideAccess: true, context: ctx, data: { title: `Bad ${run}`, startsAt: day(-9), recordingUrl: bad, _status: 'published' } as never })).rejects.toThrow()
-    }
-  })
-
-  it('still refuses a bad email or phone on the retired hub global\'s membership contact (the global is kept until the next cleanup)', async () => {
-    for (const bad of [{ contactEmail: 'Name <a@b.org>' }, { contactPhone: 'call us' }]) {
-      await expect(payload.updateGlobal({ slug: 'radiolive-hub', overrideAccess: true, context: ctx, data: { membership: { heading: 'x', ...bad } } as never })).rejects.toThrow()
     }
   })
 

@@ -150,7 +150,7 @@ generator, scoped per-show theme overrides (values validated so a theme cannot b
 contrast helper whose tests pin the design system's own accessibility notes. The values must stay equal to the
 Portal's `src/lib/design-tokens.ts`. The site's CSS variables (`tokens.css`, `pnpm generate:tokens`) and the admin theme are generated from it; a test fails when either is stale.
 
-## Pages built from sections (Built through phase 6; phase 7, the cleanup, is open)
+## Pages built from sections (Built through phase 7: the cleanup was done 2026-12-08)
 
 An editor-composed page is a `pages` record with `template: sections` and an ordered `sections` blocks field, stored as one `jsonb` column (`blocksAsJSON`). The plan, its phases and the findings behind it are `PAGE-BLOCKS.md` and `ROADMAP.md` → *Phase 0 findings*; the rules are `CLAUDE.md` → *Pages and sections*.
 

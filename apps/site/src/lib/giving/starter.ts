@@ -5,7 +5,7 @@
 // the page says to call, until it is entered), whether that form takes the amount from the link (off), and a confirmed Member Services
 // address (the board's is used; see the roadmap's pre-launch list). The boards' bracketed review notes are not here either.
 
-import type { SupportPage } from '@/payload-types'
+import type { SupportPage } from './legacy-global'
 
 const rows = <K extends string>(key: K, texts: string[]) => texts.map((t) => ({ [key]: t }) as Record<K, string>)
 
@@ -404,4 +404,30 @@ export const GIVING_STARTER: Partial<Omit<SupportPage, 'id' | 'updatedAt' | 'cre
     },
     helpLine: 'Questions about your gift? Call WUWF Member Services at {phone}.',
   },
+}
+
+/**
+ * The starting wording as the `giving_form_addresses` migration left it in the old global (the three donation-form addresses, the monthly-gift
+ * question's link and the vehicles panel's real-estate button, all as Grove's own giving pages link them, read 2026-11-18). The giving pages were
+ * written from this; since phase 7 dropped the global (2026-12-08) it is computed here instead of read back.
+ */
+const SUSTAINING_FORM = 'https://donate.nprstations.org/wuwf/wuwf-secure-pledge-form-sustaining'
+const ONE_TIME_FORM = 'https://donate.nprstations.org/wuwf/wuwf-secure-pledge-form-one-time'
+const SUSTAINER_UPDATE_FORM = 'https://donate.nprstations.org/wuwf/sustainer-update-form'
+const REAL_ESTATE_PAGE = 'https://wuwf.careasy.org/real-estate-donation'
+
+export function givingStarterAsMigrated(): typeof GIVING_STARTER {
+  const page = GIVING_STARTER
+  const faq = (page.give?.faq?.items ?? []).map((item) =>
+    item.question === 'Can I change or stop a monthly gift?' && !item.linkHref ? { ...item, linkLabel: 'Update your monthly gift', linkHref: SUSTAINER_UPDATE_FORM } : item,
+  )
+  const panels = (page.ways?.panels ?? []).map((panel) =>
+    panel.slug === 'vehicles' && !panel.secondaryHref ? { ...panel, secondaryLabel: 'Donate real estate', secondaryHref: REAL_ESTATE_PAGE } : panel,
+  )
+  return {
+    ...page,
+    donationForm: { ...page.donationForm, monthlyAddress: page.donationForm?.monthlyAddress || SUSTAINING_FORM, onceAddress: page.donationForm?.onceAddress || ONE_TIME_FORM },
+    give: { ...page.give, faq: { ...page.give?.faq, items: faq } },
+    ways: { ...page.ways, panels },
+  }
 }

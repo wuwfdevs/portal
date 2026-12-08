@@ -1,5 +1,6 @@
 import { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
+import { readListenLiveOtherWays } from '../lib/legacy-hubs/read'
 import { stationPagesFrom } from '../lib/station-pages/to-sections'
 
 /**
@@ -14,10 +15,11 @@ import { stationPagesFrom } from '../lib/station-pages/to-sections'
  */
 const PATHS = ['/schedule', '/podcasts']
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  const live = await payload.findGlobal({ slug: 'listen-live', depth: 0, overrideAccess: true, req })
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  // Read with SQL: phase 7 (2026-12-08) dropped the cards field from the config; its table is dropped by a later migration.
+  const otherWays = await readListenLiveOtherWays(db)
   const context = { disableRevalidate: true, disableEmbedding: true }
-  for (const page of stationPagesFrom(live?.otherWays)) {
+  for (const page of stationPagesFrom(otherWays)) {
     const found = await payload.find({
       collection: 'pages',
       where: { or: [{ path: { equals: page.path } }, { slug: { equals: page.slug } }] },

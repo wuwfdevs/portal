@@ -66,7 +66,7 @@ type Args = { params: Promise<{ path?: string[] }> }
 
 type Result =
   | { kind: 'post'; doc: Post; url: string }
-  | { kind: 'page'; doc: Pick<Page, 'hero' | 'layout' | 'meta'> & Partial<Page>; url: string }
+  | { kind: 'page'; doc: Pick<Page, 'meta'> & Partial<Page>; url: string }
   | { kind: 'list'; data: StoryListData; url: string }
   | { kind: 'show-home'; doc: Page; url: string }
   | { kind: 'show'; data: ShowData; url: string }

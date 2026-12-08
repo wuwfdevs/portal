@@ -1,6 +1,6 @@
 import { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
-import { GIVING_STARTER } from '../lib/giving/starter'
+import { givingStarterAsMigrated } from '../lib/giving/starter'
 import { givingPagesFromGlobal } from '../lib/giving/to-sections'
 
 /**
@@ -18,8 +18,8 @@ import { givingPagesFromGlobal } from '../lib/giving/to-sections'
 const PATHS = ['/support', '/support/ways', '/support/legacy', '/support/thanks']
 
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  const current = await payload.findGlobal({ slug: 'support-page', depth: 0, overrideAccess: true, req })
-  const global = current?.give?.hero?.title ? current : GIVING_STARTER
+  // The old global was dropped in phase 7 (2026-12-08); on a database built from the migrations it held the starter as `giving_form_addresses` left it.
+  const global = givingStarterAsMigrated()
   const context = { disableRevalidate: true, disableEmbedding: true }
   for (const page of givingPagesFromGlobal(global as never)) {
     const found = await payload.find({ collection: 'pages', where: { path: { equals: page.path } }, limit: 1, depth: 0, draft: true, overrideAccess: true, req })
