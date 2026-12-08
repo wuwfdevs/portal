@@ -5476,6 +5476,7 @@ export interface Membership {
    * Set when the member opens the claim link. Clear it to disconnect the account.
    */
   account?: (number | null) | AudienceProfile;
+  claimStatus?: string | null;
   claim?: {
     sentAt?: string | null;
     expiresAt?: string | null;
@@ -7068,6 +7069,7 @@ export interface MembershipsSelect<T extends boolean = true> {
   note?: T;
   sendClaimEmail?: T;
   account?: T;
+  claimStatus?: T;
   claim?:
     | T
     | {

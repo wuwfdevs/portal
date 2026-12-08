@@ -48,8 +48,9 @@ read as current but was stale, it now carries a dated note. Add to this list whe
 
 **Code that can be done in the repository**
 
-- *Members:* ~~audio blocks inside a members-only story's body still use the staff-only file address~~ (done 2026-12-08: `blocks/AudioPlayer` plays a members-only file from `/account/files/audio/<id>`); a staff list of
-  claims not yet used; the themed show pages' feed links ("Get your feed") and the support page's mention of the members' feed; the per-show
+- *Members:* ~~audio blocks inside a members-only story's body still use the staff-only file address~~ (done 2026-12-08: `blocks/AudioPlayer` plays a members-only file from `/account/files/audio/<id>`); ~~a staff list of
+  claims not yet used~~ (done 2026-12-08: a "Claim" column on Members' listening, and a line above the list counting links still working
+  and expired, each a link to the list filtered to them; `lib/members/claim-state.ts`); the themed show pages' feed links ("Get your feed") and the support page's mention of the members' feed; the per-show
   podcast feed settings (Apple category, explicit, episodic or serial; `lib/shows/feed.ts` hard-codes them).
 - ~~*Compliance:* the community calendar's submission form lacks the IT-04 notice (`PolicyNotice`).~~ Done 2026-12-08.
 - *Cleanup (`PAGE-BLOCKS.md` phase 7):* drop the `homepage`, `sponsorship`, `support-page` and three hub globals; remove the `blocks`
