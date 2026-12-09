@@ -551,15 +551,15 @@ Section, topic, person, show and fellowship pages are drawn from pages of sectio
   makes and edits a record's own page, and a publisher publishes it. Publishing or unpublishing a page in a template set refreshes the whole site.
 - **The admin** (board 29f): Pages > All pages, and Pages > Templates > Section, Topic, Person, Show and Fellowship, each linking straight to its template with how many records it
   draws (`NavTemplateItem`, `components/admin/Nav`). On a template the Sections tab shows the rows the template draws, locked, where they fall ("Above the list", the list and its
-  places, "Below the list"; `components/admin/Templates/TemplateRows`); the side panel shows **Used by**, **Give a <record> its own page** (a copy of the template, saved as a draft
+  places, "Below the list"; `components/admin/Templates/TemplateRows`); the side panel shows **Give a <record> its own page** (a copy of the template, saved as a draft
   for that record) and **Who edits**; an **Own pages** tab lists the records with their own page. A record's own page has **Go back to the template**, which unpublishes it and
   keeps it as a draft (in place of the board's delete, so nothing is lost). The preview button says which record it shows ("Preview on Local News"). The tab keeps the name
   "Sections": Payload's tab labels cannot depend on the page.
 - **One page per record, said everywhere** (owner, 2026-12-09, after a second, unusable page was made for Unearthing Florida, whose home page is in its own hub set):
   `lib/page-templates/states.ts` says which page draws each record, in the route's order: a show's home page in another set (`home`), a show's own design (`coded`), its own page
   (`own`; `own-draft` while it is only a draft, so the record still has the template), else the template. Everything in the admin reads it (`GET /api/pages/record-pages`,
-  `lib/page-templates/states-load.ts`): **a notice at the top** of a page in a template set (the template: how many records it draws and **Previewing on**, the record its preview
-  is drawn around, which moves the open preview at once; a record's own page: whose it is, whether readers see it, **Go back to the template**, or why it is never shown);
+  `lib/page-templates/states-load.ts`): **a notice at the top** of a page in a template set (the template: how many records it draws and how many have their own page, board 29f's "Used by", said once; and **Previewing on**, the record
+  its preview is drawn around, which moves the open preview at once; with none chosen, a record the template draws; a record's own page: whose it is, whether readers see it, **Go back to the template**, or why it is never shown);
   the side panel's counts and "Give a <record> its own page" (which no longer offers a show with a home page elsewhere); the Own pages tab (which lists that home page); the
   sidebar's show count; and a **Page** box and list column on every section, topic, person, show and fellowship (`fields/recordPage.ts`, `components/admin/Templates/RecordPage`:
   which page, a link to it, "Give it its own page"). Publishing an own page for a show with a home page elsewhere, or a home page for a show with an own page, is refused. The

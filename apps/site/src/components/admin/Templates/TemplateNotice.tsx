@@ -6,7 +6,7 @@ import React, { useState } from 'react'
 
 import { isTemplateSetId, type TemplateSetId } from '@/lib/page-sets/registry'
 import { RECORD_NOUN, TEMPLATE_LABEL } from '@/lib/page-templates/arrangement'
-import { PREVIEW_FIELD, retargetPreviewURL, templatePreviewPath } from '@/lib/page-templates/preview'
+import { PREVIEW_FIELD, PREVIEW_ON_PARAM, retargetPreviewURL, templatePreviewPath } from '@/lib/page-templates/preview'
 import { RECORD_FIELD } from '@/lib/page-templates/record'
 import { drawsTemplate, templateCounts, type RecordPageRow } from '@/lib/page-templates/states'
 
@@ -45,6 +45,11 @@ function OnTemplate({ set }: { set: TemplateSetId }) {
         {counts
           ? `It draws ${counts.drawn} ${counts.drawn === 1 ? noun.one : noun.many} that ${counts.drawn === 1 ? 'has' : 'have'} no page of ${counts.drawn === 1 ? 'its' : 'their'} own, so a change here shows on all of them.`
           : `It draws every ${noun.one} that has no page of its own, so a change here shows on all of them.`}{' '}
+        {counts && counts.own > 0
+          ? `${counts.own} ${counts.own === 1 ? `${noun.one} has its` : `${noun.many} have their`} own page${counts.drafts > 0 ? ` and ${counts.drafts} more ${counts.drafts === 1 ? 'is' : 'are'} in draft` : ''} (the Own pages tab). `
+          : counts && counts.drafts > 0
+            ? `${counts.drafts} own ${counts.drafts === 1 ? 'page is' : 'pages are'} in draft (the Own pages tab). `
+            : ''}
         Only a publisher can change it.
       </p>
       <PreviewingOn rows={data?.rows ?? null} set={set} />
@@ -61,6 +66,8 @@ function PreviewingOn({ set, rows }: { set: TemplateSetId; rows: RecordPageRow[]
   // Records the template draws first; one with a page of its own still previews the template around it.
   const options = (rows ?? []).filter((r) => r.address && (drawsTemplate(r.state) || r.state === 'own'))
   const current = idOf(value)
+  // With nothing chosen, the server picks the record (`preview-target.ts`) and names it on the preview link.
+  const defaultName = previewURL ? new URL(previewURL, 'http://admin.invalid').searchParams.get(PREVIEW_ON_PARAM) : null
   const choose = (raw: string) => {
     const row = options.find((r) => String(r.id) === raw) ?? null
     setValue(row ? row.id : null)
@@ -77,7 +84,10 @@ function PreviewingOn({ set, rows }: { set: TemplateSetId; rows: RecordPageRow[]
     <p className="wuwf-template-notice__preview">
       <label htmlFor="template-previewing-on">Previewing on</label>
       <select disabled={!rows} id="template-previewing-on" onChange={(e) => choose(e.target.value)} value={current === null ? '' : String(current)}>
-        <option value="">{set === 'show' || set === 'fellowship' ? `The ${noun.one} changed most recently` : `The ${noun.one} of the newest story`}</option>
+        <option value="">
+          {set === 'show' || set === 'fellowship' ? `The ${noun.one} changed most recently` : `The ${noun.one} of the newest story`}
+          {current === null && defaultName ? ` (${defaultName})` : ''}
+        </option>
         {options.map((r) => (
           <option key={String(r.id)} value={String(r.id)}>
             {r.name}

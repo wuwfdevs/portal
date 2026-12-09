@@ -7,13 +7,13 @@ import React, { useState } from 'react'
 import { isTemplateSetId, type TemplateSetId } from '@/lib/page-sets/registry'
 import { RECORD_NOUN, TEMPLATE_LABEL } from '@/lib/page-templates/arrangement'
 import { RECORD_FIELD } from '@/lib/page-templates/record'
-import { mayGetOwnPage, templateCounts, type RecordPageRow } from '@/lib/page-templates/states'
+import { mayGetOwnPage, type RecordPageRow } from '@/lib/page-templates/states'
 
 import { makeOwnPage, useAdminRoute, useApi, useRecordPages } from './useRecordPages'
 
 /**
- * The side panel of a page in a template set (board 29f). On the set's template: how many records it draws ("Used by"), a way to give one record a page of its own (a copy of
- * the template, saved as a draft for that record), and who edits what. On a record's own page, who edits what; whose page it is and the way back to the template are at the
+ * The side panel of a page in a template set (board 29f). On the set's template: a way to give one record a page of its own (a copy of the template, saved as a draft for that
+ * record), and who edits what; how many records it draws is in the notice at the top (board 29f's "Used by" moved there, 2026-12-09, so it is said once). On a record's own page, who edits what; whose page it is and the way back to the template are at the
  * top of the page (`TemplateNotice`). Which page draws each record is `lib/page-templates/states.ts`, so a show whose home page is in another set (Unearthing Florida) counts as
  * having its own page and is never offered a second one. Reads and writes through the REST API as the signed-in person, so access decides.
  */
@@ -60,7 +60,6 @@ function ForTemplate({ set }: { set: TemplateSetId }) {
   const noun = RECORD_NOUN[set]
 
   const free = (data?.rows ?? []).filter((r) => mayGetOwnPage(r.state))
-  const counts = data ? templateCounts(data.rows) : null
 
   const give = async () => {
     const target = free.find((r) => String(r.id) === chosen)
@@ -80,31 +79,13 @@ function ForTemplate({ set }: { set: TemplateSetId }) {
 
   return (
     <div className="wuwf-template-panel">
-      <section aria-labelledby="used-by">
-        <h3 id="used-by">Used by</h3>
-        {readError ? (
-          <p className="wuwf-template-panel__error">The counts could not be read.</p>
-        ) : !counts ? (
-          <p>Counting…</p>
-        ) : (
-          <ul>
-            <li>
-              <span className="wuwf-template-panel__count">{counts.drawn}</span> {counts.drawn === 1 ? noun.one : noun.many} drawn with this template
-            </li>
-            <li>
-              <span className="wuwf-template-panel__count">{counts.own}</span> with a page of {counts.own === 1 ? 'its' : 'their'} own
-              {counts.drafts > 0 ? ` (and ${counts.drafts} in draft)` : ''}
-            </li>
-          </ul>
-        )}
-      </section>
-
       <section aria-labelledby="give-own">
         <h3 id="give-own">Give a {noun.one} its own page</h3>
         <p>A copy of this template for one {noun.one}, saved as a draft. Publish it when it is ready; until then the {noun.one} keeps this template.</p>
         <label className="wuwf-sr-only" htmlFor="give-own-record">
           {TEMPLATE_LABEL[set]}
         </label>
+        {readError && <p className="wuwf-template-panel__error">The {noun.many} could not be read.</p>}
         <select disabled={!data || busy || free.length === 0} id="give-own-record" onChange={(e) => setChosen(e.target.value)} value={chosen}>
           <option value="">{free.length === 0 && data ? `Every ${noun.one} has a page` : `Choose a ${noun.one}`}</option>
           {free.map((r) => (
