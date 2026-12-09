@@ -56,14 +56,18 @@ export async function requestSignIn(payload: Payload, auth: AudienceAuth, input:
  * each time. It holds no email address (that stays in Supabase Auth) and no membership: memberships are linked in 7c, never
  * on an email match alone.
  */
-export async function recordSignIn(payload: Payload, user: AudienceUser, now: Date): Promise<{ id: string | number }> {
+export async function recordSignIn(payload: Payload, user: AudienceUser, now: Date): Promise<{ id: string | number; created: boolean }> {
   const found = await payload.find({ collection: 'audience-profiles', where: { supabaseUserId: { equals: user.id } }, limit: 1, depth: 0, overrideAccess: true, pagination: false })
   const at = now.toISOString()
   if (found.docs[0]) {
-    return payload.update({ collection: 'audience-profiles', id: found.docs[0].id, data: { lastSignInAt: at }, overrideAccess: true, context: { disableRevalidate: true } })
+    const doc = await payload.update({ collection: 'audience-profiles', id: found.docs[0].id, data: { lastSignInAt: at }, overrideAccess: true, context: { disableRevalidate: true } })
+    return { id: doc.id, created: false }
   }
-  return payload.create({ collection: 'audience-profiles', data: { supabaseUserId: user.id, firstSignInAt: at, lastSignInAt: at }, overrideAccess: true, context: { disableRevalidate: true } })
+  const doc = await payload.create({ collection: 'audience-profiles', data: { supabaseUserId: user.id, firstSignInAt: at, lastSignInAt: at }, overrideAccess: true, context: { disableRevalidate: true } })
+  return { id: doc.id, created: true }
 }
+
+export { NEW_ACCOUNT_COOKIE } from './new-account'
 
 /** The address the emailed link returns to. It must be in the Supabase project's allowed redirect URLs. */
 export const confirmUrl = (origin: string): string => new URL('/account/confirm', origin).toString()

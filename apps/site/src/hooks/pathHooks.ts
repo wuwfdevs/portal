@@ -3,6 +3,7 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, Payload, Pa
 import { APIError, ValidationError } from 'payload'
 
 import { userCan } from '../access/permissions'
+import { isTemplateSetId } from '../lib/page-sets/registry'
 import { LIVE_FIRST_SEGMENT, RADIOLIVE_PAGE_PATHS, checkPath, livePath, localDate, pagePath, storyPath } from '../lib/paths'
 import { newEpisodePath } from '../lib/shows/consolidate'
 
@@ -73,7 +74,9 @@ export const pathBeforeChange =
     // A live blog is a story whose address is fixed by its slug, under /live-updates, and which needs no section.
     const isLive = kind === 'posts' && (data.format ?? originalDoc?.format) === 'live'
 
-    if (!path && status === 'published' && !(kind === 'pages' && ((data.isHome ?? originalDoc?.isHome) || (data.isShowHome ?? originalDoc?.isShowHome)))) {
+    // The home page, a show's home and a page in a template set are drawn at another address (`/`, the show's, the record's), so they get none of their own.
+    const elsewhere = kind === 'pages' && ((data.isHome ?? originalDoc?.isHome) || (data.isShowHome ?? originalDoc?.isShowHome) || isTemplateSetId(data.pageSet !== undefined ? data.pageSet : originalDoc?.pageSet))
+    if (!path && status === 'published' && !elsewhere) {
       if (kind === 'pages') {
         if (!slug) invalid(kind, req, 'slug', 'A page needs an address name before it is published.')
         path = pagePath(slug)

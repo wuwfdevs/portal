@@ -4,7 +4,8 @@ import type { ServerProps } from 'payload'
 import { PREFERENCE_KEYS } from 'payload/shared'
 import React from 'react'
 
-import { canSeeAudience } from '@/access/permissions'
+import { canSeeAudience, userCan } from '@/access/permissions'
+import { PENDING_EVENTS_WHERE, pendingLine } from '@/lib/events/pending'
 import { ADMIN_NAV, isNavGroup, pruneNav, type NavGroup as TreeGroup, type NavItem, type NavNode } from '@/lib/admin-nav'
 
 import { AdminNavClient } from './Client'
@@ -38,6 +39,14 @@ function nameOf(label: Label, language: string, fallback: string): string {
   return fallback
 }
 
+/** Puts a count on the link with this id, wherever it sits in the tree. */
+function withCount(nodes: NavNode[], id: string, count: number, countLabel: string): void {
+  for (const n of nodes) {
+    if (n.type === 'group') withCount(n.items, id, count, countLabel)
+    else if (n.id === id) Object.assign(n, { count, countLabel })
+  }
+}
+
 export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, user, i18n, visibleEntities }) => {
   const { collections, globals } = payload.config
   const visible = (kind: 'collection' | 'global', slug: string) => {
@@ -46,13 +55,14 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
   }
   const canRead = (kind: NavItem['kind'], slug: string) => {
     if (kind === 'view') return VIEW_ACCESS[slug]?.(user) ?? false
-    const entry = kind === 'collection' ? permissions?.collections?.[slug] : permissions?.globals?.[slug]
-    return Boolean(entry?.read) && visible(kind, slug)
+    // A filtered list shows to whoever may read the collection.
+    const entry = kind === 'collection' || kind === 'list' ? permissions?.collections?.[slug] : permissions?.globals?.[slug]
+    return Boolean(entry?.read) && visible(kind === 'list' ? 'collection' : kind, slug)
   }
 
   const nameFor = (item: NavItem): string => {
     if (item.label) return item.label
-    if (item.kind === 'view') return item.slug
+    if (item.kind === 'view' || item.kind === 'list') return item.label
     if (item.kind === 'collection') {
       const found = collections.find((c) => c.slug === item.slug)
       return nameOf(found?.labels?.plural as Label, i18n.language, item.slug)
@@ -67,7 +77,9 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
       ? { type: 'group', label: entry.label, items: entry.items.map(toNode) }
       : entry.kind === 'view'
         ? { type: 'link', label: entry.label, href: `${adminRoute}${entry.path}`, id: `nav-view-${entry.slug}` }
-        : {
+        : entry.kind === 'list'
+          ? { type: 'link', label: entry.label, href: `${adminRoute}/collections/${entry.slug}?${entry.query}`, id: `nav-${entry.slug}-${entry.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` }
+          : {
             type: 'link',
             label: nameFor(entry),
             href: `${adminRoute}/${entry.kind === 'collection' ? 'collections' : 'globals'}/${entry.slug}`,
@@ -75,6 +87,15 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
           }
 
   const groups = pruneNav(ADMIN_NAV, canRead).map((g) => toNode(g) as Extract<NavNode, { type: 'group' }>)
+
+  // The calendar's review queue, for staff who review it (the review fields are readable with `content.write`). A failed count shows none.
+  if (canRead('collection', 'events') && userCan(user as Parameters<typeof userCan>[0], 'content.write')) {
+    const pending = await payload
+      .count({ collection: 'events', overrideAccess: false, user, where: PENDING_EVENTS_WHERE as never })
+      .then((r) => r.totalDocs)
+      .catch(() => 0)
+    if (pending > 0) withCount(groups, 'nav-events', pending, pendingLine(pending))
+  }
 
   // Which groups the person has collapsed (Payload keeps this per person; the toggle writes it).
   const prefs = user?.collection

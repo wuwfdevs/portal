@@ -58,6 +58,8 @@ import * as migration_20261119_031412_sections_pages from './20261119_031412_sec
 import * as migration_20261119_031420_home_page_flag_columns from './20261119_031420_home_page_flag_columns';
 import * as migration_20261119_031423_show_home_page_columns from './20261119_031423_show_home_page_columns';
 import * as migration_20261119_031424_unearthing_explore_columns from './20261119_031424_unearthing_explore_columns';
+import * as migration_20261119_031425_production_feed_columns from './20261119_031425_production_feed_columns';
+import * as migration_20261119_031426_page_template_columns from './20261119_031426_page_template_columns';
 import * as migration_20261119_031427_blocks_to_json from './20261119_031427_blocks_to_json';
 import * as migration_20261119_050302_sponsorship_settings from './20261119_050302_sponsorship_settings';
 import * as migration_20261119_050400_sponsor_pages from './20261119_050400_sponsor_pages';
@@ -100,6 +102,10 @@ import * as migration_20261127_140000_listens_hub_questions_core from './2026112
 import * as migration_20261202_224100_analytics_days from './20261202_224100_analytics_days';
 import * as migration_20261203_044028_analytics_content_visits from './20261203_044028_analytics_content_visits';
 import * as migration_20261203_200450_analytics_pages from './20261203_200450_analytics_pages';
+import * as migration_20261208_222848_production_podcast_feed from './20261208_222848_production_podcast_feed';
+import * as migration_20261208_234750_drop_retired_globals from './20261208_234750_drop_retired_globals';
+import * as migration_20261208_235000_settings_starters from './20261208_235000_settings_starters';
+import * as migration_20261209_041205_page_templates from './20261209_041205_page_templates';
 
 export const migrations = [
   {
@@ -403,6 +409,16 @@ export const migrations = [
     name: '20261119_031424_unearthing_explore_columns',
   },
   {
+    up: migration_20261119_031425_production_feed_columns.up,
+    down: migration_20261119_031425_production_feed_columns.down,
+    name: '20261119_031425_production_feed_columns',
+  },
+  {
+    up: migration_20261119_031426_page_template_columns.up,
+    down: migration_20261119_031426_page_template_columns.down,
+    name: '20261119_031426_page_template_columns',
+  },
+  {
     up: migration_20261119_031427_blocks_to_json.up,
     down: migration_20261119_031427_blocks_to_json.down,
     name: '20261119_031427_blocks_to_json',
@@ -610,6 +626,26 @@ export const migrations = [
   {
     up: migration_20261203_200450_analytics_pages.up,
     down: migration_20261203_200450_analytics_pages.down,
-    name: '20261203_200450_analytics_pages'
+    name: '20261203_200450_analytics_pages',
+  },
+  {
+    up: migration_20261208_222848_production_podcast_feed.up,
+    down: migration_20261208_222848_production_podcast_feed.down,
+    name: '20261208_222848_production_podcast_feed',
+  },
+  {
+    up: migration_20261208_234750_drop_retired_globals.up,
+    down: migration_20261208_234750_drop_retired_globals.down,
+    name: '20261208_234750_drop_retired_globals',
+  },
+  {
+    up: migration_20261208_235000_settings_starters.up,
+    down: migration_20261208_235000_settings_starters.down,
+    name: '20261208_235000_settings_starters',
+  },
+  {
+    up: migration_20261209_041205_page_templates.up,
+    down: migration_20261209_041205_page_templates.down,
+    name: '20261209_041205_page_templates'
   },
 ];

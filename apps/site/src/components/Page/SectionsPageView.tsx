@@ -38,6 +38,9 @@ export async function SectionsPageView({
   query,
   listeningHub,
   slots,
+  record,
+  head,
+  foot,
 }: {
   page: SectionsPageData
   draft: boolean
@@ -45,11 +48,18 @@ export async function SectionsPageView({
   query?: SectionContext['query']
   listeningHub?: SectionContext['listeningHub']
   slots?: SectionContext['slots']
+  /** The record a template set's page is drawn for (`lib/page-templates`), handed to the blocks; a show's also stands for the page's production. */
+  record?: SectionContext['record']
+  /** The record's fixed head, drawn before the sections (`components/Templates/RecordHead`): never an editor's to delete. */
+  head?: React.ReactNode
+  /** The record's fixed foot, drawn after them (a fellowship's explanation). */
+  foot?: React.ReactNode
 }) {
   const set = pageSetOf(page.pageSet)
   const theme = resolveTheme(page.theme, set?.theme)
-  // A page that names a production speaks for it: blocks and the funder foot read the production by this id (`SectionContext.show`).
-  const showId = relationId(page.show)
+  // A page that names a production speaks for it: blocks and the funder foot read the production by this id (`SectionContext.show`). The show template names none: it speaks for
+  // the show at the address it is drawn at.
+  const showId = record?.kind === 'show' ? record.show.show.id : relationId(page.show)
   const nav = set && set.subNav ? await loadSetNavPages(set.id, set.perShow ? showId : null)() : null
   const items = set && nav ? setNavItems(nav.pages, url, { showPath: nav.showPath }) : []
   const home = set && nav ? setHomeHref(nav.pages, { showPath: nav.showPath }) : null
@@ -59,7 +69,9 @@ export async function SectionsPageView({
       <PayloadRedirects disableNotFound url={url} />
       {draft && <LivePreviewListener />}
       {set && set.subNav && !page.noindex && items.length > 0 && <SectionNav band={theme.nav} hideTitle={!set.navTitle} homeHref={home ?? undefined} label={set.name} items={items} />}
-      <RenderSections sections={page.sections} context={{ themeId: theme.id, setId: set?.id ?? null, draft, pageId: page.id, ...(showId !== null ? { show: { id: showId } } : {}), ...(query ? { query } : {}), ...(listeningHub ? { listeningHub } : {}), ...(slots ? { slots } : {}) }} />
+      {head}
+      <RenderSections sections={page.sections} context={{ themeId: theme.id, setId: set?.id ?? null, draft, pageId: page.id, ...(showId !== null ? { show: { id: showId } } : {}), ...(query ? { query } : {}), ...(listeningHub ? { listeningHub } : {}), ...(slots ? { slots } : {}), ...(record ? { record } : {}) }} />
+      {foot}
       {set && <SetFooter items={items} set={set} />}
       {set?.funderFoot && <FunderFoot productionId={showId} />}
       {set?.id === 'home' && <HomeFoot />}

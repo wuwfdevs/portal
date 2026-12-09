@@ -1,5 +1,6 @@
 import { MigrateDownArgs, MigrateUpArgs, sql } from '@payloadcms/db-postgres'
 
+import { readVoyagerHub } from '../lib/legacy-hubs/read'
 import { staffRole } from '../lib/voyager/arrange'
 import { voyagerPages } from '../lib/voyager/to-sections'
 
@@ -16,28 +17,21 @@ import { voyagerPages } from '../lib/voyager/to-sections'
  */
 const SLUGS = ['voyager', 'voyager-about', 'voyager-video', 'voyager-shows', 'voyager-staff']
 
-const idOf = (v: unknown): number | null => {
-  if (typeof v === 'number') return v
-  if (v && typeof v === 'object' && 'id' in v && typeof (v as { id: unknown }).id === 'number') return (v as { id: number }).id
-  return null
-}
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null)
 
 export async function up({ payload, req, db }: MigrateUpArgs): Promise<void> {
-  const hub = await payload.findGlobal({ slug: 'voyager-hub', depth: 1, overrideAccess: true, req })
-  if (idOf(hub.identity) === null) return
+  // Read with SQL: phase 7 (2026-12-08) dropped the retired global from the config; its table is dropped by a later migration.
+  const hub = await readVoyagerHub(db)
+  if (!hub || hub.identity === null) return
 
-  const sections = (hub.sections ?? []).flatMap((s) => (s && typeof s === 'object' ? [{ id: s.id, title: s.title, slug: typeof s.slug === 'string' ? s.slug : null }] : []))
-  const staff = (hub.staff ?? []).flatMap((m) => {
-    const person = m.person && typeof m.person === 'object' ? m.person : null
-    return person ? [{ name: person.name, role: text(staffRole(m.role, person.title)), photoId: idOf(person.photo) }] : []
-  })
+  const sections = hub.sections
+  const staff = hub.staff.flatMap((m) => (m.person ? [{ name: m.person.name, role: text(staffRole(m.role, m.person.title)), photoId: m.person.photo }] : []))
   const footnote = text(hub.footnote)
   const { home, about, listings } = voyagerPages({
     tagline: text(hub.tagline),
-    leadId: idOf(hub.featured),
+    leadId: hub.featured,
     sections,
-    showIds: idOf(hub.podcast) !== null ? [idOf(hub.podcast)!] : [],
+    showIds: hub.podcast !== null ? [hub.podcast] : [],
     staff,
     join: { heading: text(hub.join?.heading), text: text(hub.join?.text), href: text(hub.join?.href) },
     footnote,

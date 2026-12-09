@@ -8,7 +8,7 @@ import { ensureSlug } from '../hooks/ensureSlug'
 import { legacyIdentityWriteOnce } from '../hooks/pathHooks'
 import { restrictedBlocksGuard } from '../hooks/restrictedBlocksGuard'
 import { listHref } from '../lib/lists/route'
-import { revalidatePath } from '../lib/revalidate'
+import { revalidatePath, revalidateTag } from '../lib/revalidate'
 
 /**
  * A byline: reporters, hosts, fellows, student journalists. Public by design. This is deliberately not
@@ -31,12 +31,14 @@ export const Contributors: CollectionConfig = {
       ({ doc, previousDoc, req: { context } }) => {
         if (context.disableRevalidate) return doc
         for (const slug of new Set([doc?.slug, previousDoc?.slug])) if (typeof slug === 'string' && slug) revalidatePath(listHref('person', slug))
+        revalidateTag('people-index', 'max')
         return doc
       },
     ],
     afterDelete: [
       ({ doc, req: { context } }) => {
         if (!context.disableRevalidate && typeof doc?.slug === 'string' && doc.slug) revalidatePath(listHref('person', doc.slug))
+        if (!context.disableRevalidate) revalidateTag('people-index', 'max')
         return doc
       },
     ],

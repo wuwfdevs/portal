@@ -12,7 +12,7 @@ import { memberFeedsFor } from '@/lib/members/feed-service'
 import { podcastAppLinks } from '@/lib/members/feeds'
 import { siteOrigin } from '@/lib/audience/origin'
 import { derivedSecret } from '@/lib/audience/secret'
-import { CopyFeedLink } from '@/components/Account/CopyFeedLink'
+import { CopyFeedLink, FeedAppLink } from '@/components/Account/CopyFeedLink'
 import { ReaderIdentity, SignOutForm } from '@/components/Analytics/ReaderIdentity'
 
 import { resetFeed, signOut } from './actions'
@@ -107,12 +107,10 @@ export default async function AccountPage({ searchParams }: Args) {
                 {feeds.map(({ show, url }) => (
                   <li className="flex flex-col gap-3 rounded-sm border border-rule p-5" key={show.id}>
                     <h3 className="font-serif text-xl font-bold text-ink">{show.title}</h3>
-                    <CopyFeedLink label={`Your private feed address for ${show.title}`} url={url} />
+                    <CopyFeedLink label={`Your private feed address for ${show.title}`} showId={String(show.id)} url={url} />
                     <div className="flex flex-wrap gap-2">
                       {podcastAppLinks(url).map((l) => (
-                        <a className="inline-flex min-h-11 items-center rounded-sm bg-ink px-4 text-sm font-bold text-surface hover:no-underline hover:opacity-90" href={l.href} key={l.app}>
-                          Add to {l.app}
-                        </a>
+                        <FeedAppLink app={l.app} href={l.href} key={l.app} showId={String(show.id)} />
                       ))}
                     </div>
                     <form action={resetFeed}>

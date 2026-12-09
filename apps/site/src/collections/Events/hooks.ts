@@ -5,7 +5,7 @@ import { APIError, ValidationError } from 'payload'
 import { userCan } from '@/access/permissions'
 import { pathTaken } from '@/hooks/pathHooks'
 import { checkPath } from '@/lib/paths'
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePath, revalidateTag } from '@/lib/revalidate'
 import type { SubmissionValue } from '@/lib/events/submission'
 import { EVENT_PATH_PREFIX, boundsOfStored, eventPathBase, reviewConcerns, scheduleFromStored, type StoredSchedule } from '@/lib/events/stored'
 
@@ -75,6 +75,7 @@ export const revalidateEvent: CollectionAfterChangeHook = ({ doc, previousDoc, r
   if (!context.disableRevalidate) {
     for (const p of [doc?.path, previousDoc?.path]) if (typeof p === 'string' && p) revalidatePath(p)
     revalidatePath('/community-calendar')
+    revalidateTag('events-sitemap', 'max')
   }
   return doc
 }
@@ -82,6 +83,7 @@ export const revalidateEventDelete: CollectionAfterDeleteHook = ({ doc, req: { c
   if (!context.disableRevalidate) {
     if (typeof doc?.path === 'string' && doc.path) revalidatePath(doc.path)
     revalidatePath('/community-calendar')
+    revalidateTag('events-sitemap', 'max')
   }
   return doc
 }

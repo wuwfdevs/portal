@@ -9,6 +9,7 @@ import { formatStopwatch, participantFields, submitBlockedReason, type Participa
 
 import { finalizeResponse, saveDetails, saveTextAnswer, startResponse } from '@/app/(frontend)/listens/actions'
 import { PolicyNotice } from '@/components/Account/PolicyNotice'
+import { analytics } from '@/lib/analytics/dispatch'
 import {
   EMPTY_CONSENT,
   EMPTY_DETAILS,
@@ -154,6 +155,7 @@ export const QuestionSet: React.FC<{
     if (!started.ok) return setError(started.message)
     setSubmissionId(started.submissionId)
     setAnswers(answersFromProgress(questions, started.answers))
+    analytics.track({ name: 'listening_started', listening_query_id: query.publicId })
     setScreen('mic')
   }
 
@@ -180,6 +182,7 @@ export const QuestionSet: React.FC<{
       return setError(saved.message)
     }
     setBusy(false)
+    analytics.track({ name: 'listening_answered', listening_query_id: query.publicId, answer_mode: 'audio' })
     patch(question.id, { state: 'saved', seconds: take.seconds, text: null, retake: false })
     setTakes((all) => ({ ...all, [question.id]: { blob: take.blob, seconds: take.seconds } }))
     advance()
@@ -194,6 +197,7 @@ export const QuestionSet: React.FC<{
     const saved = await saveTextAnswer({ submissionId, questionId: question.id, text })
     setBusy(false)
     if (!saved.ok) return setError(saved.message)
+    analytics.track({ name: 'listening_answered', listening_query_id: query.publicId, answer_mode: 'text' })
     patch(question.id, { state: 'saved', seconds: null, text, retake: false })
     dropTake(question.id)
     advance()
@@ -223,6 +227,7 @@ export const QuestionSet: React.FC<{
       setScreen('consent')
       return setError(sent.message)
     }
+    analytics.track({ name: 'listening_submitted', listening_query_id: query.publicId })
     setDoneCount(sent.answers)
     setTakes({})
     setScreen('done')

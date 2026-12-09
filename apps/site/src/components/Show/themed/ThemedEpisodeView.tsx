@@ -121,11 +121,11 @@ export function ThemedEpisodeView({
         {acknowledgments.length > 0 && (
           // The funder panel keeps the station's neutral look on purpose: never in a sponsor's or a show's colours.
           <div className="mt-12">
-            <Acknowledgment independenceHref={independenceHref} lines={acknowledgments} />
+            <Acknowledgment content={{ id: post.id, kind: 'episode' }} independenceHref={independenceHref} lines={acknowledgments} />
           </div>
         )}
       </article>
-      <MembershipBand heading={show.showSupport?.heading} intro={show.showSupport?.intro} showPath={showPath} showTitle={show.title} />
+      <MembershipBand heading={show.showSupport?.heading} hasMembersFeed={post.membersOnly === true} intro={show.showSupport?.intro} showPath={showPath} showTitle={show.title} />
     </ThemedShell>
   )
 }

@@ -53,7 +53,8 @@ const linkMap: Record<string, string | null> | undefined = linkMapFile ? (JSON.p
 if (!raw.length || !cache) throw new Error('Pass --raw <dir> and --cache <dir>.')
 if (!['fetch', 'save', 'all'].includes(phase)) throw new Error('--phase is fetch, save or all.')
 
-const { convertStory, convertContentPage, convertAuthorPage, convertEventPage, convertShowPage, resolveAssets, planImport, sectionTitlesBySegment, splitAuthorsByStories } = await import('../../src/lib/grove')
+const { convertStory, convertContentPage, convertAuthorPage, convertEventPage, convertLiveBlog, convertShowPage, resolveAssets, planImport, sectionTitlesBySegment, splitAuthorsByStories } = await import('../../src/lib/grove')
+type ConvertedLiveBlog = import('../../src/lib/grove').ConvertedLiveBlog
 type ConvertedPage = import('../../src/lib/grove').ConvertedPage
 type ConvertedShow = import('../../src/lib/grove').ConvertedShow
 type ConvertedEvent = import('../../src/lib/grove').ConvertedEvent
@@ -85,8 +86,16 @@ const standardPages: ConvertedPage[] = []
 const shows: ConvertedShow[] = []
 const events: ConvertedEvent[] = []
 const authors: ConvertedAuthor[] = []
+const liveBlogs: ConvertedLiveBlog[] = []
 for (const f of pages) {
   const raw = JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8'))
+  // A live blog (`/live-updates/<slug>`): a story with format "live" and its updates as their own records. Never sampled out (the archive has three).
+  const lb = convertLiveBlog(raw)
+  if (lb.status === 'converted') {
+    if (lb.report.status === 'exception') held.push({ path: lb.blog.legacy.legacyPath, why: 'live blog converter exception' })
+    else liveBlogs.push(lb.blog)
+    continue
+  }
   const r = convertStory(raw, { embedHosts: [], ...(linkMap ? { linkMap } : {}) })
   if (r.status !== 'converted') {
     // Not a story: it may be a show (a radio program's own page) or a standard page (a title and a body).
@@ -135,10 +144,10 @@ const split = splitAuthorsByStories(authors, stories)
 authors.splice(0, authors.length, ...split.keep)
 const authorsSkipped = split.skipped.map((x) => x.path)
 if (authorsSkipped.length) console.log(`authors: ${authorsSkipped.length} skipped, no migrated station story credits them`)
-console.log(`converted ${stories.length} stories, ${shows.length} shows, ${standardPages.length} standard pages, ${events.length} events and ${authors.length} author profiles (${held.length} held for a converter exception)`)
+console.log(`converted ${stories.length} stories, ${liveBlogs.length} live blogs, ${shows.length} shows, ${standardPages.length} standard pages, ${events.length} events and ${authors.length} author profiles (${held.length} held for a converter exception)`)
 
 const assets = new Map<string, AssetRef>()
-for (const s of [...stories, ...standardPages, ...shows, ...events, ...authors]) for (const a of s.assets) if (!assets.has(a.sourceUrl)) assets.set(a.sourceUrl, a)
+for (const s of [...stories, ...liveBlogs, ...standardPages, ...shows, ...events, ...authors]) for (const a of s.assets) if (!assets.has(a.sourceUrl)) assets.set(a.sourceUrl, a)
 console.log(`${assets.size} distinct files across ${stories.reduce((n, s) => n + s.assets.length, 0)} uses`)
 
 // ---- the ledger: one JSON line per attempt, the last line for an address wins ------------------------------------------
@@ -463,6 +472,64 @@ async function savePhase() {
       console.log(`FAILED ${s.path}: ${why(e).slice(0, 300)}`)
     }
   }
+  // Live blogs: the blog is a story with format "live" (its intro the content, its start the publish date), each update a `live-updates`
+  // record matched on Grove's post id. A blog already in is kept, and only its missing updates are added, so a re-run is safe. Same file
+  // rule as stories: a blog whose files are not all downloaded is held whole. Saved with no section and no byline (Grove gave none).
+  let liveSaved = 0
+  let liveUpdatesSaved = 0
+  for (const lb of liveBlogs) {
+    const where = lb.legacy.legacyPath
+    const bad = lb.assets.filter((a) => ledger.get(a.sourceUrl)?.status !== 'ok')
+    if (bad.length) {
+      held.push({ path: where, why: `${bad.length} file(s) not fetched: ${bad.slice(0, 2).map((a) => a.sourceUrl).join('; ')}` })
+      continue
+    }
+    try {
+      const ids = new Map<string, number | string>()
+      for (const a of lb.assets) ids.set(a.sourceUrl, await libraryId(a))
+      let post = await find('posts', { 'legacy.groveId': { equals: lb.legacy.groveId } })
+      if (!post) {
+        const r = resolveAssets({ intro: lb.intro, featuredMedia: lb.featuredMedia }, ids)
+        post = await payload.create({
+          collection: 'posts',
+          overrideAccess: true,
+          context: { ...ctx },
+          data: {
+            title: lb.title,
+            slug: lb.slug,
+            format: 'live',
+            source: 'wuwf',
+            ...(lb.startedAt ? { publishedAt: lb.startedAt } : {}),
+            meta: { description: lb.description },
+            legacy: { legacyPath: lb.legacy.legacyPath, groveId: lb.legacy.groveId, modifiedAt: lb.legacy.modifiedAt },
+            ...(r.intro ? { content: r.intro } : {}),
+            featuredMedia: r.featuredMedia,
+            live: { coverage: lb.coverage, ...(lb.endedAt ? { endedAt: lb.endedAt } : {}) },
+            _status: 'published',
+          } as never,
+        })
+        liveSaved++
+      }
+      for (const u of lb.updates) {
+        if (await payload.find({ collection: 'live-updates', where: { 'legacy.postId': { equals: u.postId } }, limit: 1, depth: 0, overrideAccess: true }).then((x) => x.docs[0])) continue
+        const body = resolveAssets(u.body, ids)
+        const authorIds: (number | string)[] = []
+        for (const p of u.authors) authorIds.push(await findOrCreate('contributors', 'name', p.name, { name: p.name, ...(p.slug ? { slug: p.slug } : {}) }))
+        await payload.create({
+          collection: 'live-updates',
+          overrideAccess: true,
+          context: { ...ctx },
+          data: { livePost: post.id, headline: u.headline, body, postedAt: u.postedAt, ...(u.editedAt ? { editedAt: u.editedAt } : {}), authors: authorIds, anchor: u.anchor, legacy: { postId: u.postId } } as never,
+        })
+        liveUpdatesSaved++
+      }
+    } catch (e) {
+      failures.push({ path: where, error: why(e) })
+      console.log(`FAILED live blog ${where}: ${why(e).slice(0, 300)}`)
+    }
+  }
+  if (liveSaved || liveUpdatesSaved) console.log(`save: ${liveSaved} live blogs, ${liveUpdatesSaved} updates`)
+
   // Standard pages: a title and a body at Grove's exact address. Same rules: all files downloaded, matched on the Grove id.
   let pagesSaved = 0
   for (const pg of standardPages) {
@@ -589,7 +656,7 @@ async function savePhase() {
   }
   if (eventsSaved) console.log(`save: ${eventsSaved} events`)
   if (storage) console.log(`storage: ${verifiedFiles} file record(s) checked in the bucket, ${repairedFiles} repaired by re-uploading`)
-  summary(saved + pagesSaved + eventsSaved, already, noteCounts, failures)
+  summary(saved + liveSaved + pagesSaved + eventsSaved, already, noteCounts, failures)
   process.exit(failures.length ? 1 : 0)
 }
 

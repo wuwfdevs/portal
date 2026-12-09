@@ -80,6 +80,7 @@ describe('audience sign-in', () => {
     const first = await recordSignIn(payload, user, new Date('2026-11-01T12:00:00Z'))
     const again = await recordSignIn(payload, user, new Date('2026-11-02T12:00:00Z'))
     expect(again.id).toBe(first.id)
+    expect([first.created, again.created]).toEqual([true, false])
     const doc = (await payload.findByID({ collection: 'audience-profiles', id: first.id, overrideAccess: true })) as unknown as Record<string, unknown>
     expect(doc.firstSignInAt).toBe('2026-11-01T12:00:00.000Z')
     expect(doc.lastSignInAt).toBe('2026-11-02T12:00:00.000Z')

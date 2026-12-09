@@ -71,3 +71,22 @@ describe('buildFeed', () => {
     expect(xml).not.toMatch(/itunes:season|itunes:episode>|itunes:episodeType/)
   })
 })
+
+describe('buildFeed: the show\'s feed settings', () => {
+  const show = { title: 'S', url: 'https://x/s', feedUrl: 'https://x/s.xml', authors: [] }
+  it('defaults to no category, not explicit, episodic', () => {
+    const xml = buildFeed(show, [])
+    expect(xml).not.toContain('itunes:category')
+    expect(xml).toContain('<itunes:explicit>false</itunes:explicit>')
+    expect(xml).toContain('<itunes:type>episodic</itunes:type>')
+  })
+  it('writes a nested category, explicit and serial', () => {
+    const xml = buildFeed({ ...show, category: { category: 'Society & Culture', subcategory: 'Documentary' }, explicit: true, type: 'serial' }, [])
+    expect(xml).toContain('<itunes:category text="Society &amp; Culture"><itunes:category text="Documentary"/></itunes:category>')
+    expect(xml).toContain('<itunes:explicit>true</itunes:explicit>')
+    expect(xml).toContain('<itunes:type>serial</itunes:type>')
+  })
+  it('writes a top-level category on its own', () => {
+    expect(buildFeed({ ...show, category: { category: 'History', subcategory: null } }, [])).toContain('<itunes:category text="History"/>')
+  })
+})

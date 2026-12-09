@@ -13,7 +13,7 @@ import path from 'node:path'
 
 import type { Payload } from 'payload'
 
-import { homepageToSections, HOME_PAGE, type HomepageFields } from '../../src/lib/homepage/to-sections'
+import { homepageToSections, HOME_PAGE, homeStarterFields } from '../../src/lib/homepage/to-sections'
 import { DEMO } from './seed-placements-core'
 
 export interface SeedOptions {
@@ -122,10 +122,10 @@ export async function seedSponsorZonesDemo(payload: Payload, opts: SeedOptions):
     note('made', 'site banner (a quiet notice on the home page)')
   }
 
-  // ---- the home page, when this database has none: written from the retired Home page global's words ----------------------------------------
+  // ---- the home page, when this database has none: written from the starting arrangement ----------------------------------------
   if (await first('pages', { isHome: { equals: true } })) note('kept', 'the home page')
   else {
-    const home = (await payload.findGlobal({ slug: 'homepage', depth: 0, overrideAccess: true })) as unknown as HomepageFields
+    const home = homeStarterFields((await payload.find({ collection: 'sections', depth: 0, limit: 50, sort: 'createdAt', overrideAccess: true })).docs)
     const { sections } = homepageToSections(home)
     if (opts.apply) {
       await payload.create({

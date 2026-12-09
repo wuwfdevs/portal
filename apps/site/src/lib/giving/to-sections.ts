@@ -6,7 +6,7 @@
 
 import { paragraphs } from '@/lib/page-content'
 import { SectionsPage, clean, headingOf, off, t, type PageRecord, type Tone } from '@/lib/page-sets/sections-kit'
-import type { SupportPage } from '@/payload-types'
+import type { SupportPage } from './legacy-global'
 
 import { GIVING_PATHS, type GivingPage } from './paths'
 

@@ -1,6 +1,6 @@
 # Pages built from sections: the plan
 
-**Status (2026-12-08): phases 1 to 6 are built and on staging, and the home page switched to a page of blocks on 2026-11-21; phase 7's cleanup and the owner's exit checks are open (the sample page has not been written on staging). The history: proposed 2026-11-19. Phase 0 was run on a scratch database the same day: see "Phase 0 findings" in
+**Status (2026-12-08): phases 1 to 7 are built and on staging, and the home page switched to a page of blocks on 2026-11-21; phase 7's cleanup was done 2026-12-08 (see its checklist); the owner's exit checks are open (the sample page has not been written on staging). The history: proposed 2026-11-19. Phase 0 was run on a scratch database the same day: see "Phase 0 findings" in
 `ROADMAP.md`; its checklist below is annotated and the Design section is corrected where it found a difference. The block catalogue
 was then cut to follow board 28 ("Section system") of the design canvas, checked against the code; see *Sources*.** **Phase 1 (the foundation) was built the same day; see its checklist. Phase 2 (the library) was built the same day too, awaiting the owner's look at the sample page. Phase 3 (the sponsor pages) was built the same day, and is the decision point below. Phase 4 (the giving pages) was built on the owner's instruction to go ahead, before the phase 3 exit check in staging; see its checklist. Phase 5 (words still in code) was built the next day on the same footing; see its checklist for where it differs from this plan.** Rules live in
 `CLAUDE.md`; state and history in `ROADMAP.md`. This file is the
@@ -345,7 +345,7 @@ queries (counts equal before and after, no block tables left). Open branches mus
 - [x] Page sets registry, per-set edit and publish permission (tested by role), set sub-navigation, `filterOptions`.
 - [x] Themes scaffold with the contrast test (text 4.5:1, button 3:1); `wuwf` only, with the `teal` and `lime` tones added.
 - [x] Tests that fail when a block lacks a component, a test, a thumbnail or a picker group (mutation-checked).
-- [ ] **Not done, now safe:** remove the `blocks` template, `RenderBlocks`, `heros/` and the starter's page-only blocks. Staging was read on
+- [x] **Done in phase 7 (2026-12-08):** removed the `blocks` template, `RenderBlocks`, `heros/` and the starter's page-only blocks (Archive, Content, Form, Call to action, Related posts; staging read again that day: still no page uses the template). Staging was read on
       2026-11-19 (read-only, through the Supabase connector): all 25 pages are `standard`, none has a `layout` block, a hero is used by none, and
       the production database is empty, so there is nothing to convert. Done as its own small change after the migration pair is on staging
       (the verified pair is not reopened for it): it drops the `layout` and `hero` columns, and touches the page view, the rich-text renderer, the
@@ -434,7 +434,7 @@ Built 2026-11-19; see `ROADMAP.md` → *Phase 5*. **Where the code did not fit t
 
 ### Phase 7: close out
 
-- [ ] Drop the emptied page globals and their tables; remove dead loaders. **Done so far (hubs redesign, slice 6, 2026-11-23):** the dead loaders (`loadRadioLive`, the Voyager's `loadVoyagerHub` and its helpers), `sites.map_x` and `map_y` (`20261123_040000_drop_site_map_xy`), and the three hub globals (`unearthing-hub`, `radiolive-hub`, `voyager-hub`) are **retired**: hidden, in `NAV_OMITTED`, read by nothing for a visitor (the home page's two hub panels read the shows and the pages). **Still to drop:** those three globals' configs and tables, `homepage`, `sponsorship` and `support-page`. They stay until a cleanup rewrites the data migrations that read them (`unearthing_home_page`, `radiolive_page`, `voyager_page`, and the earlier sponsor and giving ones) to read the tables with SQL, because a pushed migration is never edited and a database built from the migrations alone needs the globals' configs to run them.
+- [x] Drop the emptied page globals and their tables; remove dead loaders. **Done 2026-12-08** under the owner's exception for pushed migrations while the site is a test ("We're still just testing so don't need to worry about legacy data"): the configs of `homepage`, `sponsorship`, `support-page`, `unearthing-hub`, `radiolive-hub` and `voyager-hub` are gone, with Listen live's hidden `otherWays` field and the starter's page parts; `20261208_234750_drop_retired_globals` drops their tables and columns, and `20261208_235000_settings_starters` fills an empty Sponsorship or Giving settings global with its starting values (`lib/*/settings-starter.ts`). The thirteen data migrations that read those globals through the Local API were rewritten: the sponsor and giving pages are written from the starters as the old migrations left them (`sponsorshipStarterAsMigrated`, `givingStarterAsMigrated`), and the hubs and the schedule's cards are read with SQL (`lib/legacy-hubs/read.ts`; their tables still exist at that point in the history, and the integration tests make them). The old globals' types are frozen in `lib/sponsorship/legacy-global.ts` and `lib/giving/legacy-global.ts`. **Checked:** a database built from the migrations alone holds the same 17 pages and the same kept globals (header, footer, site settings, Listen live, both settings globals, shared text, the banner) before and after, field by field apart from row ids; `verify:migrations` passes. `seed:home` and the staging demo build the home page from `homeStarterFields` (the news sections in the order they were made) now that the Home page global is gone. **History (before 2026-12-08):** (hubs redesign, slice 6, 2026-11-23):** the dead loaders (`loadRadioLive`, the Voyager's `loadVoyagerHub` and its helpers), `sites.map_x` and `map_y` (`20261123_040000_drop_site_map_xy`), and the three hub globals (`unearthing-hub`, `radiolive-hub`, `voyager-hub`) are **retired**: hidden, in `NAV_OMITTED`, read by nothing for a visitor (the home page's two hub panels read the shows and the pages). **Still to drop:** those three globals' configs and tables, `homepage`, `sponsorship` and `support-page`. They stay until a cleanup rewrites the data migrations that read them (`unearthing_home_page`, `radiolive_page`, `voyager_page`, and the earlier sponsor and giving ones) to read the tables with SQL, because a pushed migration is never edited and a database built from the migrations alone needs the globals' configs to run them.
 - [x] Decide on Home with what has been learned: **built as blocks beside the coded page (2026-11-20)**; `/` was switched on 2026-11-21 (see "Home").
 - [ ] Editor notes: what a section is, copy and paste (and that "Paste Fields" replaces every section on the page), page sets.
 
@@ -518,3 +518,29 @@ the sponsor tiles for the set's slots and the site banner. `/home-blocks` redire
 | (code) the "Latest stories" stand-in for an empty news band | Not carried over: add a List of the newest stories if one is wanted |
 
 The retired global's columns stay, unread and hidden, until a later cleanup drops them (`homepageToSections` still maps them to sections for a database that needs the page written; `pnpm seed:home`).
+
+## Templates (owner, 2026-12-08; built 2026-12-09 to the templates canvas, boards 29a to 29f)
+
+Section, topic, person, show and fellowship pages are drawn from pages of sections, not from code alone. Stories and episodes stay coded.
+
+- **Five page sets** (`TEMPLATE_SET_IDS` in `lib/page-sets/registry.ts`): `section`, `topic`, `person`, `show`, `fellowship`. In each, the page that names no record is the set's
+  **template**, used for every record of that kind without a page of its own; a page that names one record (`pages.section`, `topic`, `person`, `fellowship`; a show page uses
+  `pages.show`) is **that record's own page**. One template per set and one page per record, checked on publish (`hooks/recordPage.ts`). Neither has an address: the record's is
+  its address (`/<section>`, `/tags/<topic>`, `/people/<person>`, `/shows/<show>`, `/fellowships/<slug>`).
+- **Resolution** (`lib/page-templates/load.ts`, `loadRecordPage`): the record's own page, else the template, else the coded page as it was. A show's home page
+  (`isShowHome`, any set) still wins over both; a themed show and a syndicated program keep their coded pages. A draft preview reads drafts.
+- **The head is the record's, never a section**: a list's eyebrow, title, a person's photo, bio and links, the story count, a topic's listening question; a show's head and
+  description; a fellowship's head, funder lines, mission and fellow, with the fellowship explanation as the foot (`components/Templates/RecordPageView`). An editor arranges what is around
+  the list and cannot delete what says whose page it is.
+- **The Record list** (`sectionRecordList`, offered only to the five sets; every page in one shows exactly one): the record's stories (lead, a section's short videos, two rows
+  of the grid, the set's sponsor band, the rest, the pager), a show's episodes or a fellowship's work. It reads `SectionContext.record`, set by the route from the address. It
+  always draws on the page's own ground. **It is the one block that draws a placement**: the list's band (`list.rail`, loaded by the route and aimed at the record), because the
+  owner moved list pages from a side rail to bands owned by the set (2026-12-08). The top unit (`list.top`) is a section's, first page only, under the head.
+- **Page 2 on** is the head, the Record list and the pager (owner, 2026-12-09); every other section is left out (`laterPageSections`), and there is no band and no lead.
+- **No sponsor message on show and fellowship pages** (owner, 2026-12-09): their funders are credited there (the show set's funder foot, the fellowship's funder lines).
+- **Editing**: the sets need `content.write` to edit and a publisher to publish, as other pages. Publishing or unpublishing a page in a template set refreshes the whole site
+  (a template reaches every record of its kind).
+- **The sidebar**: Pages > Templates holds Section, Topic, Person, Show and Fellowship pages, each the Pages list filtered to its set (`NavListItem` in `lib/admin-nav.ts`).
+- **Migrations**: `20261119_031426_page_template_columns` (early DDL: the set values and the record columns, `IF NOT EXISTS`) and `20261209_041205_page_templates` (the snapshot,
+  and the five starter templates from `lib/page-templates/starters.ts`, where a set has none).
+- **Not yet**: the clip strip on topic and person pages; a template previewed on its own has no record, so its list draws nothing (preview a record's address).

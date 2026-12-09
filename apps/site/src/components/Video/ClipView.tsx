@@ -67,7 +67,7 @@ export function ClipHub({ data, independenceHref }: { data: ClipPage; independen
             </div>
             {acknowledgments.length > 0 && (
               <div className="max-w-[38rem] text-surface-dark-text">
-                <Acknowledgment independenceHref={independenceHref} lines={acknowledgments} />
+                <Acknowledgment content={{ id: clip.id, kind: 'clip' }} independenceHref={independenceHref} lines={acknowledgments} />
               </div>
             )}
 

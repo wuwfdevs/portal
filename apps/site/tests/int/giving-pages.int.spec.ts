@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { GIVING_STARTER } from '@/lib/giving/starter'
 import { givingPagesFromGlobal } from '@/lib/giving/to-sections'
-import type { SupportPage } from '@/payload-types'
+import type { SupportPage } from '@/lib/giving/legacy-global'
 
 // The giving pages as sections (PAGE-BLOCKS.md, phase 4): the four pages built from the starting wording save and publish in the giving set, as
 // a publisher would (setting an address is a publisher's), membership staff edit and publish those pages and no others, and the giving-only blocks are

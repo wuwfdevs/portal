@@ -32,6 +32,7 @@ afterEach(cleanup)
 
 /** The provider around some children (its `children` prop is required, so they go in the props). */
 const provide = (channels: LiveChannel[], ...children: React.ReactNode[]) =>
+  // eslint-disable-next-line react/no-children-prop
   React.createElement(PlayerProvider, { channels, children: React.createElement(React.Fragment, null, ...children) })
 
 const wrapper = (channels: LiveChannel[]) => {

@@ -25,6 +25,8 @@ export interface ThemedShowData extends ShowData {
   seasonGroups: SeasonGroup<Season, Episode>[]
   /** The season holding the newest episode ("Now airing"), with its picture when it has one. */
   current: { season: Season; image: Media | null } | null
+  /** Whether any episode is members-only, so the show has a members' feed (`lib/members/feeds`) worth pointing a member to. */
+  hasMembersFeed: boolean
 }
 
 export const MAX_THEMED_EPISODES = 300
@@ -48,7 +50,7 @@ export const loadThemedShow = cache(async (path: string, limits: { notes: number
   ])
   const episodes = allEpisodes.docs as Episode[]
   const now = currentSeason(seasons.docs, episodes)
-  return { ...base, theme, fieldNotes: notes.docs as FieldNote[], totalFieldNotes: notes.totalDocs, archive: archive.docs, totalArchive: archive.totalDocs, seasonGroups: groupBySeason(seasons.docs, episodes), current: now ? { season: now, image: now.image && typeof now.image === 'object' ? now.image : null } : null }
+  return { ...base, theme, fieldNotes: notes.docs as FieldNote[], totalFieldNotes: notes.totalDocs, archive: archive.docs, totalArchive: archive.totalDocs, seasonGroups: groupBySeason(seasons.docs, episodes), hasMembersFeed: episodes.some((e) => e.membersOnly === true), current: now ? { season: now, image: now.image && typeof now.image === 'object' ? now.image : null } : null }
 })
 
 export type StationLevel = NonNullable<GivingSetting['levels']>[number]

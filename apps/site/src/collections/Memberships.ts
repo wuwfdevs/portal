@@ -4,6 +4,7 @@ import { requirePermission } from '../access/permissions'
 import { normalizeEmail } from '../lib/audience/rules'
 import { siteOrigin } from '../lib/audience/origin'
 import { mailer } from '../lib/email/mailer'
+import { claimLabel } from '../lib/members/claim-state'
 import { claimEmail, claimExpiry, newClaimToken } from '../lib/members/entitlement'
 
 const staff = requirePermission('membership.manage')
@@ -57,7 +58,9 @@ export const Memberships: CollectionConfig = {
   access: { read: staff, create: staff, update: staff, delete: staff },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'email', 'endsOn', 'account', 'updatedAt'],
+    defaultColumns: ['name', 'email', 'endsOn', 'claimStatus', 'updatedAt'],
+    // How many claim links were sent and not used, each a link to the list filtered to them (`lib/members/claim-state.ts`).
+    components: { beforeListTable: ['@/components/admin/MembershipClaims#MembershipClaims'] },
     listSearchableFields: ['name', 'email'],
     description:
       "Sustaining members at the station's qualifying level, with members' listening on wuwf.org. Add one, tick \"Send the claim email\", and the member gets a link that connects the membership to their wuwf.org account. Access ends 14 days after the end date.",
@@ -97,6 +100,15 @@ export const Memberships: CollectionConfig = {
       type: 'relationship',
       relationTo: 'audience-profiles',
       admin: { position: 'sidebar', description: 'Set when the member opens the claim link. Clear it to disconnect the account.' },
+    },
+    {
+      // The list's "Claim" column: where the claim link stands. Worked out on every read (it turns to "expired" with the clock); nothing is stored.
+      name: 'claimStatus',
+      type: 'text',
+      label: 'Claim',
+      virtual: true,
+      admin: { readOnly: true, position: 'sidebar' },
+      hooks: { afterRead: [({ siblingData }) => claimLabel(siblingData?.claim, siblingData?.account, new Date())] },
     },
     {
       name: 'claim',

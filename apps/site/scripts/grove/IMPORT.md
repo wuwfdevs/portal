@@ -128,6 +128,11 @@ The report (`import-report.json` in the cache folder) lists what was saved, what
 why, and every decision the importer made for the owner to review (stories filed by path, credited to "WUWF Staff", extra
 byline names). A held story is fixed or decided by a person, then the same command is run again.
 
+**Live blogs** (`/live-updates/<slug>`, three in the archive) are saved by the same save phase when their pages are among `--raw`: the blog
+as a story with format "live", each update as a `live-updates` record matched on Grove's post id. A blog already in is kept and only its
+missing updates are added. Their pages are not in the census archives: fetch them first with `scripts/live-updates/probe.ts fetch` into a
+folder and pass it as another `--raw`.
+
 ## 4. After the import: move shows to /shows (staging first, then production)
 
 The import keeps Grove's exact show addresses (`/show/<slug>`, `/podcast/<slug>`, and each episode under its show). Then, in one
@@ -178,6 +183,29 @@ The last run prints "vectors stored now"; that number should equal "eligible", a
 step is complete). On production, add `--production` to each command, after staging. A story saved later is embedded by the site itself when it is
 published or edited (when `OPENAI_API_KEY` is set on the site's host), so this step is not repeated for new stories; run the backfill again only after a
 failure (the site logs "saved but not embedded"), after a model change, or after a bulk edit made with `disableEmbedding`.
+
+## 6. After the import: check it (staging first, then production)
+
+`check-fidelity.ts` checks the converter before an import; `check-import.ts` checks the import itself, against the database and the site. It
+reads only: nothing is written, and the only site it asks is the one named by `--site`.
+
+```bash
+set -a; source ~/grove/staging.env; set +a
+pnpm exec tsx scripts/grove/check-import.ts --raw ~/grove/raw --site https://<the staging preview> --out ~/grove/import-check.json            # add --sample N for a rehearsal slice
+pnpm exec tsx scripts/grove/check-import.ts --raw ~/grove/raw --site https://<the staging preview> --embedded --out ~/grove/import-check.json # after step 5
+```
+
+Per story it checks that the story the converter makes from each page is in the database by its Grove id, at its Grove address (an
+episode moved to `/shows/...` by step 4 is a warning, any other change a failure) and published; that its page answers 200 with a
+headline and at least 20 words in paragraphs; and that every picture on the page loads. Then that every eligible story has its vector
+(a warning until step 5 has run, a failure with `--embedded`). **The number to watch is the failures, which should be 0**; a
+`story.missing` is a story the import held or failed, and should be in `import-report.json`. The rules are
+`src/lib/grove/import-check.ts`, pure and tested. Rehearsed on a local database on 2026-12-08 with synthetic pages: two imported
+stories passed, a third left out on purpose failed as `story.missing`.
+
+**Once production's check shows 0 failures, turn on the section 410s**: set `SECTION_STORIES_GONE = true` in `src/lib/gone.ts` and deploy. A
+section-story address no record owns (a partner or NPR story Grove carried) then answers 410 Gone instead of 404. Not before: until every
+WUWF story is in, a story still to come has the same shape and would be called gone.
 
 ## Author profiles follow the stories
 

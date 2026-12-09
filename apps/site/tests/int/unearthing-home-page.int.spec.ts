@@ -7,6 +7,7 @@ import { ensureTestSection } from '../helpers/section'
 import { down, up } from '@/migrations/20261123_013300_unearthing_home_page'
 import { resolveShowHome } from '@/utilities/resolvePath'
 import { loadUnearthingSlot } from '@/lib/homepage/load-slots'
+import { dropLegacyHub, makeLegacyHub, setLegacyHub } from '../helpers/legacy-hubs'
 
 // The migration that gives Unearthing Florida its home page: written through the Local API from the words the coded hub held, only where the show exists, once.
 
@@ -16,9 +17,8 @@ let payload: Payload
 const ctx = { disableRevalidate: true, disableEmbedding: true }
 const made: Array<{ collection: 'productions' | 'series' | 'posts' | 'pages'; id: number | string }> = []
 let show: { id: number | string; title: string; listed?: boolean | null }
-let hubBefore: Record<string, unknown>
 const body = { root: { type: 'root', version: 1, direction: 'ltr', format: '', indent: 0, children: [{ type: 'paragraph', version: 1, direction: 'ltr', format: '', indent: 0, children: [{ type: 'text', version: 1, text: 'Notes.', format: 0, mode: 'normal', style: '', detail: 0 }] }] } }
-const run_up = () => up({ payload, req: undefined as never, db: undefined as never } as never)
+const run_up = () => up({ payload, req: undefined as never, db: payload.db.drizzle } as never)
 const pagesOf = () => payload.find({ collection: 'pages', where: { slug: { in: ['unearthing-florida-home', 'unearthing-florida-about'] } }, limit: 5, depth: 0, draft: false, overrideAccess: true })
 
 describe('the Unearthing Florida home page migration', () => {
@@ -27,8 +27,9 @@ describe('the Unearthing Florida home page migration', () => {
     const existing = (await payload.find({ collection: 'productions', where: { path: { equals: SHOW_PATH } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
     show = existing ?? ((await payload.create({ collection: 'productions', overrideAccess: true, context: ctx, data: { title: 'Unearthing Florida', summary: 'Stories of buried history.', kind: 'original', listed: false } as never })) as never)
     if (!existing) made.push({ collection: 'productions', id: show.id })
-    hubBefore = (await payload.findGlobal({ slug: 'unearthing-hub', depth: 0, overrideAccess: true })) as never
-    await payload.updateGlobal({ slug: 'unearthing-hub', data: { production: show.id, dateline: 'Northwest Florida to the Keys', about: 'About the project, in the hub\'s words.' } as never, overrideAccess: true, context: ctx })
+    // The hub's global was dropped in phase 7: the migration reads its table with SQL, which the test makes and drops.
+    await makeLegacyHub(payload, 'unearthing_hub')
+    await setLegacyHub(payload, 'unearthing_hub', { production_id: Number(show.id), dateline: 'Northwest Florida to the Keys', about: 'About the project, in the hub\'s words.' })
     const series = (await payload.create({ collection: 'series', overrideAccess: true, context: ctx, data: { title: `Forts and frontiers ${run}` } as never })) as { id: number | string }
     made.push({ collection: 'series', id: series.id })
     const section = await ensureTestSection(payload)
@@ -38,7 +39,7 @@ describe('the Unearthing Florida home page migration', () => {
   afterAll(async () => {
     await down({ payload, req: undefined as never, db: undefined as never } as never).catch(() => undefined)
     for (const { collection, id } of [...made].reverse()) await payload.delete({ collection, id, overrideAccess: true, context: ctx }).catch(() => undefined)
-    await payload.updateGlobal({ slug: 'unearthing-hub', data: { production: (hubBefore.production as { id?: number } | number | null | undefined) && typeof hubBefore.production === 'object' ? (hubBefore.production as { id: number }).id : (hubBefore.production ?? null), dateline: hubBefore.dateline ?? null, about: hubBefore.about ?? null } as never, overrideAccess: true, context: ctx }).catch(() => undefined)
+    await dropLegacyHub(payload, 'unearthing_hub').catch(() => undefined)
   })
 
   it('writes the show\'s home page and an About page, lists the show, and serves the home page at the show\'s address', async () => {

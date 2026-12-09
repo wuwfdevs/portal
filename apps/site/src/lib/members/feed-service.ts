@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Audio, Contributor, Media, Post, Production } from '@/payload-types'
 
+import { appleCategoryOf } from '../shows/apple-categories'
 import { buildFeed, type FeedEpisode } from '../shows/feed'
 import { hasMembersListening } from './claim'
 import { deliverMemberFile, PRIVATE_HEADERS } from './deliver'
@@ -116,6 +117,9 @@ export async function memberFeedResponse(payload: Payload, slug: string, token: 
         : `${r.show.summary ?? r.show.tagline ?? r.show.title} Your WUWF membership has ended, so this feed has only the free episodes. Renew to hear the rest.`,
       authors: hosts.length > 0 ? hosts : ['WUWF Public Media'],
       imageUrl: hero?.url ? (hero.url.startsWith('http') ? hero.url : `${origin}${hero.url}`) : null,
+      category: appleCategoryOf(r.show.podcastFeed?.category),
+      explicit: r.show.podcastFeed?.explicit,
+      type: r.show.podcastFeed?.type,
     },
     episodes,
   )

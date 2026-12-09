@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { SECTION_BLOCKS } from '@/blocks/sections/registry'
 
-import { homepageToSections, type HomepageFields } from './to-sections'
+import { homepageToSections, homeStarterFields, type HomepageFields } from './to-sections'
 
 const full: HomepageFields = {
   lead: { id: 11 },
@@ -81,5 +81,16 @@ describe('homepageToSections', () => {
     expect(notCarried.join(' ')).toContain('Latest stories')
     expect(notCarried.join(' ')).not.toContain('series')
     expect(homepageToSections(null).sections.map((s) => s.blockType)).toEqual(['sectionFrontPage', 'sectionListeningOpen', 'sectionList', 'sectionList', 'sectionShowSpotlight'])
+  })
+})
+
+describe('homeStarterFields', () => {
+  it('takes the news sections in order, as many as the tiers hold, and skips one with no title', () => {
+    const list = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, title: i === 2 ? ' ' : `Section ${i + 1}` }))
+    const fields = homeStarterFields(list)
+    expect(fields.newsModules?.map((m) => m.section)).toEqual([1, 2, 4, 5, 6, 7])
+    const { sections } = homepageToSections(fields)
+    expect(sections.filter((s) => s.blockType === 'sectionNewsRun')).toHaveLength(3)
+    expect(sections.some((s) => s.blockType === 'sectionList' && s.source === 'clips')).toBe(true)
   })
 })

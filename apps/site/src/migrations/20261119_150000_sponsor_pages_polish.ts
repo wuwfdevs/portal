@@ -1,6 +1,6 @@
 import { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
-import { SPONSORSHIP_STARTER } from '../lib/sponsorship/starter'
+import { sponsorshipStarterAsMigrated } from '../lib/sponsorship/starter'
 import { sponsorPagesFromGlobal } from '../lib/sponsorship/to-sections'
 
 /**
@@ -16,8 +16,8 @@ import { sponsorPagesFromGlobal } from '../lib/sponsorship/to-sections'
  * `down` does nothing: the earlier arrangement is not kept, and the blocks that drew it still draw this one.
  */
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  const current = await payload.findGlobal({ slug: 'sponsorship', depth: 0, overrideAccess: true, req })
-  const global = current?.hub?.hero?.title ? current : SPONSORSHIP_STARTER
+  // The old global was dropped in phase 7 (2026-12-08); on a database built from the migrations it held the starter and the two programs seeded in SQL.
+  const global = sponsorshipStarterAsMigrated()
   const context = { disableRevalidate: true, disableEmbedding: true }
   for (const page of sponsorPagesFromGlobal(global as never)) {
     const found = await payload.find({ collection: 'pages', where: { path: { equals: page.path } }, limit: 1, depth: 0, draft: true, overrideAccess: true, req })

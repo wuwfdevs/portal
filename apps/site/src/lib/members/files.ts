@@ -3,13 +3,9 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import { STORAGE_PREFIXES } from '@/plugins/storage'
 
-/** The libraries whose members-only files a member may open, and where each keeps its files locally. */
-export const MEMBER_FILE_COLLECTIONS = { audio: 'public/audio', 'archive-items': 'public/archive' } as const
-export type MemberFileCollection = keyof typeof MEMBER_FILE_COLLECTIONS
-export const isMemberFileCollection = (v: string): v is MemberFileCollection => Object.hasOwn(MEMBER_FILE_COLLECTIONS, v)
+import type { MemberFileCollection } from './file-href'
 
-/** Where a member opens a members-only file: the route checks their membership on every request. */
-export const memberFileHref = (collection: MemberFileCollection, id: string | number): string => `/account/files/${collection}/${id}`
+export { MEMBER_FILE_COLLECTIONS, isMemberFileCollection, memberFileHref, type MemberFileCollection } from './file-href'
 
 /** How long a signed storage address works. Long enough to start playing; a player that reconnects later asks the route again. */
 export const SIGNED_URL_SECONDS = 600

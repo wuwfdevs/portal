@@ -2,7 +2,7 @@
 // Used once, by the migration that moves the pages (`20261119_050400_sponsor_pages`), and by its test, which checks that no word on the old pages
 // is lost on the way. Nothing here is copy: every sentence is read from the global; only the arrangement (which block, which tone) is chosen here.
 
-import type { Sponsorship } from '@/payload-types'
+import type { Sponsorship } from './legacy-global'
 
 import { fill } from '@/lib/page-content'
 import { SectionsPage, clean, headingOf, off, t, type PageRecord, type Tone } from '@/lib/page-sets/sections-kit'

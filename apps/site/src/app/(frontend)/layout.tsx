@@ -9,6 +9,7 @@ import { Banner } from '@/components/Banner'
 import { ConsentBanner } from '@/components/ConsentBanner'
 import { PlayerBar } from '@/components/ListenLive/PlayerBar'
 import { PlayerProvider } from '@/components/ListenLive/PlayerProvider'
+import { AccountCreated } from '@/components/Analytics/AccountCreated'
 import { Footer } from '@/Footer/Component'
 import { privacyHrefOf } from '@/Footer/privacy'
 import { Header } from '@/Header/Component'
@@ -88,6 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ConsentBanner privacyHref={privacyHref} />
           {/* Attention seconds for every page (`ANALYTICS.md`, "Attention"); a draft preview is not measured. */}
           {!isEnabled && <AttentionClock />}
+          <AccountCreated />
         </PlayerProvider>
       </body>
     </html>

@@ -6,6 +6,7 @@
 // fallback chain that needs nothing an editor must remember to fill in: an SEO title if one was written, else the story's title; an SEO
 // image if one was picked, else the story's lead photo; an SEO description if one was written, else the dek.
 
+import { correctionSchema, storyNotes } from '../corrections'
 import type { Metadata } from 'next'
 
 import { canonicalOverride } from '../network/original'
@@ -78,6 +79,8 @@ export interface StorySeoInput {
   image?: { url: string; alt?: string | null } | null
   /** The original publisher's address, for a story that is not WUWF's. It replaces the story's own path as the canonical link. */
   canonicalUrl?: string | null
+  /** The story's corrections (Correction blocks in its body, `lib/corrections.ts`), as schema.org `correction` entries. */
+  corrections?: readonly Record<string, unknown>[]
   siteUrl: string
 }
 
@@ -127,6 +130,7 @@ export function storySchema(i: StorySeoInput): Record<string, unknown> {
     ...(i.modifiedAt ? { dateModified: i.modifiedAt } : i.publishedAt ? { dateModified: i.publishedAt } : {}),
     author: i.authors.length ? i.authors.map((name) => ({ '@type': 'Person', name })) : [{ '@type': 'Organization', name: SITE_NAME }],
     ...(pick(i.section) ? { articleSection: pick(i.section)! } : {}),
+    ...(i.corrections?.length ? { correction: i.corrections } : {}),
     publisher: { '@type': 'NewsMediaOrganization', name: SITE_NAME },
   }
 }
@@ -173,13 +177,16 @@ export function storySeoInputOf(
     legacy?: DatedRecord['legacy']
     source?: string | null
     original?: { url?: string | null } | null
+    content?: unknown
   },
   siteUrl: string,
 ): StorySeoInput {
   const nameOf = (v: NamedLike): string | null => (v && typeof v === 'object' ? pick(v.name) ?? pick(v.title) ?? null : null)
   const media = leadImageOf(post)
   const imageUrl = imageUrlOf(media, siteUrl)
+  const corrections = correctionSchema(storyNotes(post.content))
   return {
+    ...(corrections.length ? { corrections } : {}),
     title: post.title,
     metaTitle: post.meta?.title,
     metaDescription: post.meta?.description,

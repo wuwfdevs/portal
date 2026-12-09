@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Sponsorship } from '@/payload-types'
+import type { Sponsorship } from './legacy-global'
 
 import { SECTION_BLOCKS } from '@/blocks/sections/registry'
 import { PAGE_SETS } from '@/lib/page-sets/registry'

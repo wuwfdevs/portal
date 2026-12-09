@@ -1,5 +1,6 @@
 import { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
+import { readRadioLiveHub } from '../lib/legacy-hubs/read'
 import { radioLivePages } from '../lib/radiolive/to-sections'
 
 /**
@@ -22,8 +23,10 @@ const idOf = (v: unknown): number | null => {
 }
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null)
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  const hub = await payload.findGlobal({ slug: 'radiolive-hub', depth: 0, overrideAccess: true, req })
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+  // Read with SQL: phase 7 (2026-12-08) dropped the retired global from the config; its table is dropped by a later migration.
+  const hub = await readRadioLiveHub(db)
+  if (!hub) return
   const production = idOf(hub.production)
   const shows = await payload.count({ collection: 'performances', overrideAccess: true, req })
   if (production === null && shows.totalDocs === 0) return

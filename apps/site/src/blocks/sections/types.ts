@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { HubLoad } from '@/lib/listening/load'
 import type { Media } from '@/payload-types'
 import type { PageSetId } from '@/lib/page-sets/registry'
+import type { SectionRecord } from '@/lib/page-templates/record'
 import type { ClaimRequest, SlotTiles } from '@/lib/page-slots'
 import type { PlacementTile } from '@/lib/placements/tiles'
 import type { ThemeId } from '@/lib/page-themes/themes'
@@ -63,6 +64,11 @@ export interface SectionContext {
    * on a page that does not de-duplicate, where each section draws its own newest.
    */
   claims?: ReadonlyMap<string, readonly (string | number)[]>
+  /**
+   * The record a template set's page is drawn for (`lib/page-templates`): the section, topic, person, show or fellowship at the address, and what its route read for it (the
+   * page of stories, a section's clips, the sponsor tiles aimed at it). Set by the route from the address, never from the query. The Record list block draws it; with none it draws nothing.
+   */
+  record?: SectionRecord
 }
 
 export type SectionProps<B extends SectionData = SectionData> = { block: B; context: SectionContext }

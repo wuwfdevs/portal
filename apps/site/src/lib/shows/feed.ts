@@ -29,6 +29,12 @@ export interface FeedShow {
   authors: string[]
   imageUrl?: string | null
   language?: string
+  /** Apple's category, and subcategory when there is one (`appleCategoryOf`); none is written when the show has none. */
+  category?: { category: string; subcategory: string | null } | null
+  /** Whether Apple should mark the show explicit; false when not set. */
+  explicit?: boolean | null
+  /** Episodic (newest first) or serial (in order, from episode 1); episodic when not set. */
+  type?: 'episodic' | 'serial' | null
 }
 
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g
@@ -91,6 +97,12 @@ function itemXml(e: FeedEpisode): string {
     .join('')
 }
 
+function categoryXml(c: FeedShow['category']): string {
+  if (!c) return ''
+  const top = xmlEscape(c.category)
+  return c.subcategory ? `<itunes:category text="${top}"><itunes:category text="${xmlEscape(c.subcategory)}"/></itunes:category>` : `<itunes:category text="${top}"/>`
+}
+
 /** The whole feed, episodes in the order given (newest first). An episode with no audio is not an episode of a podcast, so the caller leaves it out. */
 export function buildFeed(show: FeedShow, episodes: readonly FeedEpisode[]): string {
   const author = show.authors.length > 0 ? show.authors.join(', ') : null
@@ -104,8 +116,9 @@ export function buildFeed(show: FeedShow, episodes: readonly FeedEpisode[]): str
     newest ? `<lastBuildDate>${newest}</lastBuildDate>` : '',
     tag('itunes:author', author),
     show.imageUrl ? `<itunes:image href="${xmlEscape(show.imageUrl)}"/>` : '',
-    '<itunes:explicit>false</itunes:explicit>',
-    '<itunes:type>episodic</itunes:type>',
+    categoryXml(show.category),
+    `<itunes:explicit>${show.explicit ? 'true' : 'false'}</itunes:explicit>`,
+    `<itunes:type>${show.type === 'serial' ? 'serial' : 'episodic'}</itunes:type>`,
   ]
     .filter(Boolean)
     .join('')

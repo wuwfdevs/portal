@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SupportPage } from '@/payload-types'
+import type { SupportPage } from './legacy-global'
 
 import { SECTION_BLOCKS } from '@/blocks/sections/registry'
 import { duplicateAnchors } from '@/lib/sections-anchors'

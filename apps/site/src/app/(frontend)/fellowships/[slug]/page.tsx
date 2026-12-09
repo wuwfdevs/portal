@@ -4,7 +4,12 @@ import configPromise from '@payload-config'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
+import { draftMode } from 'next/headers'
+
 import { FellowshipHub } from '@/components/Fellowship/FellowshipHub'
+import type { SectionsPageData } from '@/components/Page/SectionsPageView'
+import { RecordPageView } from '@/components/Templates/RecordPageView'
+import { loadRecordPage } from '@/lib/page-templates/load'
 import { loadFellowshipHub } from '@/lib/fellowship/load'
 import { fellowshipPolicyOf } from '@/lib/shared-text'
 import { getCachedGlobal } from '@/utilities/getGlobals'
@@ -26,9 +31,25 @@ export default async function FellowshipPage({ params }: Args) {
   const data = await loadFellowshipHub(slug)
   if (!data) notFound()
 
-  const [settings, sharedText] = await Promise.all([getCachedGlobal('site-settings', 1)(), getCachedGlobal('shared-text', 0)()])
+  const { isEnabled: draft } = await draftMode()
+  const [settings, sharedText, template] = await Promise.all([getCachedGlobal('site-settings', 1)(), getCachedGlobal('shared-text', 0)(), loadRecordPage('fellowship', data.fellowship.id, draft)])
   const policy = settings?.independencePolicy && typeof settings.independencePolicy === 'object' ? settings.independencePolicy : null
-  return <FellowshipHub data={data} explanation={fellowshipPolicyOf(sharedText?.fellowshipPolicy)} independenceHref={policy?.slug ? `/${policy.slug}` : null} />
+  const independenceHref = policy?.slug ? `/${policy.slug}` : null
+  const explanation = fellowshipPolicyOf(sharedText?.fellowshipPolicy)
+  // The fellowship's own page in the Fellowship pages set, else the set's template, else the coded hub (`lib/page-templates`).
+  if (template) {
+    return (
+      <RecordPageView
+        draft={draft}
+        explanation={explanation}
+        independenceHref={independenceHref}
+        page={template as unknown as SectionsPageData}
+        record={{ kind: 'fellowship', fellowship: data }}
+        url={`/fellowships/${slug}`}
+      />
+    )
+  }
+  return <FellowshipHub data={data} explanation={explanation} independenceHref={independenceHref} />
 }
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {

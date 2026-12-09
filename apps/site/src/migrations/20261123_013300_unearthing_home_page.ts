@@ -1,5 +1,6 @@
 import { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres'
 
+import { readUnearthingHub } from '../lib/legacy-hubs/read'
 import { unearthingPages } from '../lib/unearthing/to-sections'
 
 /**
@@ -17,13 +18,14 @@ import { unearthingPages } from '../lib/unearthing/to-sections'
 const SHOW_PATH = '/shows/unearthing-florida'
 const SLUGS = ['unearthing-florida-home', 'unearthing-florida-about']
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   const show = (await payload.find({ collection: 'productions', where: { path: { equals: SHOW_PATH } }, limit: 1, depth: 0, overrideAccess: true, req })).docs[0]
   if (!show) return
   const homes = await payload.find({ collection: 'pages', where: { and: [{ show: { equals: show.id } }, { isShowHome: { equals: true } }] }, limit: 1, depth: 0, draft: true, overrideAccess: true, req })
   if (homes.docs.length > 0) return
 
-  const hub = await payload.findGlobal({ slug: 'unearthing-hub', depth: 0, overrideAccess: true, req })
+  // Read with SQL: phase 7 (2026-12-08) dropped the retired global from the config; its table is dropped by a later migration.
+  const hub = await readUnearthingHub(db)
   // The collections (series) that have a published episode of the show, in the order they were made.
   const episodes = await payload.find({ collection: 'posts', where: { and: [{ production: { equals: show.id } }, { series: { exists: true } }] }, limit: 2000, pagination: false, depth: 0, draft: false, overrideAccess: true, req, select: { series: true } })
   const seriesIds = [...new Set(episodes.docs.map((e) => (typeof e.series === 'object' && e.series ? e.series.id : e.series)).filter((id): id is number => typeof id === 'number'))].sort((a, b) => a - b)

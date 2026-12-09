@@ -2,7 +2,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { Sponsorship } from '@/payload-types'
+import type { Sponsorship } from '@/lib/sponsorship/legacy-global'
 import { SPONSORSHIP_STARTER } from '@/lib/sponsorship/starter'
 import { sponsorPagesFromGlobal } from '@/lib/sponsorship/to-sections'
 

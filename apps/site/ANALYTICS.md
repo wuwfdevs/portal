@@ -2,7 +2,7 @@
 
 **Status (2026-12-08): the sponsor placement counter, PostHog behind an opt-out notice, the nightly rollup and the Analytics screens (Content, Support) are built; the rollup is off until `ANALYTICS_ROLLUP` is set, and none of it has been looked at with real data.** The placement
 counter is unchanged (below). **PostHog (US Cloud) runs from the first page view unless the visitor declines** (owner, 2026-11-26; see
-"Consent" and "PostHog"), and carries the content, page and giving events below (the listening steps are not built: Order of work, item 5) plus what PostHog measures on its own. It is off on any
+"Consent" and "PostHog"), and carries the content, page and giving events below (the listening steps since 2026-12-08) plus what PostHog measures on its own. It is off on any
 deployment without `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`. Placement counts still run without a consent choice, provisionally (owner,
 2026-11-25, pending counsel). Where a definition is custom rather than an audited standard, it says so.
 
@@ -54,20 +54,20 @@ Names are `object_action`, past tense, snake case.
 | `video_started` | A clip's video first plays in a page view (**built**: `components/Video/ClipVideo`, the native player on `/video` and `/video/<slug>`; the decorative autoplay `VideoMedia` is not measured) | `content_id` (the clip), `video_id` (its file in the video library), `series_id` |
 | `video_progressed` | A clip at 25/50/75/100%, once per page view each (**built**) | `content_id`, `video_id`, `series_id`, `percent` |
 | `newsletter_subscribed` | Signup confirmed | `newsletter_id`, `surface` |
-| `listening_started` / `listening_answered` / `listening_submitted` | Listening flow steps | `listening_query_id`, `answer_mode`; **never** the answer |
+| `listening_started` / `listening_answered` / `listening_submitted` | Listening flow steps (**built** 2026-12-08, `components/Listening/QuestionSet`: the response opened, each answer saved, the set sent) | `listening_query_id` (the query's public code); `answer_mode` (audio, text) on answered; **never** the answer, a name or anything typed |
 | `follow_toggled` / `save_toggled` | Follow a topic/show, save an item | `target_kind`, `target_id`, `on` |
 | `event_registered` | Event registration | `event_id` |
 | `sponsor_placement_measurable` | The unit is on the page and the page's script can see it (**built**; replaces `sponsor_placement_rendered`, see below) | `placement_id`, `sponsor_id`, `zone`, `kind` |
 | `sponsor_placement_viewable` | The unit met the viewable definition below (**built**) | same |
 | `sponsor_placement_clicked` | A person clicked or middle-clicked the unit's link (**built**) | same |
-| `acknowledgment_shown` | An underwriting line was rendered | `agreement_id`, `content_id` |
-| `page_viewed` | A page that is **not** a piece of content is shown (**built**, 2026-12-03: `components/Analytics/PageSeen`; see "Pages") | `page_kind` (home, page, section, topic, person, event, list), `page_id` (the record's id; for a list with no record its fixed name: latest, search, calendar) |
+| `acknowledgment_shown` | An underwriting panel half in view, once per line per page (**built** 2026-12-08, `components/Analytics/AcknowledgmentWatch`, inside `Acknowledgment`; a draft preview is not measured) | `agreement_id`, `content_id` and `content_kind` (story, episode, show, clip) where the panel is on content, else null and `page_kind`, `page_id` |
+| `page_viewed` | A page that is **not** a piece of content is shown (**built**, 2026-12-03: `components/Analytics/PageSeen`; see "Pages") | `page_kind` (home, page, section, topic, person, event, list, episodes), `page_id` (the record's id; for `episodes`, a show's "All episodes" list, the show's id; for a list with no record its fixed name: latest, search, calendar, people) |
 | `page_attention` | Reading seconds on such a page in one page view, sent as `content_attention` is (**built**) | `page_kind`, `page_id`, `view_id`, `read_seconds`, `max_scroll_pct` |
 | `membership_appeal_shown` / `membership_appeal_clicked` | A member-support ask half in view / its button clicked (**built**: `components/Analytics/AppealWatch` on the membership appeal and the Support section) | `appeal_kind` (membership, support), `surface` (story, home, section), `content_id` (the story, when the surface is a story; else null), `page_kind` and `page_id` (the page it was on when that is not a story; else null) |
 | `conversion_started` | The Give page's button to the donation form (**built**, in `DonateCard`) | `surface` (give_page), `frequency`; never the amount |
 | `gift_completed` | **Server-side, verified** | `attribution_code`, `level`; no donor identity |
-| `feed_activated` | A member added a private feed in a podcast app or the site | `show_id` |
-| `account_created` | A public account was created | `method` |
+| `feed_activated` | A member copied a private feed's address or pressed "Add to <app>" on `/account` (**built** 2026-12-08, `components/Account/CopyFeedLink`) | `show_id`, `via` (copy, app) |
+| `account_created` | A reader's first sign-in made their account (**built** 2026-12-08: the confirm route leaves a ten-minute marker cookie holding only "1", `NEW_ACCOUNT_COOKIE`, and `components/Analytics/AccountCreated` sends the event from the browser and clears it, so the visitor's choice holds and the server sends nothing) | `method` (email_link) |
 
 **Changed 2026-12-02 (the Analytics screens, phase 1):** `listen_started`, `listen_stopped`, `audio_progressed` and the two appeal events gained
 `content_id` (and the listening ones `content_kind`); `parseEvent` refuses the old shapes, so an event without them is never mixed in. A track
@@ -414,8 +414,8 @@ deployment's own environment, PostHog's rows for a day or Chartbeat's where a da
 4. **Next:** ask counsel the counting question, and take the notice's wording and the opt-out model through the university's privacy
    review and the UWF IT-04 notice. Put the privacy-page paragraphs (`lib/analytics/notice.ts`) on the privacy page. Watch the first weeks of
    counts against PostHog's page views, and tighten the counter's filter (a new `FILTER_VERSION`) if automated traffic shows through.
-5. **The rest of the taxonomy** (newsletter signup, event registration, listening steps, follows and saves, acknowledgment shown, `feed_activated`, `account_created`), each
-   added to `events.ts` when something emits it.
+5. **The rest of the taxonomy.** Built 2026-12-08: the listening steps, `acknowledgment_shown`, `feed_activated`, `account_created` (all from the
+   browser, under measurement). Still to come, each added to `events.ts` when something emits it: newsletter signup, event registration, follows and saves.
 6. **The Portal's proof of performance:** a signed contract for the Portal to read a placement's daily totals, designed with the Portal's
    booking work.
 7. **The Analytics screens (Chartbeat replacement), in phases:** (1) **built 2026-12-02:** `content_attention`, story audio carrying its

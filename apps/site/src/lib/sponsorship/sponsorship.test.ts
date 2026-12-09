@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Sponsorship } from '@/payload-types'
+import type { Sponsorship } from './legacy-global'
 
 import { fill, listOf, paragraphs, phoneHref, shown, toStats } from '@/lib/page-content'
 

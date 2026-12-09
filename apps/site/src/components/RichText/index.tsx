@@ -15,7 +15,7 @@ import { CodeBlock, CodeBlockProps } from '@/blocks/Code/Component'
 import type {
   AudioPlayerBlock as AudioPlayerBlockProps,
   BannerBlock as BannerBlockProps,
-  CallToActionBlock as CTABlockProps,
+  CorrectionBlock as CorrectionBlockProps,
   DataVizBlock as DataVizBlockProps,
   EmbedBlock as EmbedBlockProps,
   GalleryBlock as GalleryBlockProps,
@@ -29,7 +29,7 @@ import type {
 } from '@/payload-types'
 import { AudioPlayerBlock } from '@/blocks/AudioPlayer/Component'
 import { BannerBlock } from '@/blocks/Banner/Component'
-import { CallToActionBlock } from '@/blocks/CallToAction/Component'
+import { CorrectionBlock } from '@/blocks/Correction/Component'
 import { DataVizBlock } from '@/blocks/DataViz/Component'
 import { EmbedBlock } from '@/blocks/Embed/Component'
 import { GalleryBlock } from '@/blocks/Gallery/Component'
@@ -47,13 +47,13 @@ import { internalDocToHref } from './links'
 type NodeTypes =
   | DefaultNodeTypes
   | SerializedBlockNode<
-      | CTABlockProps
       | MediaBlockProps
       | BannerBlockProps
       | CodeBlockProps
       | GalleryBlockProps
       | PullQuoteBlockProps
       | LinkLineBlockProps
+      | CorrectionBlockProps
       | ListeningAskBlockProps
       | EmbedBlockProps
       | DataVizBlockProps
@@ -79,10 +79,10 @@ const convertersFor = (framing: PlacementVariant): JSXConvertersFunction<NodeTyp
       />
     ),
     code: ({ node }) => <CodeBlock className="col-start-2" {...node.fields} />,
-    cta: ({ node }) => <CallToActionBlock {...node.fields} />,
     gallery: ({ node }) => <GalleryBlock {...node.fields} />,
     pullQuote: ({ node }) => <PullQuoteBlock {...node.fields} />,
     linkLine: ({ node }) => <LinkLineBlock {...node.fields} />,
+    correction: ({ node }) => <CorrectionBlock {...node.fields} />,
     listeningAsk: ({ node }) => <ListeningAskBlock {...node.fields} framing={framing} />,
     embed: ({ node }) => <EmbedBlock {...node.fields} />,
     dataViz: ({ node }) => <DataVizBlock {...node.fields} />,

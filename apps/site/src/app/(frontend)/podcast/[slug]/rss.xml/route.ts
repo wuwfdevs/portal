@@ -4,6 +4,7 @@ import { getPayload } from 'payload'
 import type { Audio, Contributor, Media, Post } from '@/payload-types'
 
 import { siteUrl } from '@/lib/seo/sitemap-data'
+import { appleCategoryOf } from '@/lib/shows/apple-categories'
 import { buildFeed, type FeedEpisode } from '@/lib/shows/feed'
 
 // A podcast feed at Grove's own address, `/podcast/<slug>/rss.xml`, so apps and directories that follow the old one keep working.
@@ -60,6 +61,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
       summary: show.summary ?? show.tagline,
       authors: hosts.length > 0 ? hosts : ['WUWF Public Media'],
       imageUrl: hero?.url ? (hero.url.startsWith('http') ? hero.url : `${base}${hero.url}`) : null,
+      category: appleCategoryOf(show.podcastFeed?.category),
+      explicit: show.podcastFeed?.explicit,
+      type: show.podcastFeed?.type,
     },
     episodes,
   )

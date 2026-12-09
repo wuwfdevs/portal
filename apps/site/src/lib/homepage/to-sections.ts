@@ -1,5 +1,6 @@
-// The retired Home page global's settings as sections for a home-set page record: how the home page was first written, and how a database whose global still holds an editor's
-// choices gets a page from them (`scripts/sections/seed-home-page.ts`). Pure: it reads the global's fields and says what to write, and what it could not carry over.
+// The retired Home page global's settings as sections for a home-set page record: how the home page was first written. The global was dropped in phase 7 of PAGE-BLOCKS.md
+// (2026-12-08); a database with no home page now gets one from `homeStarterFields` (the site's own news sections, in order) through `scripts/sections/seed-home-page.ts`.
+// Pure: it reads the fields and says what to write, and what it could not carry over.
 //
 // The order is the homepage rethink's (2026-11-25): the front page lead, WUWF Listens (the reporters' open questions), the fellowship feature, the short videos, then the
 // news in three tiers (the first news section as a full run with its lead, then Most popular (2026-12-07), the next two as one row of three each, and up to three more as
@@ -27,6 +28,22 @@ export interface HomepageFields {
   podcasts?: { enabled?: boolean | null; featuredShow?: Rel } | null
   radioLive?: { enabled?: boolean | null } | null
   unearthing?: { enabled?: boolean | null; episode?: Rel } | null
+}
+
+/**
+ * The starting choices for a database with no home page (the Home page global that held them is gone): every news section in the order given, as many as the
+ * tiers take, the short videos and the podcasts on, no lead picked (the front page then leads with the newest story) and no fellowship feature.
+ */
+export function homeStarterFields(newsSections: ReadonlyArray<{ id: string | number; title?: string | null }>): HomepageFields {
+  const tiers = NEWS_TIERS.lead + NEWS_TIERS.rows + NEWS_TIERS.headlines
+  return {
+    newsModules: newsSections
+      .filter((s) => s.title?.trim())
+      .slice(0, tiers)
+      .map((s, i) => ({ id: String(i + 1), heading: s.title!.trim(), section: s.id, enabled: true })),
+    videoRow: { enabled: true },
+    podcasts: { enabled: true },
+  }
 }
 
 export interface HomeSection {

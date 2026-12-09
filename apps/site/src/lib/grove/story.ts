@@ -248,7 +248,7 @@ export function convertStory(page: unknown, options: ConvertOptions = {}): Conve
     const name = plainText(str(o?.body)).text
     return o && name ? [{ title: name, slug: slugOf(str(o.href), 'tags') ?? null, groveId: str(o.contentId) ?? null }] : []
   })
-  if (arr(j.updatesCorrections).length) ctx.fail('story.corrections-not-supported', 'updatesCorrections is present; the story has no field for it')
+  if (arr(j.updatesCorrections).length) ctx.fail('story.corrections-not-supported', 'updatesCorrections is present: map it into Correction blocks once a real one has been seen (none in the census had any)')
 
   const byline = bylineOf(j, ctx)
   // Grove lists WUWF as the source organization of stories that carry a wire service's byline (News Service of Florida, AP), so the origin

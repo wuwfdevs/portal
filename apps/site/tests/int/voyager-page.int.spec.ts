@@ -6,9 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { down, up } from '@/migrations/20261123_030100_voyager_page'
 import { arrangeFront, newestInSection } from '@/lib/home-blocks/load'
 import { VOYAGER_IDENTITY_SLUG } from '@/lib/voyager/identity'
+import { dropLegacyHub, makeLegacyHub, setLegacyHub } from '../helpers/legacy-hubs'
 
 // The migration that gives The Voyager its hub and About pages: written through the Local API from the words the coded hub's global held, only where the hub is set up, once; and the
-// Voyager's pages read only the Voyager's stories. The hub's settings are a global shared by every test run, so they are put back afterwards.
+// Voyager's pages read only the Voyager's stories. The hub's global was dropped in phase 7: the migration reads its tables with SQL, which the test makes and drops.
 
 const run = Date.now().toString(36)
 let payload: Payload
@@ -20,7 +21,6 @@ const make = async <T extends { id: string | number }>(collection: string, data:
   made.push({ collection, id: doc.id })
   return doc
 }
-const setHub = (data: Record<string, unknown>) => payload.updateGlobal({ slug: 'voyager-hub', data: data as never, overrideAccess: true, context: ctx })
 const run_up = () => up({ payload, req: undefined as never, db: payload.db.drizzle } as never)
 const pagesOf = () => payload.find({ collection: 'pages', where: { slug: { in: ['voyager', 'voyager-about'] } }, limit: 5, depth: 0, draft: false, overrideAccess: true })
 
@@ -30,12 +30,11 @@ describe('the Voyager pages migration', () => {
   let wuwfStory: { id: number }
   let campus: { id: number; slug?: string | null }
   let person: { id: number }
-  let hubBefore: Record<string, unknown>
 
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     await clearFootnote() // an earlier run's footnote would be kept, by design
-    hubBefore = (await payload.findGlobal({ slug: 'voyager-hub', depth: 0, overrideAccess: true })) as never
+    await makeLegacyHub(payload, 'voyager_hub')
     // The identity's slug is what a Voyager page filters on.
     const existing = (await payload.find({ collection: 'publishing-identities', where: { slug: { equals: VOYAGER_IDENTITY_SLUG } }, limit: 1, depth: 0, overrideAccess: true })).docs[0]
     identity = (existing as never) ?? (await make<{ id: number }>('publishing-identities', { name: 'The Voyager', kind: 'partner' }))
@@ -51,27 +50,25 @@ describe('the Voyager pages migration', () => {
   afterAll(async () => {
     await clearFootnote()
     await down({ payload, req: undefined as never, db: undefined as never } as never).catch(() => undefined)
-    await payload.updateGlobal({ slug: 'voyager-hub', data: { identity: null, featured: null, sections: [], podcast: null, staff: [], join: { heading: null, text: null, href: null } } as never, overrideAccess: true, context: ctx }).catch(() => undefined)
-    if (hubBefore.identity) await payload.updateGlobal({ slug: 'voyager-hub', data: { identity: typeof hubBefore.identity === 'object' ? (hubBefore.identity as { id: number }).id : hubBefore.identity } as never, overrideAccess: true, context: ctx }).catch(() => undefined)
+    await dropLegacyHub(payload, 'voyager_hub').catch(() => undefined)
     for (const { collection, id } of [...made].reverse()) await payload.delete({ collection: collection as never, id, overrideAccess: true, context: ctx }).catch(() => undefined)
   })
 
   const clearFootnote = () => payload.updateGlobal({ slug: 'shared-text', data: { voyagerFootnote: null } as never, overrideAccess: true, context: ctx }).catch(() => undefined)
 
   it('writes nothing while the hub is not set up (no publishing identity chosen)', async () => {
-    await setHub({ identity: null })
+    await setLegacyHub(payload, 'voyager_hub', { identity_id: null })
     await run_up()
     expect((await pagesOf()).docs).toHaveLength(0)
   })
 
   it('writes the hub and the About page from the hub\'s words, and carries the footnote into Shared text', async () => {
-    await setHub({
-      identity: identity.id,
-      sections: [campus.id],
-      staff: [{ person: person.id, role: 'News editor' }],
-      join: { heading: 'Write for us', text: 'Any UWF student.', href: 'https://example.org/join' },
-      footnote: `Written by students ${run}.`,
-    })
+    await setLegacyHub(
+      payload,
+      'voyager_hub',
+      { identity_id: identity.id, join_heading: 'Write for us', join_text: 'Any UWF student.', join_href: 'https://example.org/join', footnote: `Written by students ${run}.` },
+      { sections: [campus.id], staff: [{ person: person.id, role: 'News editor' }] },
+    )
     await run_up()
     const { docs } = await pagesOf()
     const home = docs.find((p) => p.slug === 'voyager')!

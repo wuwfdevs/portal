@@ -36,7 +36,7 @@ export function ThemedListView({ data, list }: { data: ThemedShowData; list: 'fi
         )}
         {total > shown && <p className={cn('mt-4 text-sm', t.muted)}>Showing the {shown} newest of {total}.</p>}
       </section>
-      <MembershipBand heading={show.showSupport?.heading} intro={show.showSupport?.intro} showPath={path} showTitle={show.title} />
+      <MembershipBand heading={show.showSupport?.heading} hasMembersFeed={data.hasMembersFeed} intro={show.showSupport?.intro} showPath={path} showTitle={show.title} />
     </ThemedShell>
   )
 }

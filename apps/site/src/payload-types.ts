@@ -110,6 +110,7 @@ export interface Config {
     sectionListeningOpen: SectionListeningOpen;
     sectionListeningSessions: SectionListeningSessions;
     sectionListeningOutcomes: SectionListeningOutcomes;
+    sectionRecordList: SectionRecordList;
   };
   collections: {
     posts: Post;
@@ -232,12 +233,6 @@ export interface Config {
     'site-settings': SiteSetting;
     'shared-text': SharedText;
     'listen-live': ListenLive;
-    homepage: Homepage;
-    'support-page': SupportPage;
-    'unearthing-hub': UnearthingHub;
-    'voyager-hub': VoyagerHub;
-    'radiolive-hub': RadioliveHub;
-    sponsorship: Sponsorship;
   };
   globalsSelect: {
     'sponsorship-settings': SponsorshipSettingsSelect<false> | SponsorshipSettingsSelect<true>;
@@ -248,12 +243,6 @@ export interface Config {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     'shared-text': SharedTextSelect<false> | SharedTextSelect<true>;
     'listen-live': ListenLiveSelect<false> | ListenLiveSelect<true>;
-    homepage: HomepageSelect<false> | HomepageSelect<true>;
-    'support-page': SupportPageSelect<false> | SupportPageSelect<true>;
-    'unearthing-hub': UnearthingHubSelect<false> | UnearthingHubSelect<true>;
-    'voyager-hub': VoyagerHubSelect<false> | VoyagerHubSelect<true>;
-    'radiolive-hub': RadioliveHubSelect<false> | RadioliveHubSelect<true>;
-    sponsorship: SponsorshipSelect<false> | SponsorshipSelect<true>;
   };
   locale: null;
   widgets: {
@@ -752,7 +741,7 @@ export interface Post {
    */
   path?: string | null;
   /**
-   * NPR and wire stories are not WUWF's to archive separately or alter beyond headline, teaser and description. They are re-pulled from NPR, not migrated as our own.
+   * NPR and wire stories are not WUWF's to archive separately: they are re-pulled from NPR, not migrated as our own. Editors may edit them like any other story.
    */
   source: 'wuwf' | 'npr' | 'wire';
   /**
@@ -1452,6 +1441,133 @@ export interface Production {
           id?: string | null;
         }[]
       | null;
+  };
+  /**
+   * How podcast apps list the show (its public feed at /podcast/<slug>/rss.xml and members' feeds). Apple asks for a category.
+   */
+  podcastFeed?: {
+    /**
+     * A category, or a category › subcategory, from Apple's list.
+     */
+    category?:
+      | (
+          | 'Arts'
+          | 'Arts › Books'
+          | 'Arts › Design'
+          | 'Arts › Fashion & Beauty'
+          | 'Arts › Food'
+          | 'Arts › Performing Arts'
+          | 'Arts › Visual Arts'
+          | 'Business'
+          | 'Business › Careers'
+          | 'Business › Entrepreneurship'
+          | 'Business › Investing'
+          | 'Business › Management'
+          | 'Business › Marketing'
+          | 'Business › Non-Profit'
+          | 'Comedy'
+          | 'Comedy › Comedy Interviews'
+          | 'Comedy › Improv'
+          | 'Comedy › Stand-Up'
+          | 'Education'
+          | 'Education › Courses'
+          | 'Education › How To'
+          | 'Education › Language Learning'
+          | 'Education › Self-Improvement'
+          | 'Fiction'
+          | 'Fiction › Comedy Fiction'
+          | 'Fiction › Drama'
+          | 'Fiction › Science Fiction'
+          | 'Government'
+          | 'History'
+          | 'Health & Fitness'
+          | 'Health & Fitness › Alternative Health'
+          | 'Health & Fitness › Fitness'
+          | 'Health & Fitness › Medicine'
+          | 'Health & Fitness › Mental Health'
+          | 'Health & Fitness › Nutrition'
+          | 'Health & Fitness › Sexuality'
+          | 'Kids & Family'
+          | 'Kids & Family › Education for Kids'
+          | 'Kids & Family › Parenting'
+          | 'Kids & Family › Pets & Animals'
+          | 'Kids & Family › Stories for Kids'
+          | 'Leisure'
+          | 'Leisure › Animation & Manga'
+          | 'Leisure › Automotive'
+          | 'Leisure › Aviation'
+          | 'Leisure › Crafts'
+          | 'Leisure › Games'
+          | 'Leisure › Hobbies'
+          | 'Leisure › Home & Garden'
+          | 'Leisure › Video Games'
+          | 'Music'
+          | 'Music › Music Commentary'
+          | 'Music › Music History'
+          | 'Music › Music Interviews'
+          | 'News'
+          | 'News › Business News'
+          | 'News › Daily News'
+          | 'News › Entertainment News'
+          | 'News › News Commentary'
+          | 'News › Politics'
+          | 'News › Sports News'
+          | 'News › Tech News'
+          | 'Religion & Spirituality'
+          | 'Religion & Spirituality › Buddhism'
+          | 'Religion & Spirituality › Christianity'
+          | 'Religion & Spirituality › Hinduism'
+          | 'Religion & Spirituality › Islam'
+          | 'Religion & Spirituality › Judaism'
+          | 'Religion & Spirituality › Religion'
+          | 'Religion & Spirituality › Spirituality'
+          | 'Science'
+          | 'Science › Astronomy'
+          | 'Science › Chemistry'
+          | 'Science › Earth Sciences'
+          | 'Science › Life Sciences'
+          | 'Science › Mathematics'
+          | 'Science › Natural Sciences'
+          | 'Science › Nature'
+          | 'Science › Physics'
+          | 'Science › Social Sciences'
+          | 'Society & Culture'
+          | 'Society & Culture › Documentary'
+          | 'Society & Culture › Personal Journals'
+          | 'Society & Culture › Philosophy'
+          | 'Society & Culture › Places & Travel'
+          | 'Society & Culture › Relationships'
+          | 'Sports'
+          | 'Sports › Baseball'
+          | 'Sports › Basketball'
+          | 'Sports › Cricket'
+          | 'Sports › Fantasy Sports'
+          | 'Sports › Football'
+          | 'Sports › Golf'
+          | 'Sports › Hockey'
+          | 'Sports › Rugby'
+          | 'Sports › Running'
+          | 'Sports › Soccer'
+          | 'Sports › Swimming'
+          | 'Sports › Tennis'
+          | 'Sports › Volleyball'
+          | 'Sports › Wilderness'
+          | 'Sports › Wrestling'
+          | 'Technology'
+          | 'True Crime'
+          | 'TV & Film'
+          | 'TV & Film › After Shows'
+          | 'TV & Film › Film History'
+          | 'TV & Film › Film Interviews'
+          | 'TV & Film › Film Reviews'
+          | 'TV & Film › TV Reviews'
+        )
+      | null;
+    /**
+     * Tick only if episodes carry language or content Apple treats as explicit.
+     */
+    explicit?: boolean | null;
+    type?: ('episodic' | 'serial') | null;
   };
   /**
    * Set by the migration. Leave empty for new shows.
@@ -4254,6 +4370,47 @@ export interface SectionListeningOutcomes {
   blockType: 'sectionListeningOutcomes';
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SectionRecordList".
+ */
+export interface SectionRecordList {
+  /**
+   * Parks the section without deleting it. It does not show on the page.
+   */
+  hidden?: boolean | null;
+  /**
+   * Optional. Lower-case words joined by hyphens, e.g. on-air-rates. A link to the page can end in #on-air-rates to land on this section.
+   */
+  anchor?: string | null;
+  /**
+   * Optional. Adds a link with this name to the strip of the set's (or the show's) pages, to this section. Needs an anchor above, or a page below.
+   */
+  navLabel?: string | null;
+  /**
+   * Optional. When what this section is about has a page of its own (/campus), the strip's link goes to that page instead of to this section on the page. Leave empty to link to the section. Needs a name above.
+   */
+  navHref?: string | null;
+  /**
+   * The ground of the section. The page theme decides what each looks like.
+   */
+  tone: 'plain' | 'grey' | 'accent' | 'dark' | 'teal' | 'lime' | 'softlime';
+  heading?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    /**
+     * A blank line starts a new paragraph.
+     */
+    intro?: string | null;
+  };
+  /**
+   * Where the heading sits. A phone always shows it above.
+   */
+  placement?: ('stacked' | 'side') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sectionRecordList';
+}
+/**
  * Short vertical video. Needs captions to publish.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4423,11 +4580,26 @@ export interface Page {
   /**
    * The structure of the page. A developer adds templates; staff fill them in.
    */
-  template: 'standard' | 'blocks' | 'sections';
+  template: 'standard' | 'sections';
   /**
    * The group this page belongs to: it sets who may edit the page, its look, its sub-navigation and which section types can be added. Leave empty for a stand-alone page.
    */
-  pageSet?: ('home' | 'sponsor' | 'giving' | 'listens' | 'voyager' | 'unearthing' | 'radiolive') | null;
+  pageSet?:
+    | (
+        | 'home'
+        | 'sponsor'
+        | 'giving'
+        | 'listens'
+        | 'voyager'
+        | 'unearthing'
+        | 'radiolive'
+        | 'section'
+        | 'topic'
+        | 'person'
+        | 'show'
+        | 'fellowship'
+      )
+    | null;
   /**
    * Empty: the page set's theme.
    */
@@ -4436,6 +4608,22 @@ export interface Page {
    * The production this page speaks for. Its funder line, support attribution and episodes are read from the production, never typed on the page. Choose it for a show's pages and for a hub that has a production (RadioLive).
    */
   show?: (number | null) | Production;
+  /**
+   * Choose one to make this section's own page, drawn at its address instead of the template. Leave empty to make this page the template every section without a page of its own uses.
+   */
+  section?: (number | null) | Section;
+  /**
+   * Choose one to make this topic's own page, drawn at its address instead of the template. Leave empty to make this page the template every topic without a page of its own uses.
+   */
+  topic?: (number | null) | Category;
+  /**
+   * Choose one to make this person's own page, drawn at its address instead of the template. Leave empty to make this page the template every person without a page of its own uses.
+   */
+  person?: (number | null) | Contributor;
+  /**
+   * Choose one to make this fellowship's own page, drawn at its address instead of the template. Leave empty to make this page the template every fellowship without a page of its own uses.
+   */
+  fellowship?: (number | null) | Fellowship;
   /**
    * The show's own address (wuwf.org/shows/…) shows this page instead of the standard show page. Ticking this and publishing makes this page the show's home and unticks the current one. This page then has no address of its own; its old one leads to the show's.
    */
@@ -4506,6 +4694,7 @@ export interface Page {
         | SectionListeningOpen
         | SectionListeningSessions
         | SectionListeningOutcomes
+        | SectionRecordList
       )[]
     | null;
   /**
@@ -4530,50 +4719,6 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
-  hero: {
-    type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
-    richText?: {
-      root: {
-        type: string;
-        children: {
-          type: any;
-          version: number;
-          [k: string]: unknown;
-        }[];
-        direction: ('ltr' | 'rtl') | null;
-        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-        indent: number;
-        version: number;
-      };
-      [k: string]: unknown;
-    } | null;
-    links?:
-      | {
-          link: {
-            type?: ('reference' | 'custom') | null;
-            newTab?: boolean | null;
-            reference?:
-              | ({
-                  relationTo: 'pages';
-                  value: number | Page;
-                } | null)
-              | ({
-                  relationTo: 'posts';
-                  value: number | Post;
-                } | null);
-            url?: string | null;
-            label: string;
-            /**
-             * Choose how the link should be rendered.
-             */
-            appearance?: ('default' | 'outline') | null;
-          };
-          id?: string | null;
-        }[]
-      | null;
-    media?: (number | null) | Media;
-  };
-  layout?: (CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock)[] | null;
   meta?: {
     title?: string | null;
     /**
@@ -4620,329 +4765,6 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CallToActionBlock".
- */
-export interface CallToActionBlock {
-  richText?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  links?:
-    | {
-        link: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?:
-            | ({
-                relationTo: 'pages';
-                value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'posts';
-                value: number | Post;
-              } | null);
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline') | null;
-        };
-        id?: string | null;
-      }[]
-    | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'cta';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ContentBlock".
- */
-export interface ContentBlock {
-  columns?:
-    | {
-        size?: ('oneThird' | 'half' | 'twoThirds' | 'full') | null;
-        richText?: {
-          root: {
-            type: string;
-            children: {
-              type: any;
-              version: number;
-              [k: string]: unknown;
-            }[];
-            direction: ('ltr' | 'rtl') | null;
-            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-            indent: number;
-            version: number;
-          };
-          [k: string]: unknown;
-        } | null;
-        enableLink?: boolean | null;
-        link?: {
-          type?: ('reference' | 'custom') | null;
-          newTab?: boolean | null;
-          reference?:
-            | ({
-                relationTo: 'pages';
-                value: number | Page;
-              } | null)
-            | ({
-                relationTo: 'posts';
-                value: number | Post;
-              } | null);
-          url?: string | null;
-          label: string;
-          /**
-           * Choose how the link should be rendered.
-           */
-          appearance?: ('default' | 'outline') | null;
-        };
-        id?: string | null;
-      }[]
-    | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'content';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ArchiveBlock".
- */
-export interface ArchiveBlock {
-  introContent?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  populateBy?: ('collection' | 'selection') | null;
-  relationTo?: 'posts' | null;
-  categories?: (number | Category)[] | null;
-  limit?: number | null;
-  selectedDocs?:
-    | {
-        relationTo: 'posts';
-        value: number | Post;
-      }[]
-    | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'archive';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FormBlock".
- */
-export interface FormBlock {
-  form: number | Form;
-  enableIntro?: boolean | null;
-  introContent?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'formBlock';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "forms".
- */
-export interface Form {
-  id: number;
-  title: string;
-  fields?:
-    | (
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            required?: boolean | null;
-            defaultValue?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'checkbox';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'country';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'email';
-          }
-        | {
-            message?: {
-              root: {
-                type: string;
-                children: {
-                  type: any;
-                  version: number;
-                  [k: string]: unknown;
-                }[];
-                direction: ('ltr' | 'rtl') | null;
-                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-                indent: number;
-                version: number;
-              };
-              [k: string]: unknown;
-            } | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'message';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            defaultValue?: number | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'number';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            defaultValue?: string | null;
-            placeholder?: string | null;
-            options?:
-              | {
-                  label: string;
-                  value: string;
-                  id?: string | null;
-                }[]
-              | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'select';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'state';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            defaultValue?: string | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'text';
-          }
-        | {
-            name: string;
-            label?: string | null;
-            width?: number | null;
-            defaultValue?: string | null;
-            required?: boolean | null;
-            id?: string | null;
-            blockName?: string | null;
-            blockType: 'textarea';
-          }
-      )[]
-    | null;
-  submitButtonLabel?: string | null;
-  confirmationType?: ('message' | 'redirect') | null;
-  confirmationMessage?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  redirect?: {
-    url: string;
-  };
-  emails?:
-    | {
-        emailTo?: string | null;
-        cc?: string | null;
-        bcc?: string | null;
-        replyTo?: string | null;
-        emailFrom?: string | null;
-        subject: string;
-        message?: {
-          root: {
-            type: string;
-            children: {
-              type: any;
-              version: number;
-              [k: string]: unknown;
-            }[];
-            direction: ('ltr' | 'rtl') | null;
-            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-            indent: number;
-            version: number;
-          };
-          [k: string]: unknown;
-        } | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * A show's Archive: documents, maps, photographs and recordings behind its episodes. The catalogue is public; a members-only item's file is not.
@@ -5476,6 +5298,7 @@ export interface Membership {
    * Set when the member opens the claim link. Clear it to disconnect the account.
    */
   account?: (number | null) | AudienceProfile;
+  claimStatus?: string | null;
   claim?: {
     sentAt?: string | null;
     expiresAt?: string | null;
@@ -5522,6 +5345,171 @@ export interface Redirect {
         } | null);
     url?: string | null;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forms".
+ */
+export interface Form {
+  id: number;
+  title: string;
+  fields?:
+    | (
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            defaultValue?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'checkbox';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'country';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'email';
+          }
+        | {
+            message?: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            } | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'message';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'number';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            placeholder?: string | null;
+            options?:
+              | {
+                  label: string;
+                  value: string;
+                  id?: string | null;
+                }[]
+              | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'select';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'state';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'text';
+          }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            defaultValue?: string | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textarea';
+          }
+      )[]
+    | null;
+  submitButtonLabel?: string | null;
+  confirmationType?: ('message' | 'redirect') | null;
+  confirmationMessage?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  redirect?: {
+    url: string;
+  };
+  emails?:
+    | {
+        emailTo?: string | null;
+        cc?: string | null;
+        bcc?: string | null;
+        replyTo?: string | null;
+        emailFrom?: string | null;
+        subject: string;
+        message?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -6160,6 +6148,10 @@ export interface PagesSelect<T extends boolean = true> {
   pageSet?: T;
   theme?: T;
   show?: T;
+  section?: T;
+  topic?: T;
+  person?: T;
+  fellowship?: T;
   isShowHome?: T;
   navLabel?: T;
   navOrder?: T;
@@ -6169,37 +6161,6 @@ export interface PagesSelect<T extends boolean = true> {
   sections?: T | {};
   summary?: T;
   body?: T;
-  hero?:
-    | T
-    | {
-        type?: T;
-        richText?: T;
-        links?:
-          | T
-          | {
-              link?:
-                | T
-                | {
-                    type?: T;
-                    newTab?: T;
-                    reference?: T;
-                    url?: T;
-                    label?: T;
-                    appearance?: T;
-                  };
-              id?: T;
-            };
-        media?: T;
-      };
-  layout?:
-    | T
-    | {
-        cta?: T | CallToActionBlockSelect<T>;
-        content?: T | ContentBlockSelect<T>;
-        mediaBlock?: T | MediaBlockSelect<T>;
-        archive?: T | ArchiveBlockSelect<T>;
-        formBlock?: T | FormBlockSelect<T>;
-      };
   meta?:
     | T
     | {
@@ -6223,81 +6184,6 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "CallToActionBlock_select".
- */
-export interface CallToActionBlockSelect<T extends boolean = true> {
-  richText?: T;
-  links?:
-    | T
-    | {
-        link?:
-          | T
-          | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              label?: T;
-              appearance?: T;
-            };
-        id?: T;
-      };
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ContentBlock_select".
- */
-export interface ContentBlockSelect<T extends boolean = true> {
-  columns?:
-    | T
-    | {
-        size?: T;
-        richText?: T;
-        enableLink?: T;
-        link?:
-          | T
-          | {
-              type?: T;
-              newTab?: T;
-              reference?: T;
-              url?: T;
-              label?: T;
-              appearance?: T;
-            };
-        id?: T;
-      };
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ArchiveBlock_select".
- */
-export interface ArchiveBlockSelect<T extends boolean = true> {
-  introContent?: T;
-  populateBy?: T;
-  relationTo?: T;
-  categories?: T;
-  limit?: T;
-  selectedDocs?: T;
-  id?: T;
-  blockName?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "FormBlock_select".
- */
-export interface FormBlockSelect<T extends boolean = true> {
-  form?: T;
-  enableIntro?: T;
-  introContent?: T;
-  id?: T;
-  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -6333,6 +6219,13 @@ export interface ProductionsSelect<T extends boolean = true> {
               answer?: T;
               id?: T;
             };
+      };
+  podcastFeed?:
+    | T
+    | {
+        category?: T;
+        explicit?: T;
+        type?: T;
       };
   legacy?:
     | T
@@ -7068,6 +6961,7 @@ export interface MembershipsSelect<T extends boolean = true> {
   note?: T;
   sendClaimEmail?: T;
   account?: T;
+  claimStatus?: T;
   claim?:
     | T
     | {
@@ -8148,1843 +8042,6 @@ export interface ListenLive {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Moved to the schedule page’s sections. Kept until phase 7.
-   */
-  otherWays?:
-    | {
-        title: string;
-        text: string;
-        linkLabel?: string | null;
-        /**
-         * A page on this site ("/podcasts") or a full https address.
-         */
-        linkUrl?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Retired: the home page is now a page in Pages, and the banner is the Site banner.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "homepage".
- */
-export interface Homepage {
-  id: number;
-  /**
-   * The large story at the top. Leave empty to lead with the newest published story.
-   */
-  lead?: (number | null) | Post;
-  /**
-   * Optional small label above the headline, e.g. "After Isaias". Leave empty to show the story's section.
-   */
-  leadKicker?: string | null;
-  /**
-   * Up to five, in the order shown beside the lead. Any you leave empty are filled with the newest published stories.
-   */
-  topStories?: (number | Post)[] | null;
-  fellowshipFeature?: {
-    enabled?: boolean | null;
-    fellowship?: (number | null) | Fellowship;
-    /**
-     * The story to feature. Leave empty to feature the fellowship's newest.
-     */
-    story?: (number | null) | Post;
-  };
-  newsModules?:
-    | {
-        /**
-         * The title readers see, e.g. "Local News".
-         */
-        heading: string;
-        /**
-         * Where its stories come from and where "More from..." goes.
-         */
-        section: number | Section;
-        /**
-         * How many stories to show (3 to 8).
-         */
-        count?: number | null;
-        /**
-         * Switch off to hold a section without deleting it.
-         */
-        enabled?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  videoRow?: {
-    enabled?: boolean | null;
-    /**
-     * Optional. Put this series' videos first, e.g. during a big story. Leave empty for the newest from every series.
-     */
-    series?: (number | null) | Series;
-    /**
-     * How many videos the row holds (3 to 10).
-     */
-    count?: number | null;
-  };
-  podcasts?: {
-    enabled?: boolean | null;
-    /**
-     * Optional. The show to feature. Leave empty to feature the show with the newest episode.
-     */
-    featuredShow?: (number | null) | Production;
-  };
-  radioLive?: {
-    enabled?: boolean | null;
-  };
-  unearthing?: {
-    enabled?: boolean | null;
-    /**
-     * Optional. An Unearthing Florida episode to feature. Leave empty for the episode featured on the Unearthing Florida page, else the newest. A story from another series is ignored.
-     */
-    episode?: (number | null) | Post;
-  };
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Moved. The giving pages are edited under Pages; levels, amounts and the donation form under Giving settings.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "support-page".
- */
-export interface SupportPage {
-  id: number;
-  /**
-   * WUWF Member Services, as people read it: 850 473-7433. Links are built from the digits.
-   */
-  phone?: string | null;
-  /**
-   * A role address is best (people change; the address should not). Shown on the legacy and other-ways pages. Empty hides the Email buttons.
-   */
-  email?: string | null;
-  /**
-   * Where a check or a letter goes, on one line.
-   */
-  mailingAddress?: string | null;
-  /**
-   * Printed at the foot of every giving page. Have the tax wording reviewed before it is published.
-   */
-  serviceLine?: string | null;
-  /**
-   * The “Ways to give” strip under the header, and the names of the three pages in it.
-   */
-  nav?: {
-    title?: string | null;
-    give?: string | null;
-    legacy?: string | null;
-    ways?: string | null;
-  };
-  /**
-   * Where a gift is made. This site never takes card, bank or payroll details.
-   */
-  donationForm?: {
-    /**
-     * WUWF’s form for a monthly gift, with the fund and attribution code already in the address. Every monthly Give button goes here.
-     */
-    monthlyAddress?: string | null;
-    /**
-     * WUWF’s form for a one-time gift. Every one-time Give button goes here.
-     */
-    onceAddress?: string | null;
-    /**
-     * Used for a gift that has no form of its own above (or for both, if WUWF has one form). With no address at all, no Give button is shown and the pages say to call.
-     */
-    address?: string | null;
-    /**
-     * Tick this only after testing that opening the form with the amount in the address really selects it (a first test with ?amount=20 did not). Off, the link carries neither and the page’s notes say so.
-     */
-    prefill?: boolean | null;
-    /**
-     * The name the form reads the amount from, e.g. amount. Letters, digits and _ - . only.
-     */
-    amountParam?: string | null;
-    /**
-     * The name the form reads monthly or one-time from, e.g. frequency.
-     */
-    frequencyParam?: string | null;
-    /**
-     * What it expects for a monthly gift. Empty sends “monthly”.
-     */
-    monthlyValue?: string | null;
-    /**
-     * What it expects for a one-time gift. Empty sends “once”.
-     */
-    onceValue?: string | null;
-    /**
-     * Shown instead of the Give button while there is no form address. {phone} becomes the number above.
-     */
-    notSetUp?: string | null;
-  };
-  /**
-   * The qualifying level, in words, e.g. "a sustaining membership of $10 a month or more". Shown wherever the site explains members-only episodes (show support pages, the members' panel, a reader's account). One level for the whole station: no show has its own. Empty shows no level.
-   */
-  membersListeningLevel?: string | null;
-  /**
-   * Lowest first or in any order; the page orders them by the monthly minimum. Perks are thanks for a gift, never the thing being bought, so describe them that way.
-   */
-  levels?:
-    | {
-        name: string;
-        /**
-         * As shown above the name: “$10 a month or more”.
-         */
-        amount?: string | null;
-        /**
-         * The smallest monthly gift in this level, in whole dollars. A one-time gift is counted by the year against the same line (12 times this).
-         */
-        minimumMonthly: number;
-        /**
-         * One plain sentence for pages that list the levels in passing (a show’s support page).
-         */
-        description?: string | null;
-        /**
-         * On the level’s card on the Give page.
-         */
-        benefits?:
-          | {
-              text: string;
-              id?: string | null;
-            }[]
-          | null;
-        /**
-         * On the gift card when a gift lands in this level. A line may contain {messages}, which becomes the Day Sponsor line for that gift (and the line is left out when the gift earns none).
-         */
-        giftBenefits?:
-          | {
-              text: string;
-              id?: string | null;
-            }[]
-          | null;
-        emphasis?: ('standard' | 'featured' | 'leadership') | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Day Sponsor messages by the year’s giving. A monthly gift counts 12 times; a one-time gift counts once.
-   */
-  messageTiers?:
-    | {
-        /**
-         * In a year of giving, from this many dollars…
-         */
-        yearly: number;
-        /**
-         * …this many short messages on the air.
-         */
-        count: number;
-        id?: string | null;
-      }[]
-    | null;
-  give?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      /**
-       * The short lines under the opening text (tax-deductible, change or stop anytime, a phone number).
-       */
-      assurances?:
-        | {
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    card?: {
-      monthlyLabel?: string | null;
-      monthlySub?: string | null;
-      onceLabel?: string | null;
-      onceSub?: string | null;
-      /**
-       * The monthly amounts offered, in dollars.
-       */
-      monthlyAmounts?:
-        | {
-            amount: number;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * The one-time amounts offered, in dollars.
-       */
-      onceAmounts?:
-        | {
-            amount: number;
-            id?: string | null;
-          }[]
-        | null;
-      monthlyDefault?: number | null;
-      onceDefault?: number | null;
-      otherLabel?: string | null;
-      /**
-       * “At {amount} a month”.
-       */
-      titleMonthly?: string | null;
-      /**
-       * “At {amount}”.
-       */
-      titleOnce?: string | null;
-      /**
-       * The Day Sponsor line for one message: “A short personal message”.
-       */
-      messageOne?: string | null;
-      /**
-       * For several: “{count} short personal messages”.
-       */
-      messageMany?: string | null;
-      anyTitle?: string | null;
-      anyBenefits?:
-        | {
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * “Give {amount} a month”.
-       */
-      ctaMonthly?: string | null;
-      /**
-       * “Give {amount}”.
-       */
-      ctaOnce?: string | null;
-      ctaOther?: string | null;
-      /**
-       * Under the button when the form takes the amount from the link.
-       */
-      noteWithPrefill?: string | null;
-      /**
-       * Under the button when it does not: the donor chooses the amount again on the form.
-       */
-      noteWithoutPrefill?: string | null;
-    };
-    where?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            heading: string;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * The bold first sentence under the cards.
-       */
-      closingLead?: string | null;
-      closing?: string | null;
-    };
-    monthly?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            heading: string;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    levels?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      /**
-       * On each level’s card: “Give at this level”.
-       */
-      buttonLabel?: string | null;
-      footnote?: string | null;
-      footnoteLinkLabel?: string | null;
-      /**
-       * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      footnoteLinkHref?: string | null;
-    };
-    more?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            title: string;
-            text?: string | null;
-            /**
-             * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-             */
-            href?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    after?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      steps?:
-        | {
-            title: string;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-    };
-    fellowships?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      buttonLabel?: string | null;
-      /**
-       * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      buttonHref?: string | null;
-      /**
-       * What a funder can rely on. Only promise what WUWF does.
-       */
-      commitments?:
-        | {
-            heading: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    businesses?: {
-      show?: boolean | null;
-      title?: string | null;
-      text?: string | null;
-      buttonLabel?: string | null;
-      /**
-       * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      buttonHref?: string | null;
-    };
-    faq?: {
-      show?: boolean | null;
-      title?: string | null;
-      items?:
-        | {
-            question: string;
-            answer: string;
-            linkLabel?: string | null;
-            /**
-             * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-             */
-            linkHref?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-  };
-  ways?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-    };
-    /**
-     * The choices across the top of the page, in this order.
-     */
-    groups?:
-      | {
-          key: 'vehicles' | 'assets' | 'work' | 'gift' | 'will';
-          label: string;
-          /**
-           * Who it suits: “You have one to part with.”
-           */
-          best?: string | null;
-          /**
-           * How much it takes: “One phone call”.
-           */
-          effort?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-    panels?:
-      | {
-          group: 'vehicles' | 'assets' | 'work' | 'gift' | 'will';
-          /**
-           * The word in the address (?way=stock): lowercase letters, no spaces.
-           */
-          slug: string;
-          /**
-           * When a choice has several panels (Stock, IRA gift, Donor-advised fund), the name on its second row.
-           */
-          tabLabel?: string | null;
-          eyebrow?: string | null;
-          title?: string | null;
-          lead?: string | null;
-          buttonLabel?: string | null;
-          /**
-           * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-           */
-          buttonHref?: string | null;
-          /**
-           * An optional second button, e.g. real estate beside vehicles.
-           */
-          secondaryLabel?: string | null;
-          /**
-           * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-           */
-          secondaryHref?: string | null;
-          showDetails?: boolean | null;
-          /**
-           * How it works, in order.
-           */
-          steps?:
-            | {
-                text: string;
-                id?: string | null;
-              }[]
-            | null;
-          /**
-           * Good to know.
-           */
-          notes?:
-            | {
-                text: string;
-                id?: string | null;
-              }[]
-            | null;
-          id?: string | null;
-        }[]
-      | null;
-    stepsTitle?: string | null;
-    notesTitle?: string | null;
-    details?: {
-      title?: string | null;
-      copyLabel?: string | null;
-      copiedLabel?: string | null;
-      rows?:
-        | {
-            label: string;
-            value: string;
-            id?: string | null;
-          }[]
-        | null;
-      note?: string | null;
-    };
-    contact?: {
-      title?: string | null;
-      text?: string | null;
-      callLabel?: string | null;
-      emailLabel?: string | null;
-    };
-  };
-  legacy?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-    };
-    contactCard?: {
-      title?: string | null;
-      text?: string | null;
-      note?: string | null;
-      callLabel?: string | null;
-      emailLabel?: string | null;
-    };
-    routes?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            tag?: string | null;
-            title: string;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    sample?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      quote?: string | null;
-      quoteNote?: string | null;
-    };
-    steps?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            title: string;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    recognition?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      text?: string | null;
-    };
-    faq?: {
-      show?: boolean | null;
-      title?: string | null;
-      items?:
-        | {
-            question: string;
-            answer: string;
-            linkLabel?: string | null;
-            /**
-             * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-             */
-            linkHref?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-  };
-  /**
-   * The page a donor lands on after giving. The donation form can send the first name, amount and frequency in the address (name, amount, frequency); nothing is stored.
-   */
-  thanks?: {
-    eyebrow?: string | null;
-    /**
-     * When the donation form sent no first name.
-     */
-    title?: string | null;
-    /**
-     * With one: “Thank you, {name}. You’re part of WUWF now.”
-     */
-    titleNamed?: string | null;
-    /**
-     * When the amount and frequency are not known.
-     */
-    body?: string | null;
-    /**
-     * {amount} becomes the amount: “Your monthly gift of {amount} is how…”
-     */
-    bodyMonthly?: string | null;
-    bodyOnce?: string | null;
-    primaryLabel?: string | null;
-    /**
-     * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-     */
-    primaryHref?: string | null;
-    secondaryLabel?: string | null;
-    /**
-     * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-     */
-    secondaryHref?: string | null;
-    nextTitle?: string | null;
-    /**
-     * What happens next, with when it happens in bold: “This week.” “A note from the station.”
-     */
-    next?:
-      | {
-          lead: string;
-          text?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-    promptTitle?: string | null;
-    promptLabel?: string | null;
-    /**
-     * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-     */
-    promptHref?: string | null;
-    while?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            title: string;
-            text?: string | null;
-            /**
-             * A page on this site (/support/ways), a secure https:// address, or mailto:. Leave empty for no link.
-             */
-            href?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    /**
-     * “Questions about your gift? Call WUWF Member Services at {phone}.”
-     */
-    helpLine?: string | null;
-  };
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Retired: Unearthing Florida is the show's home page (a page of blocks). Nothing reads this any more; it is kept until the next cleanup because three migrations read it.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "unearthing-hub".
- */
-export interface UnearthingHub {
-  id: number;
-  /**
-   * The Unearthing Florida production. Its title, summary and funding line are used; its episodes fill the hub. Until it is chosen, the hub says it is not set up.
-   */
-  production?: (number | null) | Production;
-  /**
-   * The small line above the title, e.g. "Northwest Florida to the Keys".
-   */
-  dateline?: string | null;
-  /**
-   * The "About the project" box: who makes it, since when, when it airs.
-   */
-  about?: string | null;
-  /**
-   * The episode shown large with its player. Empty means the newest episode.
-   */
-  featured?: (number | null) | Post;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Retired: The Voyager is a page of sections (Pages → The Voyager). Nothing reads this any more; it is kept until the next cleanup because the migration that wrote the pages reads it.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "voyager-hub".
- */
-export interface VoyagerHub {
-  id: number;
-  /**
-   * The "The Voyager" publishing identity. Stories with this identity fill the hub. Until it is chosen, the hub says it is not set up.
-   */
-  identity?: (number | null) | PublishingIdentity;
-  tagline?: string | null;
-  /**
-   * The large story at the top. Empty means the newest Voyager story.
-   */
-  featured?: (number | null) | Post;
-  /**
-   * Up to six sections, in order (e.g. Campus, Sports, Arts & Life, Opinion). Each shows its newest two Voyager stories.
-   */
-  sections?: (number | Section)[] | null;
-  /**
-   * A Voyager podcast to show in the Multimedia band. Optional.
-   */
-  podcast?: (number | null) | Production;
-  /**
-   * Who is on staff this term. Everyone here needs a contributor record (add one for a new student).
-   */
-  staff?:
-    | {
-        person: number | Contributor;
-        /**
-         * Their role this term, e.g. "News editor". Empty uses their title.
-         */
-        role?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  join?: {
-    heading?: string | null;
-    /**
-     * Say only what is true this term (who can join, whether editor roles are paid).
-     */
-    text?: string | null;
-    /**
-     * Where "Join the newsroom" goes. Empty hides the button.
-     */
-    href?: string | null;
-  };
-  footnote?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Retired: the RadioLive page is a page of sections (Pages → RadioLive). Nothing reads this any more; it is kept until the next cleanup because the migration that wrote the page reads it.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "radiolive-hub".
- */
-export interface RadioliveHub {
-  id: number;
-  /**
-   * The RadioLive production. Its funder lines ("RadioLive is made possible by...") come from its underwriting agreements.
-   */
-  production?: (number | null) | Production;
-  tagline?: string | null;
-  /**
-   * The wide picture at the top. Give it alt text in the media library.
-   */
-  heroPhoto?: (number | null) | Media;
-  host?: {
-    kicker?: string | null;
-    heading?: string | null;
-    text?: string | null;
-    portrait?: (number | null) | Media;
-    /**
-     * Where "The story of RadioLive" goes. Empty hides it.
-     */
-    href?: string | null;
-  };
-  encores?: {
-    heading?: string | null;
-    text?: string | null;
-    linkLabel?: string | null;
-    /**
-     * Where the audio archive is. Empty hides the button.
-     */
-    href?: string | null;
-  };
-  support?: {
-    heading?: string | null;
-    text?: string | null;
-    buttonLabel?: string | null;
-    /**
-     * The donation page. Empty hides the button.
-     */
-    href?: string | null;
-    /**
-     * Say only what the donation form really offers.
-     */
-    note?: string | null;
-  };
-  visit?: {
-    heading?: string | null;
-    /**
-     * Short facts for people coming to a show: when it starts, soundcheck, seating, tickets, the venue address. Leave empty to hide the panel.
-     */
-    items?:
-      | {
-          /**
-           * e.g. "Show", "Soundcheck", "Seating", "Tickets", "Where".
-           */
-          label: string;
-          text: string;
-          id?: string | null;
-        }[]
-      | null;
-  };
-  /**
-   * A membership level sold for RadioLive. Leave the heading empty to hide it. A gift is still made on the donation form; this only describes the level and who to contact.
-   */
-  membership?: {
-    /**
-     * The level's name, e.g. "RadioLive 25".
-     */
-    heading?: string | null;
-    /**
-     * The price and what members receive, exactly as the station sells it.
-     */
-    text?: string | null;
-    /**
-     * Who to contact. Prefer a role (e.g. "the membership office") if the station has one.
-     */
-    contactName?: string | null;
-    contactEmail?: string | null;
-    contactPhone?: string | null;
-    /**
-     * An optional page to join or learn more.
-     */
-    href?: string | null;
-  };
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * Moved. The sponsorship pages are edited under Pages; prices and contact details under Sponsorship settings.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sponsorship".
- */
-export interface Sponsorship {
-  id: number;
-  /**
-   * Corporate support’s phone number as people read it, e.g. 850 473-7453. The link is built from the digits.
-   */
-  phone?: string | null;
-  address?: string | null;
-  /**
-   * Printed with the phone number at the foot of every sponsorship page.
-   */
-  serviceLine?: string | null;
-  /**
-   * Corporate support’s address. Every “Request a proposal” is emailed here (through WUWF’s mail service) and the site keeps no copy. Only staff can see this field; it is never sent to a visitor’s browser. Empty, the form says online requests are not set up and gives the phone number.
-   */
-  inquiryEmail?: string | null;
-  /**
-   * The sentence under “Request a proposal”: how WUWF uses what a business sends. The University of West Florida IT-04 policy notice goes here once it is reviewed.
-   */
-  inquiryNotice?: string | null;
-  /**
-   * “What are you interested in?” on the form.
-   */
-  interests?:
-    | {
-        label: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * The budget ranges, first one is the default.
-   */
-  budgets?:
-    | {
-        label: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * The sample business used in illustrations. It is not a real sponsor and the pages say so.
-   */
-  example?: {
-    name?: string | null;
-    line?: string | null;
-    website?: string | null;
-  };
-  /**
-   * The “For businesses” strip under the header, and the names of the six pages.
-   */
-  nav?: {
-    title?: string | null;
-    hub?: string | null;
-    onAir?: string | null;
-    digital?: string | null;
-    events?: string | null;
-    audience?: string | null;
-    guidelines?: string | null;
-  };
-  hub?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-      primaryLabel?: string | null;
-      secondaryLabel?: string | null;
-    };
-    heroStats?:
-      | {
-          value: string;
-          text: string;
-          id?: string | null;
-        }[]
-      | null;
-    /**
-     * Where the figures come from and what they are a share of. Every figure needs one.
-     */
-    heroSource?: string | null;
-    notAnAd?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      items?:
-        | {
-            heading?: string | null;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    goals?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      /**
-       * Example schedules, not offers. Write each price as corporate support would quote it.
-       */
-      items?:
-        | {
-            name: string;
-            title?: string | null;
-            lead?: string | null;
-            total?: string | null;
-            span?: string | null;
-            lines?:
-              | {
-                  channel?: string | null;
-                  what?: string | null;
-                  detail?: string | null;
-                  price?: string | null;
-                  id?: string | null;
-                }[]
-              | null;
-            id?: string | null;
-          }[]
-        | null;
-      looksLikeLabel?: string | null;
-      ctaLabel?: string | null;
-      /**
-       * The last goal is built from the events and programs that are open to sponsors (one line each). Leave its name empty to leave the goal out.
-       */
-      eventsGoal?: {
-        name?: string | null;
-        title?: string | null;
-        lead?: string | null;
-        total?: string | null;
-        span?: string | null;
-        linePrice?: string | null;
-      };
-    };
-    places?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      items?:
-        | {
-            title?: string | null;
-            body?: string | null;
-            detail?: string | null;
-            price?: string | null;
-            page: 'onAir' | 'digital' | 'events';
-            id?: string | null;
-          }[]
-        | null;
-      noteTitle?: string | null;
-      noteText?: string | null;
-      noteLinkLabel?: string | null;
-    };
-    why?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            compare?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    who?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-      linkLabel?: string | null;
-    };
-    testimonials?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      items?:
-        | {
-            quote?: string | null;
-            name?: string | null;
-            role?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    faq?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      items?:
-        | {
-            question?: string | null;
-            answer?: string | null;
-            linkLabel?: string | null;
-            /**
-             * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-             */
-            linkHref?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    inquiry?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      contactTitle?: string | null;
-      submitLabel?: string | null;
-      sendingLabel?: string | null;
-      guidelinesNote?: string | null;
-      guidelinesLink?: string | null;
-      /**
-       * The form’s field labels.
-       */
-      labels?: {
-        name?: string | null;
-        organization?: string | null;
-        email?: string | null;
-        phone?: string | null;
-        interests?: string | null;
-        budget?: string | null;
-        message?: string | null;
-        /**
-         * Read to screen readers after a required field’s name, e.g. “required”.
-         */
-        required?: string | null;
-      };
-      thanksTitle?: string | null;
-      /**
-       * Shown when the form cannot send because no address is set above. Include the phone number.
-       */
-      notSetUpMessage?: string | null;
-      /**
-       * Shown when sending fails. Include the phone number.
-       */
-      failedMessage?: string | null;
-      /**
-       * Said before what they chose, e.g. “Here’s what you told us you’re interested in:”.
-       */
-      thanksPrefix?: string | null;
-    };
-  };
-  onAir?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-      /**
-       * A sample credit. Must follow the credit guidelines.
-       */
-      quote?: string | null;
-      quoteLabel?: string | null;
-      quoteNote?: string | null;
-    };
-    credit?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      includesTitle?: string | null;
-      includesText?: string | null;
-      leavesTitle?: string | null;
-      leavesText?: string | null;
-      linkLabel?: string | null;
-    };
-    buy?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      items?:
-        | {
-            title?: string | null;
-            text?: string | null;
-            price?: string | null;
-            anchor: 'rates' | 'carpool' | 'programs' | 'packages';
-            id?: string | null;
-          }[]
-        | null;
-    };
-    rates?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      /**
-       * The rate card, one row per daypart. The estimator reads these numbers.
-       */
-      dayparts?:
-        | {
-            label: string;
-            when?: string | null;
-            /**
-             * Dollars per credit, e.g. 55 or 25.5.
-             */
-            open: number;
-            m3: number;
-            m6: number;
-            y1: number;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * The schedule sizes the estimator offers.
-       */
-      creditCounts?:
-        | {
-            count: number;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Extra discount for prepaying a rate-card schedule.
-       */
-      prepayPercent?: number | null;
-      /**
-       * Nonprofit discount off open rates.
-       */
-      nonprofitPercent?: number | null;
-      note?: string | null;
-      estimatorEyebrow?: string | null;
-      estimatorTitle?: string | null;
-      estimatorDisclaimer?: string | null;
-      estimatorCta?: string | null;
-      commitmentLabel?: string | null;
-      creditsLabel?: string | null;
-    };
-    /**
-     * The Sharing Spirit callout under the rate card.
-     */
-    sharing?: {
-      title?: string | null;
-      text?: string | null;
-    };
-    carpool?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      words?: number | null;
-      /**
-       * Dollars for six months.
-       */
-      sixMonths?: number | null;
-      /**
-       * Dollars for a year.
-       */
-      oneYear?: number | null;
-      /**
-       * Shown by the one-year price, e.g. “or about $4 a day”.
-       */
-      perDayNote?: string | null;
-      slotsNote?: string | null;
-      ctaLabel?: string | null;
-    };
-    programs?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      chooseLabel?: string | null;
-      names?:
-        | {
-            name: string;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    packages?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      /**
-       * What a drive-time credit normally costs, in dollars.
-       */
-      openDriveRate?: number | null;
-      /**
-       * What a first-time sponsor pays for one, in dollars.
-       */
-      newDriveRate?: number | null;
-      items?:
-        | {
-            name: string;
-            description?: string | null;
-            /**
-             * Dollars.
-             */
-            price: number;
-            /**
-             * What the same credits cost at the rate card, in dollars. The page shows “You save” as the difference.
-             */
-            value: number;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Printed above each package number, e.g. “Package”.
-       */
-      packageLabel?: string | null;
-      note?: string | null;
-    };
-    pay?: {
-      show?: boolean | null;
-      items?:
-        | {
-            heading?: string | null;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      ctaTitle?: string | null;
-      ctaText?: string | null;
-      ctaLabel?: string | null;
-    };
-  };
-  digital?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-    };
-    website?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      placements?:
-        | {
-            name?: string | null;
-            detail?: string | null;
-            size?: string | null;
-            price?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    app?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      placements?:
-        | {
-            name?: string | null;
-            detail?: string | null;
-            size?: string | null;
-            price?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      illustrationNote?: string | null;
-    };
-    newsletter?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      placements?:
-        | {
-            name?: string | null;
-            detail?: string | null;
-            size?: string | null;
-            price?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    package?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      body?: string | null;
-      /**
-       * Dollars a month.
-       */
-      price?: number | null;
-      priceSuffix?: string | null;
-    };
-    rules?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      items?:
-        | {
-            heading?: string | null;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    closing?: {
-      title?: string | null;
-      text?: string | null;
-      label?: string | null;
-    };
-  };
-  events?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-    };
-    showUp?: {
-      show?: boolean | null;
-      title?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-      linkLabel?: string | null;
-    };
-    open?: {
-      eyebrow?: string | null;
-      /**
-       * Heading with one program open.
-       */
-      titleOne?: string | null;
-      /**
-       * With two.
-       */
-      titleTwo?: string | null;
-      /**
-       * With more.
-       */
-      titleMany?: string | null;
-      /**
-       * Shown when no program is open.
-       */
-      emptyText?: string | null;
-      /**
-       * Button text; {name} becomes the program’s name.
-       */
-      talkLabel?: string | null;
-      /**
-       * Link text; {name} becomes the program’s name.
-       */
-      moreLabel?: string | null;
-      levelsLabel?: string | null;
-      recognitionLabel?: string | null;
-    };
-    every?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            heading?: string | null;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      note?: string | null;
-    };
-    closing?: {
-      title?: string | null;
-      text?: string | null;
-      label?: string | null;
-    };
-  };
-  /**
-   * The events and programs a business can back, in the order they appear on /sponsor/events. A new one is one more row with the same fields. Only rows set to “Open to sponsors” are shown. Never state a price you have not confirmed: an empty price shows “Priced on request”.
-   */
-  programs?:
-    | {
-        name: string;
-        kind: 'live-series' | 'festival' | 'community-program' | 'other';
-        status: 'open' | 'held' | 'not-yet-open';
-        /**
-         * What it is, in plain words. The first sentence is also its summary on the goal picker.
-         */
-        description: string;
-        /**
-         * Ways to partner.
-         */
-        levels?:
-          | {
-              name: string;
-              description?: string | null;
-              /**
-               * Only a price corporate support has confirmed. Empty shows “Priced on request”.
-               */
-              price?: string | null;
-              id?: string | null;
-            }[]
-          | null;
-        /**
-         * Where a partner is named. Follows the credit guidelines. Empty says nothing.
-         */
-        recognition?: string | null;
-        /**
-         * For example /radiolive. Empty for no link.
-         */
-        pageUrl?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  audience?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-    };
-    wuwf?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    small?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      skepticalTitle?: string | null;
-      skeptical?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    halo?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      compareTitle?: string | null;
-      nprLabel?: string | null;
-      commercialLabel?: string | null;
-      comparison?:
-        | {
-            label?: string | null;
-            npr?: number | null;
-            commercial?: number | null;
-            id?: string | null;
-          }[]
-        | null;
-      caveat?: string | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    national?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      stats?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-      glanceTitle?: string | null;
-      glance?:
-        | {
-            value: string;
-            text: string;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      glanceSource?: string | null;
-    };
-    sectors?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      items?:
-        | {
-            name: string;
-            short?: string | null;
-            title?: string | null;
-            lead?: string | null;
-            local?:
-              | {
-                  value: string;
-                  text: string;
-                  id?: string | null;
-                }[]
-              | null;
-            national?:
-              | {
-                  value: string;
-                  text: string;
-                  id?: string | null;
-                }[]
-              | null;
-            id?: string | null;
-          }[]
-        | null;
-      localLabel?: string | null;
-      nationalLabel?: string | null;
-      /**
-       * Button text; {short} becomes the sector’s short name.
-       */
-      talkLabel?: string | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    closing?: {
-      title?: string | null;
-      text?: string | null;
-      label?: string | null;
-    };
-  };
-  /**
-   * The final wording is for WUWF and the University of West Florida to approve before launch.
-   */
-  guidelines?: {
-    hero?: {
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      linkLabel?: string | null;
-      /**
-       * A page on this site (/sponsor/on-air), a secure https:// address, or mailto:. Leave empty for no link.
-       */
-      linkHref?: string | null;
-    };
-    includes?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    leavesOut?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            heading?: string | null;
-            examples?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    side?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      /**
-       * Blank line between paragraphs.
-       */
-      body?: string | null;
-      adLabel?: string | null;
-      creditLabel?: string | null;
-      pairs?:
-        | {
-            ad?: string | null;
-            credit?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-    };
-    rules?: {
-      show?: boolean | null;
-      eyebrow?: string | null;
-      title?: string | null;
-      items?:
-        | {
-            heading?: string | null;
-            text?: string | null;
-            id?: string | null;
-          }[]
-        | null;
-      /**
-       * Where the figures come from and what they are a share of. Every figure needs one.
-       */
-      source?: string | null;
-    };
-    closing?: {
-      title?: string | null;
-      text?: string | null;
-      label?: string | null;
-    };
-  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -10381,1395 +8438,6 @@ export interface ListenLiveSelect<T extends boolean = true> {
         description?: T;
         id?: T;
       };
-  otherWays?:
-    | T
-    | {
-        title?: T;
-        text?: T;
-        linkLabel?: T;
-        linkUrl?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "homepage_select".
- */
-export interface HomepageSelect<T extends boolean = true> {
-  lead?: T;
-  leadKicker?: T;
-  topStories?: T;
-  fellowshipFeature?:
-    | T
-    | {
-        enabled?: T;
-        fellowship?: T;
-        story?: T;
-      };
-  newsModules?:
-    | T
-    | {
-        heading?: T;
-        section?: T;
-        count?: T;
-        enabled?: T;
-        id?: T;
-      };
-  videoRow?:
-    | T
-    | {
-        enabled?: T;
-        series?: T;
-        count?: T;
-      };
-  podcasts?:
-    | T
-    | {
-        enabled?: T;
-        featuredShow?: T;
-      };
-  radioLive?:
-    | T
-    | {
-        enabled?: T;
-      };
-  unearthing?:
-    | T
-    | {
-        enabled?: T;
-        episode?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "support-page_select".
- */
-export interface SupportPageSelect<T extends boolean = true> {
-  phone?: T;
-  email?: T;
-  mailingAddress?: T;
-  serviceLine?: T;
-  nav?:
-    | T
-    | {
-        title?: T;
-        give?: T;
-        legacy?: T;
-        ways?: T;
-      };
-  donationForm?:
-    | T
-    | {
-        monthlyAddress?: T;
-        onceAddress?: T;
-        address?: T;
-        prefill?: T;
-        amountParam?: T;
-        frequencyParam?: T;
-        monthlyValue?: T;
-        onceValue?: T;
-        notSetUp?: T;
-      };
-  membersListeningLevel?: T;
-  levels?:
-    | T
-    | {
-        name?: T;
-        amount?: T;
-        minimumMonthly?: T;
-        description?: T;
-        benefits?:
-          | T
-          | {
-              text?: T;
-              id?: T;
-            };
-        giftBenefits?:
-          | T
-          | {
-              text?: T;
-              id?: T;
-            };
-        emphasis?: T;
-        id?: T;
-      };
-  messageTiers?:
-    | T
-    | {
-        yearly?: T;
-        count?: T;
-        id?: T;
-      };
-  give?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              assurances?:
-                | T
-                | {
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        card?:
-          | T
-          | {
-              monthlyLabel?: T;
-              monthlySub?: T;
-              onceLabel?: T;
-              onceSub?: T;
-              monthlyAmounts?:
-                | T
-                | {
-                    amount?: T;
-                    id?: T;
-                  };
-              onceAmounts?:
-                | T
-                | {
-                    amount?: T;
-                    id?: T;
-                  };
-              monthlyDefault?: T;
-              onceDefault?: T;
-              otherLabel?: T;
-              titleMonthly?: T;
-              titleOnce?: T;
-              messageOne?: T;
-              messageMany?: T;
-              anyTitle?: T;
-              anyBenefits?:
-                | T
-                | {
-                    text?: T;
-                    id?: T;
-                  };
-              ctaMonthly?: T;
-              ctaOnce?: T;
-              ctaOther?: T;
-              noteWithPrefill?: T;
-              noteWithoutPrefill?: T;
-            };
-        where?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              closingLead?: T;
-              closing?: T;
-            };
-        monthly?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        levels?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              buttonLabel?: T;
-              footnote?: T;
-              footnoteLinkLabel?: T;
-              footnoteLinkHref?: T;
-            };
-        more?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    href?: T;
-                    id?: T;
-                  };
-            };
-        after?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              steps?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              linkLabel?: T;
-              linkHref?: T;
-            };
-        fellowships?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              buttonLabel?: T;
-              buttonHref?: T;
-              commitments?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        businesses?:
-          | T
-          | {
-              show?: T;
-              title?: T;
-              text?: T;
-              buttonLabel?: T;
-              buttonHref?: T;
-            };
-        faq?:
-          | T
-          | {
-              show?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    question?: T;
-                    answer?: T;
-                    linkLabel?: T;
-                    linkHref?: T;
-                    id?: T;
-                  };
-            };
-      };
-  ways?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-            };
-        groups?:
-          | T
-          | {
-              key?: T;
-              label?: T;
-              best?: T;
-              effort?: T;
-              id?: T;
-            };
-        panels?:
-          | T
-          | {
-              group?: T;
-              slug?: T;
-              tabLabel?: T;
-              eyebrow?: T;
-              title?: T;
-              lead?: T;
-              buttonLabel?: T;
-              buttonHref?: T;
-              secondaryLabel?: T;
-              secondaryHref?: T;
-              showDetails?: T;
-              steps?:
-                | T
-                | {
-                    text?: T;
-                    id?: T;
-                  };
-              notes?:
-                | T
-                | {
-                    text?: T;
-                    id?: T;
-                  };
-              id?: T;
-            };
-        stepsTitle?: T;
-        notesTitle?: T;
-        details?:
-          | T
-          | {
-              title?: T;
-              copyLabel?: T;
-              copiedLabel?: T;
-              rows?:
-                | T
-                | {
-                    label?: T;
-                    value?: T;
-                    id?: T;
-                  };
-              note?: T;
-            };
-        contact?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              callLabel?: T;
-              emailLabel?: T;
-            };
-      };
-  legacy?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-            };
-        contactCard?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              note?: T;
-              callLabel?: T;
-              emailLabel?: T;
-            };
-        routes?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    tag?: T;
-                    title?: T;
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        sample?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              quote?: T;
-              quoteNote?: T;
-            };
-        steps?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        recognition?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              text?: T;
-            };
-        faq?:
-          | T
-          | {
-              show?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    question?: T;
-                    answer?: T;
-                    linkLabel?: T;
-                    linkHref?: T;
-                    id?: T;
-                  };
-            };
-      };
-  thanks?:
-    | T
-    | {
-        eyebrow?: T;
-        title?: T;
-        titleNamed?: T;
-        body?: T;
-        bodyMonthly?: T;
-        bodyOnce?: T;
-        primaryLabel?: T;
-        primaryHref?: T;
-        secondaryLabel?: T;
-        secondaryHref?: T;
-        nextTitle?: T;
-        next?:
-          | T
-          | {
-              lead?: T;
-              text?: T;
-              id?: T;
-            };
-        promptTitle?: T;
-        promptLabel?: T;
-        promptHref?: T;
-        while?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    href?: T;
-                    id?: T;
-                  };
-            };
-        helpLine?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "unearthing-hub_select".
- */
-export interface UnearthingHubSelect<T extends boolean = true> {
-  production?: T;
-  dateline?: T;
-  about?: T;
-  featured?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "voyager-hub_select".
- */
-export interface VoyagerHubSelect<T extends boolean = true> {
-  identity?: T;
-  tagline?: T;
-  featured?: T;
-  sections?: T;
-  podcast?: T;
-  staff?:
-    | T
-    | {
-        person?: T;
-        role?: T;
-        id?: T;
-      };
-  join?:
-    | T
-    | {
-        heading?: T;
-        text?: T;
-        href?: T;
-      };
-  footnote?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "radiolive-hub_select".
- */
-export interface RadioliveHubSelect<T extends boolean = true> {
-  production?: T;
-  tagline?: T;
-  heroPhoto?: T;
-  host?:
-    | T
-    | {
-        kicker?: T;
-        heading?: T;
-        text?: T;
-        portrait?: T;
-        href?: T;
-      };
-  encores?:
-    | T
-    | {
-        heading?: T;
-        text?: T;
-        linkLabel?: T;
-        href?: T;
-      };
-  support?:
-    | T
-    | {
-        heading?: T;
-        text?: T;
-        buttonLabel?: T;
-        href?: T;
-        note?: T;
-      };
-  visit?:
-    | T
-    | {
-        heading?: T;
-        items?:
-          | T
-          | {
-              label?: T;
-              text?: T;
-              id?: T;
-            };
-      };
-  membership?:
-    | T
-    | {
-        heading?: T;
-        text?: T;
-        contactName?: T;
-        contactEmail?: T;
-        contactPhone?: T;
-        href?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sponsorship_select".
- */
-export interface SponsorshipSelect<T extends boolean = true> {
-  phone?: T;
-  address?: T;
-  serviceLine?: T;
-  inquiryEmail?: T;
-  inquiryNotice?: T;
-  interests?:
-    | T
-    | {
-        label?: T;
-        id?: T;
-      };
-  budgets?:
-    | T
-    | {
-        label?: T;
-        id?: T;
-      };
-  example?:
-    | T
-    | {
-        name?: T;
-        line?: T;
-        website?: T;
-      };
-  nav?:
-    | T
-    | {
-        title?: T;
-        hub?: T;
-        onAir?: T;
-        digital?: T;
-        events?: T;
-        audience?: T;
-        guidelines?: T;
-      };
-  hub?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              linkHref?: T;
-              primaryLabel?: T;
-              secondaryLabel?: T;
-            };
-        heroStats?:
-          | T
-          | {
-              value?: T;
-              text?: T;
-              id?: T;
-            };
-        heroSource?: T;
-        notAnAd?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-            };
-        goals?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    name?: T;
-                    title?: T;
-                    lead?: T;
-                    total?: T;
-                    span?: T;
-                    lines?:
-                      | T
-                      | {
-                          channel?: T;
-                          what?: T;
-                          detail?: T;
-                          price?: T;
-                          id?: T;
-                        };
-                    id?: T;
-                  };
-              looksLikeLabel?: T;
-              ctaLabel?: T;
-              eventsGoal?:
-                | T
-                | {
-                    name?: T;
-                    title?: T;
-                    lead?: T;
-                    total?: T;
-                    span?: T;
-                    linePrice?: T;
-                  };
-            };
-        places?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    title?: T;
-                    body?: T;
-                    detail?: T;
-                    price?: T;
-                    page?: T;
-                    id?: T;
-                  };
-              noteTitle?: T;
-              noteText?: T;
-              noteLinkLabel?: T;
-            };
-        why?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    compare?: T;
-                    id?: T;
-                  };
-              source?: T;
-            };
-        who?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-              linkLabel?: T;
-            };
-        testimonials?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    quote?: T;
-                    name?: T;
-                    role?: T;
-                    id?: T;
-                  };
-            };
-        faq?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    question?: T;
-                    answer?: T;
-                    linkLabel?: T;
-                    linkHref?: T;
-                    id?: T;
-                  };
-            };
-        inquiry?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              contactTitle?: T;
-              submitLabel?: T;
-              sendingLabel?: T;
-              guidelinesNote?: T;
-              guidelinesLink?: T;
-              labels?:
-                | T
-                | {
-                    name?: T;
-                    organization?: T;
-                    email?: T;
-                    phone?: T;
-                    interests?: T;
-                    budget?: T;
-                    message?: T;
-                    required?: T;
-                  };
-              thanksTitle?: T;
-              notSetUpMessage?: T;
-              failedMessage?: T;
-              thanksPrefix?: T;
-            };
-      };
-  onAir?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              linkHref?: T;
-              quote?: T;
-              quoteLabel?: T;
-              quoteNote?: T;
-            };
-        credit?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              includesTitle?: T;
-              includesText?: T;
-              leavesTitle?: T;
-              leavesText?: T;
-              linkLabel?: T;
-            };
-        buy?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    title?: T;
-                    text?: T;
-                    price?: T;
-                    anchor?: T;
-                    id?: T;
-                  };
-            };
-        rates?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              dayparts?:
-                | T
-                | {
-                    label?: T;
-                    when?: T;
-                    open?: T;
-                    m3?: T;
-                    m6?: T;
-                    y1?: T;
-                    id?: T;
-                  };
-              creditCounts?:
-                | T
-                | {
-                    count?: T;
-                    id?: T;
-                  };
-              prepayPercent?: T;
-              nonprofitPercent?: T;
-              note?: T;
-              estimatorEyebrow?: T;
-              estimatorTitle?: T;
-              estimatorDisclaimer?: T;
-              estimatorCta?: T;
-              commitmentLabel?: T;
-              creditsLabel?: T;
-            };
-        sharing?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-            };
-        carpool?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              words?: T;
-              sixMonths?: T;
-              oneYear?: T;
-              perDayNote?: T;
-              slotsNote?: T;
-              ctaLabel?: T;
-            };
-        programs?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              chooseLabel?: T;
-              names?:
-                | T
-                | {
-                    name?: T;
-                    id?: T;
-                  };
-            };
-        packages?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              openDriveRate?: T;
-              newDriveRate?: T;
-              items?:
-                | T
-                | {
-                    name?: T;
-                    description?: T;
-                    price?: T;
-                    value?: T;
-                    id?: T;
-                  };
-              packageLabel?: T;
-              note?: T;
-            };
-        pay?:
-          | T
-          | {
-              show?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              ctaTitle?: T;
-              ctaText?: T;
-              ctaLabel?: T;
-            };
-      };
-  digital?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              linkHref?: T;
-            };
-        website?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              placements?:
-                | T
-                | {
-                    name?: T;
-                    detail?: T;
-                    size?: T;
-                    price?: T;
-                    id?: T;
-                  };
-            };
-        app?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              placements?:
-                | T
-                | {
-                    name?: T;
-                    detail?: T;
-                    size?: T;
-                    price?: T;
-                    id?: T;
-                  };
-              illustrationNote?: T;
-            };
-        newsletter?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              placements?:
-                | T
-                | {
-                    name?: T;
-                    detail?: T;
-                    size?: T;
-                    price?: T;
-                    id?: T;
-                  };
-            };
-        package?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              price?: T;
-              priceSuffix?: T;
-            };
-        rules?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        closing?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              label?: T;
-            };
-      };
-  events?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              linkHref?: T;
-            };
-        showUp?:
-          | T
-          | {
-              show?: T;
-              title?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-              linkLabel?: T;
-            };
-        open?:
-          | T
-          | {
-              eyebrow?: T;
-              titleOne?: T;
-              titleTwo?: T;
-              titleMany?: T;
-              emptyText?: T;
-              talkLabel?: T;
-              moreLabel?: T;
-              levelsLabel?: T;
-              recognitionLabel?: T;
-            };
-        every?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              note?: T;
-            };
-        closing?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              label?: T;
-            };
-      };
-  programs?:
-    | T
-    | {
-        name?: T;
-        kind?: T;
-        status?: T;
-        description?: T;
-        levels?:
-          | T
-          | {
-              name?: T;
-              description?: T;
-              price?: T;
-              id?: T;
-            };
-        recognition?: T;
-        pageUrl?: T;
-        id?: T;
-      };
-  audience?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              linkHref?: T;
-            };
-        wuwf?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-            };
-        small?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              skepticalTitle?: T;
-              skeptical?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-            };
-        halo?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              compareTitle?: T;
-              nprLabel?: T;
-              commercialLabel?: T;
-              comparison?:
-                | T
-                | {
-                    label?: T;
-                    npr?: T;
-                    commercial?: T;
-                    id?: T;
-                  };
-              caveat?: T;
-              source?: T;
-            };
-        national?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              stats?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-              glanceTitle?: T;
-              glance?:
-                | T
-                | {
-                    value?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              glanceSource?: T;
-            };
-        sectors?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              items?:
-                | T
-                | {
-                    name?: T;
-                    short?: T;
-                    title?: T;
-                    lead?: T;
-                    local?:
-                      | T
-                      | {
-                          value?: T;
-                          text?: T;
-                          id?: T;
-                        };
-                    national?:
-                      | T
-                      | {
-                          value?: T;
-                          text?: T;
-                          id?: T;
-                        };
-                    id?: T;
-                  };
-              localLabel?: T;
-              nationalLabel?: T;
-              talkLabel?: T;
-              source?: T;
-            };
-        closing?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              label?: T;
-            };
-      };
-  guidelines?:
-    | T
-    | {
-        hero?:
-          | T
-          | {
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              linkLabel?: T;
-              linkHref?: T;
-            };
-        includes?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    text?: T;
-                    id?: T;
-                  };
-            };
-        leavesOut?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    examples?: T;
-                    id?: T;
-                  };
-            };
-        side?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              body?: T;
-              adLabel?: T;
-              creditLabel?: T;
-              pairs?:
-                | T
-                | {
-                    ad?: T;
-                    credit?: T;
-                    id?: T;
-                  };
-            };
-        rules?:
-          | T
-          | {
-              show?: T;
-              eyebrow?: T;
-              title?: T;
-              items?:
-                | T
-                | {
-                    heading?: T;
-                    text?: T;
-                    id?: T;
-                  };
-              source?: T;
-            };
-        closing?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              label?: T;
-            };
-      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -11902,6 +8570,27 @@ export interface LinkLineBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'linkLine';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CorrectionBlock".
+ */
+export interface CorrectionBlock {
+  /**
+   * A correction fixes something the story got wrong; an update adds what has happened since.
+   */
+  kind: 'correction' | 'update' | 'editorsNote';
+  /**
+   * When the story was changed.
+   */
+  date: string;
+  /**
+   * For example: "An earlier version of this story misspelled the commissioner's name."
+   */
+  text: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'correction';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

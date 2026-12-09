@@ -1,7 +1,11 @@
 import Link from 'next/link'
 import React from 'react'
 
+import { AcknowledgmentWatch, type AcknowledgedContent } from '@/components/Analytics/AcknowledgmentWatch'
+import type { AttentionKind } from '@/lib/analytics/events'
 import type { AcknowledgmentLine } from '@/lib/underwriting/resolve'
+
+const watched = (c: { id: string | number; kind: AttentionKind } | false | null): AcknowledgedContent => (c ? { id: String(c.id), kind: c.kind } : c)
 
 /**
  * The funder's acknowledgment on a story. It is rendered from the agreement record by the resolver, so the
@@ -19,10 +23,14 @@ export const Acknowledgment: React.FC<{
   subject?: 'reporting' | 'program'
   /** The heading's id. A page that shows more than one panel (the home page) gives each its own. */
   headingId?: string
-}> = ({ lines, hubHref, independenceHref, subject = 'reporting', headingId = 'support-heading' }) => {
+  /** The story, episode, show or clip the panel is on, for `acknowledgment_shown`; leave it out on any other page (the page is sent instead),
+   * and pass `false` in a draft preview, which is not measured. */
+  content?: { id: string | number; kind: AttentionKind } | false | null
+}> = ({ lines, hubHref, independenceHref, subject = 'reporting', headingId = 'support-heading', content = null }) => {
   if (lines.length === 0) return null
 
   return (
+    <AcknowledgmentWatch agreementIds={lines.map((l) => String(l.agreementId))} content={watched(content)}>
     <aside aria-labelledby={headingId} className="rounded-sm border border-rule bg-surface-2 p-4">
       <h2 className="text-xs font-bold uppercase tracking-widest text-ink-3" id={headingId}>
         {subject === 'program' ? 'Support for this program' : 'Support for this reporting'}
@@ -50,5 +58,6 @@ export const Acknowledgment: React.FC<{
         )}
       </p>
     </aside>
+    </AcknowledgmentWatch>
   )
 }
