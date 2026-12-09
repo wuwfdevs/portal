@@ -53,3 +53,20 @@ export function fellowshipAddressOf(segments: readonly string[]): { slug: string
 
 /** The preview link's parameter that names the record a template is previewed with (the admin's "Preview on <name>"). */
 export const PREVIEW_ON_PARAM = 'on'
+
+/**
+ * A preview link (`/next/preview?path=…&previewSecret=…`, relative or absolute) moved to another target, named `on`: what the admin's "Previewing on" picker does to the open
+ * preview at once, before the save that makes the server agree. Encoded as `utilities/generatePreviewPath.ts` encodes it. Null for a link that is not a preview link.
+ */
+export function retargetPreviewURL(link: string, target: string, on: string, origin = 'http://admin.invalid'): string | null {
+  let url: URL
+  try {
+    url = new URL(link, origin)
+  } catch {
+    return null
+  }
+  if (!url.searchParams.has('path')) return null
+  url.searchParams.set('path', target === '/' ? '/' : target.split('/').map(encodeURIComponent).join('/'))
+  url.searchParams.set(PREVIEW_ON_PARAM, on)
+  return /^https?:\/\//.test(link) ? url.toString() : `${url.pathname}${url.search}`
+}

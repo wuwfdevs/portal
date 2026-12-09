@@ -1,3 +1,5 @@
+import { loadRecordPages } from '@/lib/page-templates/states-load'
+import { templateCounts } from '@/lib/page-templates/states'
 import { NavHamburger, NavWrapper } from '@payloadcms/next/client'
 import { Logout } from '@payloadcms/ui'
 import type { ServerProps } from 'payload'
@@ -60,11 +62,17 @@ async function loadTemplateLinks(payload: ServerProps['payload'], user: ServerPr
   await Promise.all(
     TEMPLATE_SET_IDS.map(async (set) => {
       try {
+        // A show's count also leaves out the shows whose address draws a home page in another set (Unearthing Florida) or their own design (`lib/page-templates/states.ts`).
+        if (set === 'show') {
+          const { template, rows } = await loadRecordPages(payload, 'show')
+          out[set] = { id: template?.id, uses: templateCounts(rows).drawn }
+          return
+        }
         const field = RECORD_FIELD[set]
         const [template, own, records] = await Promise.all([
           payload.find({ collection: 'pages', depth: 0, draft: true, limit: 1, overrideAccess: false, user, pagination: false, select: { title: true }, where: { and: [{ pageSet: { equals: set } }, { [field]: { exists: false } }] } }),
           payload.count({ collection: 'pages', overrideAccess: false, user, where: { and: [{ pageSet: { equals: set } }, { [field]: { exists: true } }, { _status: { equals: 'published' } }] } }),
-          payload.count({ collection: RECORD_COLLECTION[set], overrideAccess: false, user, ...(set === 'show' ? { where: { and: [{ kind: { equals: 'original' } }, { path: { exists: true } }, { theme: { exists: false } }] } } : {}) }),
+          payload.count({ collection: RECORD_COLLECTION[set], overrideAccess: false, user }),
         ])
         out[set] = { id: template.docs[0]?.id, uses: Math.max(0, records.totalDocs - own.totalDocs) }
       } catch {

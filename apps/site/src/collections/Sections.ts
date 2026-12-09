@@ -4,6 +4,7 @@ import { APIError, slugField } from 'payload'
 
 import { anyone } from '../access/anyone'
 import { requirePermission } from '../access/permissions'
+import { recordPageField } from '../fields/recordPage'
 import { ensureSlug } from '../hooks/ensureSlug'
 import { PAGE_SET_FIRST_SEGMENTS, RESERVED_FIRST_SEGMENTS, SECTION_SLUG } from '../lib/paths'
 import { DEFAULT_SWATCH, SWATCH_IDS, SWATCH_LABELS } from '../lib/swatches'
@@ -40,11 +41,12 @@ export const Sections: CollectionConfig = {
     update: requirePermission('content.publish'),
     delete: requirePermission('content.publish'),
   },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug'] },
+  admin: { useAsTitle: 'title', defaultColumns: ['title', 'slug', 'recordPage'] },
   hooks: { beforeValidate: [ensureSlug('title')], beforeChange: [checkSectionSlug] },
   fields: [
     { name: 'title', type: 'text', required: true },
     slugField({ position: undefined }),
+    recordPageField('section'),
     {
       name: 'description',
       type: 'textarea',

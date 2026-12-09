@@ -4,6 +4,7 @@ import { APIError } from 'payload'
 import { userCan } from '@/access/permissions'
 import { isTemplateSetId } from '@/lib/page-sets/registry'
 import { writeRedirect } from '@/hooks/pathHooks'
+import { resultsInPublished } from '@/lib/publish-guard'
 
 /**
  * A show's home page (hubs redesign, 2026-11-23). A page **names its show** (`pages.show`: the production it speaks for) and one page per show is flagged as the show's home
@@ -30,12 +31,14 @@ export const showField: Field = {
   type: 'relationship',
   relationTo: 'productions',
   index: true,
+  // On a page in Show pages it is set once, when the show's own page is made, and never changed: the template cannot become one show's page (`hooks/recordPage.ts`).
+  access: { update: ({ doc }) => doc?.pageSet !== 'show' },
   admin: {
     position: 'sidebar',
-    // A section's, topic's, person's or fellowship's page speaks for its record, never a production; a show's page names its show here.
-    condition: (_, { template, pageSet }) => template === 'sections' && !(isTemplateSetId(pageSet) && pageSet !== 'show'),
+    // A section's, topic's, person's or fellowship's page speaks for its record, never a production; a show's own page shows its show; the show template names none.
+    condition: (data, { template, pageSet }) => template === 'sections' && (!isTemplateSetId(pageSet) || (pageSet === 'show' && Boolean(data?.show))),
     description:
-      'The production this page is for. Its funder line, support attribution and episodes are read from it, never typed on the page. On a page in Show pages: choose a show to make this that show\'s own page, or leave it empty to make this the template every show uses. Elsewhere: a show\'s pages, or a hub that has a production (RadioLive).',
+      'The production this page is for. Its funder line, support attribution and episodes are read from it, never typed on the page. On a show\'s own page it is fixed; elsewhere: a show\'s pages, or a hub that has a production (RadioLive).',
   },
 }
 
@@ -84,6 +87,28 @@ export const guardShowHome: CollectionBeforeChangeHook = async ({ data, original
   if ((await showPath(req, showId)) === null) throw new APIError('That show has no address yet, so it has nowhere to show a home page. Give the show an address first.', 400, undefined, true)
   // The show's address is its address: the page lets go of the one it had (`demoteOtherShowHomePages` leaves a redirect from it).
   if (data?.path ?? originalDoc?.path) data.path = null
+  // One page per show: a show with a published page of its own in Show pages goes back to the template first (`hooks/recordPage.ts` holds the other way round).
+  if (resultsInPublished({ operation, data, originalDoc })) {
+    const own = await req.payload.find({
+      collection: 'pages',
+      draft: false,
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      pagination: false,
+      req,
+      select: { title: true },
+      where: { and: [{ pageSet: { equals: 'show' } }, { show: { equals: showId } }, { _status: { equals: 'published' } }] },
+    })
+    if (own.docs[0]) {
+      throw new APIError(
+        `That show already has its own page in Show pages ("${own.docs[0].title}"). Open it and choose "Go back to the template" first, or edit that page instead; a show has one page.`,
+        400,
+        undefined,
+        true,
+      )
+    }
+  }
   return data
 }
 

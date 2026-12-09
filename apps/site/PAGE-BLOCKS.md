@@ -555,13 +555,22 @@ Section, topic, person, show and fellowship pages are drawn from pages of sectio
   for that record) and **Who edits**; an **Own pages** tab lists the records with their own page. A record's own page has **Go back to the template**, which unpublishes it and
   keeps it as a draft (in place of the board's delete, so nothing is lost). The preview button says which record it shows ("Preview on Local News"). The tab keeps the name
   "Sections": Payload's tab labels cannot depend on the page.
+- **One page per record, said everywhere** (owner, 2026-12-09, after a second, unusable page was made for Unearthing Florida, whose home page is in its own hub set):
+  `lib/page-templates/states.ts` says which page draws each record, in the route's order: a show's home page in another set (`home`), a show's own design (`coded`), its own page
+  (`own`; `own-draft` while it is only a draft, so the record still has the template), else the template. Everything in the admin reads it (`GET /api/pages/record-pages`,
+  `lib/page-templates/states-load.ts`): **a notice at the top** of a page in a template set (the template: how many records it draws and **Previewing on**, the record its preview
+  is drawn around, which moves the open preview at once; a record's own page: whose it is, whether readers see it, **Go back to the template**, or why it is never shown);
+  the side panel's counts and "Give a <record> its own page" (which no longer offers a show with a home page elsewhere); the Own pages tab (which lists that home page); the
+  sidebar's show count; and a **Page** box and list column on every section, topic, person, show and fellowship (`fields/recordPage.ts`, `components/admin/Templates/RecordPage`:
+  which page, a link to it, "Give it its own page"). Publishing an own page for a show with a home page elsewhere, or a home page for a show with an own page, is refused. The
+  record a page in a template set is for is set when the page is made and never changed (field access), so the template cannot be turned into one record's page.
 - **Migrations**: `20261119_031426_page_template_columns` (early DDL: the set values and the record columns, `IF NOT EXISTS`), `20261209_041205_page_templates` (the snapshot,
   and the starter templates, where a set has none), `20261119_031426_page_template_sections_below` (early DDL) and `20261209_132223_templates_to_boards` (the snapshot; it removes
   the retired Record list block from every page and version in the sets, moves a section's or topic's sections after it below the list, and turns an unchanged starter into
   today's, `lib/page-templates/to-boards.ts`).
 - **Preview** (owner, 2026-12-09): a page in a template set has no address, so the admin previews it at a record's: `/_draft/pages/<id>/<record address>` draws that
   page, draft and all, around that record, and only a record of the page's own kind (`resolveTemplatePreview` in the catch-all; `lib/page-templates/preview.ts`). A record's own
-  page previews with its record; a template with the one chosen in **Preview with** (`pages.previewSection` … `previewFellowship`, shown only on a template, read by nothing
-  but the preview), else the record of the newest story (a show or fellowship: the one changed most recently). Payload asks for the address again after every save, autosave
+  page previews with its record; a template with the one chosen in **Previewing on** at the top of the template (stored in the hidden `pages.previewSection` … `previewFellowship`, read by
+  nothing but the preview), else the record of the newest story (a show or fellowship: the one changed most recently). Payload asks for the address again after every save, autosave
   included, so changing the choice moves the live preview. Migrations `20261119_031426_page_template_preview_columns` (early DDL) and `20261209_125342_template_preview` (snapshot).
 - **Not yet**: the clip strip on topic and person pages.

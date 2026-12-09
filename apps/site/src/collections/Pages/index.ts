@@ -21,6 +21,7 @@ import { slugField, validations } from 'payload'
 import { demoteOtherHomePages, guardHomePage, isHomeField } from '@/hooks/homePage'
 import { demoteOtherShowHomePages, guardShowHome, isShowHomeField, navHiddenField, showField } from '@/hooks/showHomePage'
 import { guardRecordPage, previewFields, recordFields } from '@/hooks/recordPage'
+import { recordPagesEndpoint } from './recordPagesEndpoint'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
 import { generatePagePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
@@ -64,6 +65,8 @@ export const Pages: CollectionConfig<'pages'> = {
     useAsTitle: 'title',
   },
   fields: [
+    // What a page in a template set is (the template, or one record's own page), with the template's "Previewing on", above everything else.
+    { name: 'templateNotice', type: 'ui', admin: { components: { Field: '@/components/admin/Templates/TemplateNotice#TemplateNotice' } } },
     {
       name: 'title',
       type: 'text',
@@ -100,7 +103,7 @@ export const Pages: CollectionConfig<'pages'> = {
     showField,
     ...recordFields,
     ...previewFields,
-    // Board 29f: "Used by", "Give a <record> its own page" and "Who edits" on a template; a way back to the template on a record's own page.
+    // Board 29f: "Used by", "Give a <record> its own page" and "Who edits" on a template; who edits on a record's own page (the way back is in the notice at the top).
     { name: 'templatePanel', type: 'ui', admin: { position: 'sidebar', components: { Field: '@/components/admin/Templates/TemplatePanel#TemplatePanel' } } },
     isShowHomeField,
     {
@@ -254,6 +257,7 @@ export const Pages: CollectionConfig<'pages'> = {
     slugField(),
     isHomeField,
   ],
+  endpoints: [recordPagesEndpoint],
   hooks: {
     beforeValidate: [ensureSlug('title')],
     afterChange: [demoteOtherHomePages, demoteOtherShowHomePages, redirectOnPathChange, revalidatePage],

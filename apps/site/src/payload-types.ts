@@ -4563,23 +4563,23 @@ export interface Page {
    */
   theme?: ('wuwf' | 'radiolive' | 'voyager' | 'unearthing') | null;
   /**
-   * The production this page is for. Its funder line, support attribution and episodes are read from it, never typed on the page. On a page in Show pages: choose a show to make this that show's own page, or leave it empty to make this the template every show uses. Elsewhere: a show's pages, or a hub that has a production (RadioLive).
+   * The production this page is for. Its funder line, support attribution and episodes are read from it, never typed on the page. On a show's own page it is fixed; elsewhere: a show's pages, or a hub that has a production (RadioLive).
    */
   show?: (number | null) | Production;
   /**
-   * Choose one to make this section's own page, drawn at its address instead of the template. Leave empty to make this page the template every section without a page of its own uses.
+   * This page is this section's own, drawn at its address instead of the template. To use the template again, choose "Go back to the template" at the top.
    */
   section?: (number | null) | Section;
   /**
-   * Choose one to make this topic's own page, drawn at its address instead of the template. Leave empty to make this page the template every topic without a page of its own uses.
+   * This page is this topic's own, drawn at its address instead of the template. To use the template again, choose "Go back to the template" at the top.
    */
   topic?: (number | null) | Category;
   /**
-   * Choose one to make this person's own page, drawn at its address instead of the template. Leave empty to make this page the template every person without a page of its own uses.
+   * This page is this person's own, drawn at its address instead of the template. To use the template again, choose "Go back to the template" at the top.
    */
   person?: (number | null) | Contributor;
   /**
-   * Choose one to make this fellowship's own page, drawn at its address instead of the template. Leave empty to make this page the template every fellowship without a page of its own uses.
+   * This page is this fellowship's own, drawn at its address instead of the template. To use the template again, choose "Go back to the template" at the top.
    */
   fellowship?: (number | null) | Fellowship;
   /**

@@ -1,3 +1,5 @@
+import type { TemplateSetId } from '@/lib/page-sets/registry'
+import { recordPageField } from '@/fields/recordPage'
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
 import { slugField } from 'payload'
 
@@ -20,6 +22,8 @@ export function fundableCollection(opts: {
   plural: string
   description: string
   extraFields?: Field[]
+  /** The template set whose pages draw this collection's records: adds the "Page" box and column (`fields/recordPage.ts`). */
+  pageSet?: TemplateSetId
   beforeChange?: CollectionBeforeChangeHook[]
   afterChange?: CollectionAfterChangeHook[]
   afterDelete?: CollectionAfterDeleteHook[]
@@ -33,13 +37,14 @@ export function fundableCollection(opts: {
       update: requirePermission('content.write'),
       delete: requirePermission('content.publish'),
     },
-    admin: { useAsTitle: 'title', description: opts.description, defaultColumns: ['title', 'slug', 'updatedAt'] },
+    admin: { useAsTitle: 'title', description: opts.description, defaultColumns: ['title', 'slug', ...(opts.pageSet ? ['recordPage'] : []), 'updatedAt'] },
     fields: [
       { name: 'title', type: 'text', required: true },
       slugField(),
       { name: 'summary', type: 'textarea', admin: { description: 'One or two sentences, shown on cards and hubs.' } },
       { name: 'heroImage', type: 'upload', relationTo: 'media' },
       ...(opts.extraFields ?? []),
+      ...(opts.pageSet ? [recordPageField(opts.pageSet)] : []),
       {
         name: 'agreements',
         type: 'relationship',

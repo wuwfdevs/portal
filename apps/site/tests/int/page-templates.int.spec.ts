@@ -4,13 +4,14 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { loadRecordPage } from '@/lib/page-templates/load'
+import { loadRecordPages } from '@/lib/page-templates/states-load'
 
 // Templates (`PAGE-BLOCKS.md` → Templates): a page in a template set either names one record (its own page) or none (the set's template). One template per set, one page per
 // record, no address of its own, sections below the list only on a section's or topic's page; a record is drawn with its own page, else the template, else (null) its coded page.
 
 const run = Date.now().toString(36)
 let payload: Payload
-const made: Array<{ collection: 'pages' | 'categories'; id: number | string }> = []
+const made: Array<{ collection: 'pages' | 'categories' | 'productions'; id: number | string }> = []
 const ctx = { disableRevalidate: true, disableEmbedding: true }
 let topicA: number | string
 let topicB: number | string
@@ -108,5 +109,35 @@ describe('templates', () => {
     })
     made.push({ collection: 'pages', id: plain.id })
     expect(plain.topic ?? null).toBeNull()
+  })
+
+  it('keeps a page on its record: an own page cannot be moved to another record, nor the template turned into one', async () => {
+    const editor = { id: 1, collection: 'users', email: 'e@wuwf.org', roles: ['editor', 'publisher'] } as never
+    const own = (await loadRecordPage('topic', topicA, false))!
+    const moved = await payload.update({ collection: 'pages', id: own.id, draft: true, overrideAccess: false, user: editor, context: ctx, data: { topic: topicB } as never })
+    const topic = moved.topic as { id?: unknown } | number | string | null
+    expect(topic && typeof topic === 'object' ? topic.id : topic).toBe(topicA)
+  })
+
+  it('gives a show one page: never an own page beside a home page in another set, nor the other way round', async () => {
+    const show = async (key: string) => {
+      const p = await payload.create({ collection: 'productions', overrideAccess: true, context: ctx, data: { title: `Template show ${key} ${run}`, slug: `template-show-${key}-${run}`, path: `/shows/template-show-${key}-${run}`, kind: 'original' } as never })
+      made.push({ collection: 'productions', id: p.id })
+      return p.id
+    }
+    const hub = await show('hub')
+    const plain = await show('plain')
+    const page = async (data: Record<string, unknown>) => {
+      const p = await payload.create({ collection: 'pages', draft: false, overrideAccess: true, context: ctx, data: { template: 'sections', sections: [], _status: 'published', ...data } as never })
+      made.push({ collection: 'pages', id: p.id })
+      return p
+    }
+    const home = await page({ title: `Hub home ${run}`, slug: `hub-home-${run}`, pageSet: 'unearthing', show: hub, isShowHome: true })
+    await expect(page({ title: `Hub own ${run}`, slug: `hub-own-${run}`, pageSet: 'show', show: hub })).rejects.toThrow(/already shows its home page/)
+    await page({ title: `Plain own ${run}`, slug: `plain-own-${run}`, pageSet: 'show', show: plain })
+    await expect(page({ title: `Plain home ${run}`, slug: `plain-home-${run}`, pageSet: 'unearthing', show: plain, isShowHome: true })).rejects.toThrow(/already has its own page in Show pages/)
+    const states = await loadRecordPages(payload, 'show')
+    expect(states.rows.find((r) => r.id === hub)).toMatchObject({ state: 'home', page: { id: home.id, setName: 'Unearthing Florida' } })
+    expect(states.rows.find((r) => r.id === plain)?.state).toBe('own')
   })
 })

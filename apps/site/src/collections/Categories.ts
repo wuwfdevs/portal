@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
 import { requirePermission } from '../access/permissions'
+import { recordPageField } from '../fields/recordPage'
 import { ensureSlug } from '../hooks/ensureSlug'
 import { slugField } from 'payload'
 
@@ -21,9 +22,11 @@ export const Categories: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', 'recordPage'],
   },
   hooks: { beforeValidate: [ensureSlug('title')], afterChange: [revalidateTopic] },
   fields: [
+    recordPageField('topic'),
     {
       name: 'title',
       type: 'text',

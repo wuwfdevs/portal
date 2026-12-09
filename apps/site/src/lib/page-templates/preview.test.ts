@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TEMPLATE_SET_IDS } from '@/lib/page-sets/registry'
 
-import { PREVIEW_FIELD, RECORD_COLLECTION, fellowshipAddressOf, recordAddress, templatePreviewPath } from './preview'
+import { PREVIEW_FIELD, RECORD_COLLECTION, fellowshipAddressOf, recordAddress, retargetPreviewURL, templatePreviewPath } from './preview'
 
 describe('template previews', () => {
   it('names a preview field and a collection for every template set', () => {
@@ -40,5 +40,17 @@ describe('template previews', () => {
     expect(fellowshipAddressOf(['shows', 'x'])).toBeNull()
     expect(fellowshipAddressOf(['fellowships', 'a', 'b'])).toBeNull()
     expect(fellowshipAddressOf(['fellowships', 'a', 'page', '1'])).toBeNull()
+  })
+
+  it('moves an open preview link to another record, keeping its secret and its form', () => {
+    const rel = '/next/preview?path=%2F_draft%2Fpages%2F50%2Flocal-news&previewSecret=s3&on=Local+News'
+    const moved = retargetPreviewURL(rel, '/_draft/pages/50/tags/storms', 'Storms')!
+    const q = new URL(moved, 'http://x').searchParams
+    expect(moved.startsWith('/next/preview?')).toBe(true)
+    expect(q.get('path')).toBe('/_draft/pages/50/tags/storms')
+    expect(q.get('previewSecret')).toBe('s3')
+    expect(q.get('on')).toBe('Storms')
+    expect(retargetPreviewURL(`http://localhost:3100${rel}`, '/_draft/pages/50/a b', 'A')).toMatch(/^http:\/\/localhost:3100\/next\/preview\?path=%2F_draft%2Fpages%2F50%2Fa%2520b/)
+    expect(retargetPreviewURL('/somewhere', '/x', 'X')).toBeNull()
   })
 })
