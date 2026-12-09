@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui'
+import { Button, useConfig, useDocumentInfo, useForm, useFormFields } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 
@@ -99,8 +99,8 @@ function ForTemplate({ set }: { set: TemplateSetId }) {
   const router = useRouter()
   const { config } = useConfig()
   const own = useOwnPages(set)
-  const sections = useFormFields(([fields]) => fields.sections?.value)
-  const sectionsBelow = useFormFields(([fields]) => fields.sectionsBelow?.value)
+  // A blocks field's value in the form state is its row count, so the rows are read from the whole form's data when the copy is made.
+  const { getData } = useForm()
   const [chosen, setChosen] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -117,13 +117,15 @@ function ForTemplate({ set }: { set: TemplateSetId }) {
     setError(null)
     try {
       // The template's sections as the form holds them now, so the new page starts as this one looks. Saved as a draft: it changes nothing until it is published.
+      const { sections, sectionsBelow } = getData() as { sections?: unknown; sectionsBelow?: unknown }
       const res = await fetch(`${api}/pages?draft=true&depth=0`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: target.name,
-          slug: `${set}-${String(target.id)}-page`,
+          // A name for the record list only: a record's own page has no address of its own. The id keeps two records of one name apart.
+          slug: `${target.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || set}-${set}-${String(target.id)}`,
           template: 'sections',
           pageSet: set,
           [RECORD_FIELD[set]]: target.id,

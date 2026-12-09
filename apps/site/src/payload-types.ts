@@ -4563,7 +4563,7 @@ export interface Page {
    */
   theme?: ('wuwf' | 'radiolive' | 'voyager' | 'unearthing') | null;
   /**
-   * The production this page speaks for. Its funder line, support attribution and episodes are read from the production, never typed on the page. Choose it for a show's pages and for a hub that has a production (RadioLive).
+   * The production this page is for. Its funder line, support attribution and episodes are read from it, never typed on the page. On a page in Show pages: choose a show to make this that show's own page, or leave it empty to make this the template every show uses. Elsewhere: a show's pages, or a hub that has a production (RadioLive).
    */
   show?: (number | null) | Production;
   /**

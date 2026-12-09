@@ -81,6 +81,23 @@ describe('templates', () => {
     expect((person as { sectionsBelow?: unknown[] }).sectionsBelow ?? []).toHaveLength(0)
   })
 
+  it('lets only a publisher change a template; an editor edits a record\'s own page', async () => {
+    const editor = { id: 1, collection: 'users', email: 'e@wuwf.org', roles: ['editor'] } as never
+    const publisher = { id: 2, collection: 'users', email: 'p@wuwf.org', roles: ['editor', 'publisher'] } as never
+    const template = (await loadRecordPage('topic', topicB, false))!
+    expect(template.topic ?? null).toBeNull()
+    await expect(payload.update({ collection: 'pages', id: template.id, draft: true, overrideAccess: false, user: editor, context: ctx, data: { title: `Edited ${run}` } as never })).rejects.toThrow()
+    await expect(
+      payload.create({ collection: 'pages', draft: true, overrideAccess: false, user: editor, context: ctx, data: { template: 'sections', pageSet: 'topic', sections: [], title: `Editor template ${run}`, slug: `editor-template-${run}`, _status: 'draft' } as never }),
+    ).rejects.toThrow(/Only a publisher can change the topic template/)
+    const own = await payload.create({ collection: 'pages', draft: true, overrideAccess: false, user: editor, context: ctx, data: { template: 'sections', pageSet: 'topic', topic: topicB, sections: [], title: `Editor own ${run}`, slug: `editor-own-${run}`, _status: 'draft' } as never })
+    made.push({ collection: 'pages', id: own.id })
+    const edited = await payload.update({ collection: 'pages', id: own.id, draft: true, overrideAccess: false, user: editor, context: ctx, data: { title: `Editor own edited ${run}` } as never })
+    expect(edited.title).toBe(`Editor own edited ${run}`)
+    const byPublisher = await payload.update({ collection: 'pages', id: template.id, draft: true, overrideAccess: false, user: publisher, context: ctx, data: { title: template.title } as never })
+    expect(byPublisher.id).toBe(template.id)
+  })
+
   it('drops a record a page outside its set cannot use', async () => {
     const plain = await payload.create({
       collection: 'pages',

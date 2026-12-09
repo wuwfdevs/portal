@@ -100,8 +100,9 @@ export function RecordHead({ record, top = null, independenceHref = null }: { re
 }
 
 function ShowMasthead({ record }: { record: Extract<SectionRecord, { kind: 'show' }> }) {
-  const { show, heroImage, line } = record.show
-  const feed = show.slug ? `/podcast/${show.slug}/rss.xml` : null
+  const { show, heroImage, line, totalEpisodes } = record.show
+  // Its public feed (`/podcast/<slug>/rss.xml`), offered only when it has episodes: a station stream (Classical 24) is an original production with none.
+  const feed = show.slug && totalEpisodes > 0 ? `/podcast/${show.slug}/rss.xml` : null
   return (
     <>
       <header className="container flex flex-col gap-6 pt-8 sm:flex-row sm:items-center sm:gap-10 md:pt-12">
