@@ -11,7 +11,7 @@ import { TEMPLATE_LABEL } from './arrangement'
  *    List section, so an editor can move them.
  * Show and fellowship pages carry no sponsor band (owner, 2026-12-09: their funders are credited there).
  *
- * Written first by `20261209_041205_page_templates` (with `sections` only) and brought to this shape, on a starter nobody has changed, by `20261209_160000_templates_to_boards`.
+ * Written first by `20261209_041205_page_templates` (with `sections` only) and brought to this shape, on a starter nobody has changed, by `20261209_132223_templates_to_boards`.
  */
 export interface TemplateStarter {
   title: string
