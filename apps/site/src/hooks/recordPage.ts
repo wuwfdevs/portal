@@ -2,15 +2,16 @@ import type { CollectionBeforeChangeHook, Field, Where } from 'payload'
 import { APIError } from 'payload'
 
 import { PAGE_SETS, TEMPLATE_SET_IDS, isTemplateSetId, type TemplateSetId } from '@/lib/page-sets/registry'
+import { hasSectionsBelow } from '@/lib/page-templates/arrangement'
 import { PREVIEW_FIELD, RECORD_COLLECTION } from '@/lib/page-templates/preview'
-import { RECORD_FIELD, RECORD_ONLY_FIELDS, shownRecordLists } from '@/lib/page-templates/record'
+import { RECORD_FIELD, RECORD_ONLY_FIELDS } from '@/lib/page-templates/record'
 import { resultsInPublished } from '@/lib/publish-guard'
+import { userCan } from '@/access/permissions'
 
 /**
  * Templates (owner, 2026-12-08; `PAGE-BLOCKS.md` → Templates). A page in a template set (`TEMPLATE_SET_IDS`) either names one record (that record's own page) or names none (the
  * set's template). Neither has an address of its own: the record's address draws it. Checked here, on publish, so an autosaved draft can be half made:
  *  - one template per set and one page per record;
- *  - exactly one Record list section, shown (it draws the record's list; without it the page would lose its stories);
  *  - a page of sections, and never a home page or a show's home page.
  * A page in any other set drops a record it cannot use (the fields are hidden there, and Payload keeps a hidden field's value).
  */
@@ -68,8 +69,15 @@ export const guardRecordPage: CollectionBeforeChangeHook = async ({ data, origin
   const set = value('pageSet')
   for (const name of RECORD_ONLY_FIELDS) if (set !== name && idOf(value(name)) !== null) data[name] = null
   for (const other of TEMPLATE_SET_IDS) if (set !== other && idOf(value(PREVIEW_FIELD[other])) !== null) data[PREVIEW_FIELD[other]] = null
+  // Only a section's or topic's page has sections below its list (the field is hidden elsewhere, and a hidden field keeps its value).
+  const below = value('sectionsBelow')
+  if (!(isTemplateSetId(set) && hasSectionsBelow(set)) && Array.isArray(below) && below.length > 0) data.sectionsBelow = []
   if (!isTemplateSetId(set)) return data
 
+  // A set's template is a publisher's (board 29f): it changes every record's page at once. An editor makes and edits a record's own page (`access/pages.ts` narrows updates).
+  if (req.user && idOf(value(RECORD_FIELD[set])) === null && !userCan(req.user as { roles?: string[] }, 'content.publish')) {
+    throw new APIError(`Only a publisher can change the ${set} template. Choose the ${set} this page is for to make its own page.`, 403, undefined, true)
+  }
   // The record's address draws the page; it has none of its own.
   if (value('path')) data.path = null
   if (value('isHome')) throw new APIError('A page in a template set cannot be the home page.', 400, undefined, true)
@@ -77,9 +85,6 @@ export const guardRecordPage: CollectionBeforeChangeHook = async ({ data, origin
   if (!resultsInPublished({ operation, data, originalDoc })) return data
 
   if (value('template') !== 'sections') throw new APIError(`A page in ${PAGE_SETS[set].name} is a page of sections.`, 400, undefined, true)
-  if (shownRecordLists(value('sections')) !== 1) {
-    throw new APIError(`A page in ${PAGE_SETS[set].name} needs exactly one Record list section, shown: it draws the ${set}'s stories.`, 400, undefined, true)
-  }
   const field = RECORD_FIELD[set]
   const record = idOf(value(field))
   const self = originalDoc?.id

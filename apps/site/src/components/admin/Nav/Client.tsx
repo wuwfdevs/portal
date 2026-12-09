@@ -13,7 +13,7 @@ function NavLinkItem({ node, pathname, search, current }: { node: Extract<NavNod
       {active ? <div className="nav__link-indicator" /> : null}
       <span className="nav__link-label">{node.label}</span>
       {node.count ? (
-        <span className="wuwf-nav__count">
+        <span className={node.quiet ? 'wuwf-nav__count wuwf-nav__count--quiet' : 'wuwf-nav__count'}>
           <span aria-hidden="true">{node.count}</span>
           <span className="sr-only">{`, ${node.countLabel ?? node.count}`}</span>
         </span>

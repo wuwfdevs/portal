@@ -1,3 +1,4 @@
+import { fellowshipPageOf } from '@/lib/fellowship/route'
 import { listHref } from '@/lib/lists/route'
 import type { TemplateSetId } from '@/lib/page-sets/registry'
 import { draftPreviewPath } from '@/lib/paths'
@@ -41,7 +42,14 @@ export function recordAddress(kind: TemplateSetId, record: PreviewRecord): strin
 /** The preview address of a page in a template set, drawn around the record at `address`. */
 export const templatePreviewPath = (pageId: string | number, address: string): string => `${draftPreviewPath('pages', pageId)}${address}`
 
-/** A fellowship's address as path segments (`fellowships/<slug>`), the one record address the catch-all does not own: its slug, or null. */
-export function fellowshipSlugOf(segments: readonly string[]): string | null {
-  return segments.length === 2 && segments[0] === 'fellowships' && segments[1] ? segments[1] : null
+/** A fellowship's address as path segments (`fellowships/<slug>`, or `fellowships/<slug>/page/<n>`), the one record address the catch-all does not own: its slug and page, or null. */
+export function fellowshipAddressOf(segments: readonly string[]): { slug: string; page: number } | null {
+  const [first, slug, word, n] = segments
+  if (first !== 'fellowships' || !slug) return null
+  if (segments.length === 2) return { slug, page: 1 }
+  const page = segments.length === 4 && word === 'page' ? fellowshipPageOf(n) : null
+  return page ? { slug, page } : null
 }
+
+/** The preview link's parameter that names the record a template is previewed with (the admin's "Preview on <name>"). */
+export const PREVIEW_ON_PARAM = 'on'

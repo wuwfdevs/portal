@@ -1,6 +1,7 @@
 import type { Access, Where } from 'payload'
 
-import { PAGE_SET_IDS, canEditSet, editableSets } from '@/lib/page-sets/registry'
+import { PAGE_SET_IDS, canEditSet, editableSets, isTemplateSetId } from '@/lib/page-sets/registry'
+import { RECORD_FIELD } from '@/lib/page-templates/record'
 
 import { userCan } from './permissions'
 
@@ -18,12 +19,19 @@ export const pagesCreate: Access = ({ req }) => {
   return noSet || sets.length > 0
 }
 
-/** Update: narrowed to the sets this staff member may edit. */
+/**
+ * Update: narrowed to the sets this staff member may edit. A set's template (a page in a template set that names no record) is a publisher's (board 29f, "Who edits"): it changes
+ * every record's page at once. An editor edits a record's own page. `hooks/recordPage.ts` refuses the same on create.
+ */
 export const pagesUpdate: Access = ({ req }) => {
-  const { sets, noSet } = editableSets(req.user as WithRoles)
-  if (noSet && sets.length === PAGE_SET_IDS.length) return true
+  const user = req.user as WithRoles
+  const { sets, noSet } = editableSets(user)
+  const templates = userCan(user, 'content.publish')
+  if (noSet && sets.length === PAGE_SET_IDS.length && templates) return true
   const or: Where[] = []
-  if (sets.length > 0) or.push({ pageSet: { in: sets } })
+  const plain = templates ? sets : sets.filter((s) => !isTemplateSetId(s))
+  if (plain.length > 0) or.push({ pageSet: { in: plain } })
+  if (!templates) for (const s of sets) if (isTemplateSetId(s)) or.push({ and: [{ pageSet: { equals: s } }, { [RECORD_FIELD[s]]: { exists: true } }] })
   if (noSet) or.push({ pageSet: { exists: false } })
   return or.length > 0 ? { or } : false
 }

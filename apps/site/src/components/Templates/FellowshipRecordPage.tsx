@@ -1,6 +1,7 @@
 import { FellowshipHub } from '@/components/Fellowship/FellowshipHub'
 import type { SectionsPageData } from '@/components/Page/SectionsPageView'
 import type { FellowshipHubData } from '@/lib/fellowship/load'
+import { fellowshipHref } from '@/lib/fellowship/route'
 import { fellowshipPolicyOf } from '@/lib/shared-text'
 import type { Page } from '@/payload-types'
 import { getCachedGlobal } from '@/utilities/getGlobals'
@@ -24,7 +25,7 @@ export async function FellowshipRecordPage({ data, draft, page }: { data: Fellow
       independenceHref={independenceHref}
       page={page as unknown as SectionsPageData}
       record={{ kind: 'fellowship', fellowship: data }}
-      url={`/fellowships/${data.fellowship.slug}`}
+      url={fellowshipHref(data.fellowship.slug ?? '', data.page)}
     />
   )
 }

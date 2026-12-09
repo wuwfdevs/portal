@@ -10,7 +10,9 @@ import { pagesCreate, pagesRead, pagesUpdate } from '../../access/pages'
 import { enforcePageSet } from '../../hooks/enforcePageSet'
 import { blocksOfferedFor } from '../../blocks/sections/registry'
 import { sectionBlockDefinitions } from '../../blocks/sections/registry'
-import { PAGE_SETS, PAGE_SET_IDS } from '../../lib/page-sets/registry'
+import { PAGE_SETS, PAGE_SET_IDS, isTemplateSetId } from '../../lib/page-sets/registry'
+import { hasSectionsBelow } from '../../lib/page-templates/arrangement'
+import { RECORD_FIELD } from '../../lib/page-templates/record'
 import { PAGE_THEMES } from '../../lib/page-themes/themes'
 import { duplicateAnchors } from '../../lib/sections-anchors'
 import { restrictedBlocksGuard } from '../../hooks/restrictedBlocksGuard'
@@ -53,6 +55,8 @@ export const Pages: CollectionConfig<'pages'> = {
   },
   admin: {
     defaultColumns: ['title', 'path', 'updatedAt'],
+    // A template is previewed at a record's address, and the button names it ("Preview on Local News", board 29f).
+    components: { edit: { PreviewButton: '@/components/admin/Templates/PreviewOn#PreviewOn' } },
     livePreview: {
       url: ({ data, req }) => generatePagePreviewPath({ data, req }),
     },
@@ -74,7 +78,8 @@ export const Pages: CollectionConfig<'pages'> = {
         { label: 'Standard page: a title, a short lead and a body', value: 'standard' },
         { label: 'Sections: an ordered list of section blocks', value: 'sections' },
       ],
-      admin: { position: 'sidebar', description: 'The structure of the page. A developer adds templates; staff fill them in.' },
+      // A page in a template set is always a page of sections (`hooks/recordPage.ts`), so it is not offered there.
+      admin: { position: 'sidebar', description: 'The structure of the page. A developer adds templates; staff fill them in.', condition: (data) => !isTemplateSetId(data?.pageSet) },
     },
     {
       name: 'pageSet',
@@ -95,10 +100,13 @@ export const Pages: CollectionConfig<'pages'> = {
     showField,
     ...recordFields,
     ...previewFields,
+    // Board 29f: "Used by", "Give a <record> its own page" and "Who edits" on a template; a way back to the template on a record's own page.
+    { name: 'templatePanel', type: 'ui', admin: { position: 'sidebar', components: { Field: '@/components/admin/Templates/TemplatePanel#TemplatePanel' } } },
     isShowHomeField,
     {
       type: 'row',
-      admin: { condition: (_, { template }) => template === 'sections' },
+      // A page in a template set has no address of its own, so it is in no page strip and asks nothing of search engines (the record's page does).
+      admin: { condition: (_, { template, pageSet }) => template === 'sections' && !isTemplateSetId(pageSet) },
       fields: [
         { name: 'navLabel', type: 'text', admin: { width: '60%', description: 'The page\'s name in its set\'s sub-navigation. Empty: the title.' } },
         { name: 'navOrder', type: 'number', admin: { width: '40%', description: 'Lowest first. Empty: after the numbered pages.' } },
@@ -107,7 +115,7 @@ export const Pages: CollectionConfig<'pages'> = {
     navHiddenField,
     {
       type: 'row',
-      admin: { condition: (_, { template }) => template === 'sections' },
+      admin: { condition: (_, { template, pageSet }) => template === 'sections' && !isTemplateSetId(pageSet) },
       fields: [
         { name: 'noindex', type: 'checkbox', defaultValue: false, admin: { width: '50%', description: 'Ask search engines not to list this page.' } },
         { name: 'noReferrer', type: 'checkbox', defaultValue: false, admin: { width: '50%', description: 'Do not tell the sites it links to where the visitor came from.' } },
@@ -120,6 +128,8 @@ export const Pages: CollectionConfig<'pages'> = {
           label: 'Sections',
           admin: { condition: (_, { template }) => template === 'sections' },
           fields: [
+            // Board 29f: what the template draws, shown locked where it falls among the sections (`components/admin/Templates/TemplateRows`). Nothing on other pages.
+            { name: 'templateRowsTop', type: 'ui', admin: { components: { Field: '@/components/admin/Templates/TemplateRows#TemplateRowsTop' } } },
             {
               name: 'sections',
               type: 'blocks',
@@ -127,16 +137,40 @@ export const Pages: CollectionConfig<'pages'> = {
               blocks: [],
               blockReferences: sectionBlockDefinitions.map((b) => b.slug) as Array<keyof Config['blocks']>,
               filterOptions: ({ siblingData }) => blocksOfferedFor((siblingData as { pageSet?: string } | undefined)?.pageSet),
-              admin: { initCollapsed: true },
+              admin: { initCollapsed: true, components: { Label: '@/components/admin/Templates/TemplateRows#SectionsLabel' } },
               // Payload's own check (including filterOptions) first, then one anchor may name only one section of the page.
               validate: async (value, options) => {
                 const base = await validations.blocks(value, options as never)
                 if (base !== true) return base
-                const dupes = duplicateAnchors(value as Array<{ anchor?: unknown }> | null | undefined)
+                const below = (options as { siblingData?: { sectionsBelow?: Array<{ anchor?: unknown }> | null } }).siblingData?.sectionsBelow ?? []
+                const dupes = duplicateAnchors([...((value as Array<{ anchor?: unknown }> | null | undefined) ?? []), ...below])
                 return dupes.length > 0 ? `Two sections use the anchor ${dupes.map((d) => `"${d}"`).join(', ')}. Each anchor can name one section.` : true
               },
             },
+            { name: 'templateRowsMiddle', type: 'ui', admin: { components: { Field: '@/components/admin/Templates/TemplateRows#TemplateRowsMiddle' } } },
+            {
+              name: 'sectionsBelow',
+              type: 'blocks',
+              label: 'Below the list',
+              labels: { singular: 'Section', plural: 'Sections' },
+              // A section's or topic's template (`PAGE-BLOCKS.md` → Templates; board 29f): the sections after the record's list. Other pages have none (`hooks/recordPage.ts`).
+              blocks: [],
+              blockReferences: sectionBlockDefinitions.map((b) => b.slug) as Array<keyof Config['blocks']>,
+              filterOptions: ({ siblingData }) => blocksOfferedFor((siblingData as { pageSet?: string } | undefined)?.pageSet),
+              admin: {
+                initCollapsed: true,
+                condition: (data) => isTemplateSetId(data?.pageSet) && hasSectionsBelow(data.pageSet),
+                description: 'Drawn after the stories, the short videos and the sponsor band.',
+              },
+            },
+            { name: 'templateRowsEnd', type: 'ui', admin: { components: { Field: '@/components/admin/Templates/TemplateRows#TemplateRowsEnd' } } },
           ],
+        },
+        {
+          // A set's template only: the records drawn with a page of their own instead (board 29f, "Sections with their own page").
+          label: 'Own pages',
+          admin: { condition: (data) => isTemplateSetId(data?.pageSet) && !data?.[RECORD_FIELD[data.pageSet]] },
+          fields: [{ name: 'ownPages', type: 'ui', admin: { components: { Field: '@/components/admin/Templates/TemplatePanel#OwnPagesList' } } }],
         },
         {
           label: 'Page',
@@ -223,7 +257,7 @@ export const Pages: CollectionConfig<'pages'> = {
   hooks: {
     beforeValidate: [ensureSlug('title')],
     afterChange: [demoteOtherHomePages, demoteOtherShowHomePages, redirectOnPathChange, revalidatePage],
-    beforeChange: [enforcePageSet, guardHomePage, guardShowHome, guardRecordPage, restrictedBlocksGuard(['body', 'sections']), pathBeforeChange('pages'), legacyIdentityWriteOnce, populatePublishedAt],
+    beforeChange: [enforcePageSet, guardHomePage, guardShowHome, guardRecordPage, restrictedBlocksGuard(['body', 'sections', 'sectionsBelow']), pathBeforeChange('pages'), legacyIdentityWriteOnce, populatePublishedAt],
     afterDelete: [revalidateDelete],
   },
   versions: {

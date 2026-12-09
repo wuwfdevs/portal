@@ -16,7 +16,10 @@ const idOf = (v: unknown): number | string | null => {
   return null
 }
 
-const SELECT = { slug: true, path: true } as const
+/** A record's address and its name (a person's is `name`, every other kind's `title`), for "Preview on <name>". */
+const SELECT = { slug: true, path: true, title: true, name: true } as const
+
+type Named = PreviewRecord & { title?: string | null; name?: string | null }
 
 /** The story field that files a story under a list's record. */
 const STORY_FIELD = { section: 'section', topic: 'categories', person: 'contributors' } as const
@@ -37,6 +40,7 @@ async function defaultRecord(payload: Payload, kind: TemplateSetId): Promise<Pre
         overrideAccess: true,
         pagination: false,
         select: { [field]: true },
+        populate: { [RECORD_COLLECTION[kind]]: SELECT } as never,
         sort: '-publishedAt',
         where: { and: [{ _status: { equals: 'published' } }, { [field]: { exists: true } }] },
       })
@@ -58,14 +62,18 @@ async function defaultRecord(payload: Payload, kind: TemplateSetId): Promise<Pre
   return (found.docs[0] as PreviewRecord | undefined) ?? null
 }
 
-/** The preview address of a page in a template set, or null when the page is in no such set, is not saved yet, or no record has an address to draw it at. */
-export async function templatePreviewTarget(payload: Payload, data: Record<string, unknown> | null | undefined): Promise<string | null> {
+/**
+ * The preview address of a page in a template set and the name of the record it is drawn with, or null when the page is in no such set, is not saved yet, or no record has an
+ * address to draw it at.
+ */
+export async function templatePreviewTarget(payload: Payload, data: Record<string, unknown> | null | undefined): Promise<{ address: string; name: string } | null> {
   const set = data?.pageSet
   const pageId = idOf(data?.id)
   if (!data || pageId === null || !isTemplateSetId(set) || data.template !== 'sections') return null
   const chosen = idOf(data[RECORD_FIELD[set]]) ?? idOf(data[PREVIEW_FIELD[set]])
-  const record = chosen !== null ? ((await payload.findByID({ collection: RECORD_COLLECTION[set], depth: 0, id: chosen, overrideAccess: true, select: SELECT }).catch(() => null)) as PreviewRecord | null) : null
-  const target = record && recordAddress(set, record) ? record : await defaultRecord(payload, set)
+  const record = chosen !== null ? ((await payload.findByID({ collection: RECORD_COLLECTION[set], depth: 0, id: chosen, overrideAccess: true, select: SELECT }).catch(() => null)) as Named | null) : null
+  const target: Named | null = record && recordAddress(set, record) ? record : await defaultRecord(payload, set)
   const address = target ? recordAddress(set, target) : null
-  return address ? templatePreviewPath(pageId, address) : null
+  if (!target || !address) return null
+  return { address: templatePreviewPath(pageId, address), name: (target.title ?? target.name ?? '').trim() }
 }

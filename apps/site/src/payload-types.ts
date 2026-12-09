@@ -110,7 +110,6 @@ export interface Config {
     sectionListeningOpen: SectionListeningOpen;
     sectionListeningSessions: SectionListeningSessions;
     sectionListeningOutcomes: SectionListeningOutcomes;
-    sectionRecordList: SectionRecordList;
   };
   collections: {
     posts: Post;
@@ -4370,47 +4369,6 @@ export interface SectionListeningOutcomes {
   blockType: 'sectionListeningOutcomes';
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "SectionRecordList".
- */
-export interface SectionRecordList {
-  /**
-   * Parks the section without deleting it. It does not show on the page.
-   */
-  hidden?: boolean | null;
-  /**
-   * Optional. Lower-case words joined by hyphens, e.g. on-air-rates. A link to the page can end in #on-air-rates to land on this section.
-   */
-  anchor?: string | null;
-  /**
-   * Optional. Adds a link with this name to the strip of the set's (or the show's) pages, to this section. Needs an anchor above, or a page below.
-   */
-  navLabel?: string | null;
-  /**
-   * Optional. When what this section is about has a page of its own (/campus), the strip's link goes to that page instead of to this section on the page. Leave empty to link to the section. Needs a name above.
-   */
-  navHref?: string | null;
-  /**
-   * The ground of the section. The page theme decides what each looks like.
-   */
-  tone: 'plain' | 'grey' | 'accent' | 'dark' | 'teal' | 'lime' | 'softlime';
-  heading?: {
-    eyebrow?: string | null;
-    title?: string | null;
-    /**
-     * A blank line starts a new paragraph.
-     */
-    intro?: string | null;
-  };
-  /**
-   * Where the heading sits. A phone always shows it above.
-   */
-  placement?: ('stacked' | 'side') | null;
-  id?: string | null;
-  blockName?: string | null;
-  blockType: 'sectionRecordList';
-}
-/**
  * Short vertical video. Needs captions to publish.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4580,7 +4538,7 @@ export interface Page {
   /**
    * The structure of the page. A developer adds templates; staff fill them in.
    */
-  template: 'standard' | 'sections';
+  template?: ('standard' | 'sections') | null;
   /**
    * The group this page belongs to: it sets who may edit the page, its look, its sub-navigation and which section types can be added. Leave empty for a stand-alone page.
    */
@@ -4714,7 +4672,57 @@ export interface Page {
         | SectionListeningOpen
         | SectionListeningSessions
         | SectionListeningOutcomes
-        | SectionRecordList
+      )[]
+    | null;
+  /**
+   * Drawn after the stories, the short videos and the sponsor band.
+   */
+  sectionsBelow?:
+    | (
+        | SectionFeature
+        | SectionFeaturedRecord
+        | SectionProfileBand
+        | SectionCards
+        | SectionList
+        | SectionDates
+        | SectionBroadcastSchedule
+        | SectionQuotes
+        | SectionStats
+        | SectionSteps
+        | SectionQuestions
+        | SectionCallout
+        | SectionCheckList
+        | SectionTable
+        | SectionDataViz
+        | SectionPicker
+        | SectionText
+        | SectionCredit
+        | SectionSupport
+        | SectionClosingBand
+        | SectionColumns
+        | SectionIllustration
+        | SectionFrontPage
+        | SectionFellowshipFeature
+        | SectionNewsRun
+        | SectionHeadlines
+        | SectionShowSpotlight
+        | SectionFeaturePanels
+        | SectionExplore
+        | SectionArtistIndex
+        | SectionRateEstimator
+        | SectionPackages
+        | SectionCarpool
+        | SectionOpenPrograms
+        | SectionInquiryForm
+        | SectionGiftCard
+        | SectionGivingLevels
+        | SectionWaysToGive
+        | SectionThankYou
+        | SectionGivingContact
+        | SectionAskWuwf
+        | SectionListeningOpen
+        | SectionListeningSessions
+        | SectionListeningOutcomes
       )[]
     | null;
   /**
@@ -6184,6 +6192,7 @@ export interface PagesSelect<T extends boolean = true> {
   noindex?: T;
   noReferrer?: T;
   sections?: T | {};
+  sectionsBelow?: T | {};
   summary?: T;
   body?: T;
   meta?:

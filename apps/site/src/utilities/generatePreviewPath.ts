@@ -1,6 +1,7 @@
 import { PreviewSearchParams } from '@/app/(frontend)/next/preview/route'
 import { templatePreviewTarget } from '@/lib/page-templates/preview-target'
 import { draftPreviewPath } from '@/lib/paths'
+import { PREVIEW_ON_PARAM } from '@/lib/page-templates/preview'
 import { PayloadRequest } from 'payload'
 
 type Props = {
@@ -20,12 +21,14 @@ export const generatePreviewPath = ({ collection, data }: Props): string | null 
 }
 
 /** The preview route that turns on draft mode for a signed-in editor and sends them to `target`. */
-const previewRouteFor = (target: string): string => {
+const previewRouteFor = (target: string, on?: string): string => {
   const encoded = target === '/' ? '/' : target.split('/').map(encodeURIComponent).join('/')
   const encodedParams = new URLSearchParams({
     path: encoded,
     previewSecret: process.env.PREVIEW_SECRET || '',
   } satisfies PreviewSearchParams)
+  // The record a template is previewed with, for the admin's button ("Preview on Local News", `components/admin/Templates/PreviewOn`); the route does not read it.
+  if (on) encodedParams.set(PREVIEW_ON_PARAM, on)
   return `/next/preview?${encodedParams.toString()}`
 }
 
@@ -35,7 +38,7 @@ const previewRouteFor = (target: string): string => {
  */
 export const generatePagePreviewPath = async ({ data, req }: Omit<Props, 'collection'> & { data: Record<string, unknown> | null | undefined }): Promise<string | null> => {
   const target = await templatePreviewTarget(req.payload, data).catch(() => null)
-  if (target) return previewRouteFor(target)
+  if (target) return previewRouteFor(target.address, target.name)
   return generatePreviewPath({ collection: 'pages', data: data as Props['data'], req })
 }
 

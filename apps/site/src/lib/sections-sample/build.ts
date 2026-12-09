@@ -203,8 +203,6 @@ export const SAMPLES: Record<string, Maker> = {
   // A published visualization from the data library, if the database has one; without one the section draws nothing.
   // Reads the show the page speaks for: a sample page names none, so it draws nothing there (as the other data blocks do on a database without their records).
   sectionExplore: ({ label }) => head(label),
-  // The list of the record a template page is drawn for: a sample page is drawn for no record, so it draws nothing there.
-  sectionRecordList: ({ label }) => head(label),
   sectionDataViz: ({ label, refs }) => ({ ...head(label), visualization: refs.visualizationId }),
   sectionCredit: ({ refs }) => ({
     target:

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TEMPLATE_SET_IDS } from '@/lib/page-sets/registry'
 
-import { PREVIEW_FIELD, RECORD_COLLECTION, fellowshipSlugOf, recordAddress, templatePreviewPath } from './preview'
+import { PREVIEW_FIELD, RECORD_COLLECTION, fellowshipAddressOf, recordAddress, templatePreviewPath } from './preview'
 
 describe('template previews', () => {
   it('names a preview field and a collection for every template set', () => {
@@ -33,10 +33,12 @@ describe('template previews', () => {
     expect(templatePreviewPath('7', '/shows/x')).toBe('/_draft/pages/7/shows/x')
   })
 
-  it("reads a fellowship's slug from its address", () => {
-    expect(fellowshipSlugOf(['fellowships', 'environment'])).toBe('environment')
-    expect(fellowshipSlugOf(['fellowships'])).toBeNull()
-    expect(fellowshipSlugOf(['shows', 'x'])).toBeNull()
-    expect(fellowshipSlugOf(['fellowships', 'a', 'b'])).toBeNull()
+  it("reads a fellowship's slug and page from its address", () => {
+    expect(fellowshipAddressOf(['fellowships', 'environment'])).toEqual({ slug: 'environment', page: 1 })
+    expect(fellowshipAddressOf(['fellowships', 'environment', 'page', '2'])).toEqual({ slug: 'environment', page: 2 })
+    expect(fellowshipAddressOf(['fellowships'])).toBeNull()
+    expect(fellowshipAddressOf(['shows', 'x'])).toBeNull()
+    expect(fellowshipAddressOf(['fellowships', 'a', 'b'])).toBeNull()
+    expect(fellowshipAddressOf(['fellowships', 'a', 'page', '1'])).toBeNull()
   })
 })

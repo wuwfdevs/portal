@@ -61,6 +61,7 @@ import * as migration_20261119_031424_unearthing_explore_columns from './2026111
 import * as migration_20261119_031425_production_feed_columns from './20261119_031425_production_feed_columns';
 import * as migration_20261119_031426_page_template_columns from './20261119_031426_page_template_columns';
 import * as migration_20261119_031426_page_template_preview_columns from './20261119_031426_page_template_preview_columns';
+import * as migration_20261119_031426_page_template_sections_below from './20261119_031426_page_template_sections_below';
 import * as migration_20261119_031427_blocks_to_json from './20261119_031427_blocks_to_json';
 import * as migration_20261119_050302_sponsorship_settings from './20261119_050302_sponsorship_settings';
 import * as migration_20261119_050400_sponsor_pages from './20261119_050400_sponsor_pages';
@@ -108,6 +109,7 @@ import * as migration_20261208_234750_drop_retired_globals from './20261208_2347
 import * as migration_20261208_235000_settings_starters from './20261208_235000_settings_starters';
 import * as migration_20261209_041205_page_templates from './20261209_041205_page_templates';
 import * as migration_20261209_125342_template_preview from './20261209_125342_template_preview';
+import * as migration_20261209_132223_templates_to_boards from './20261209_132223_templates_to_boards';
 
 export const migrations = [
   {
@@ -426,6 +428,11 @@ export const migrations = [
     name: '20261119_031426_page_template_preview_columns',
   },
   {
+    up: migration_20261119_031426_page_template_sections_below.up,
+    down: migration_20261119_031426_page_template_sections_below.down,
+    name: '20261119_031426_page_template_sections_below',
+  },
+  {
     up: migration_20261119_031427_blocks_to_json.up,
     down: migration_20261119_031427_blocks_to_json.down,
     name: '20261119_031427_blocks_to_json',
@@ -658,6 +665,11 @@ export const migrations = [
   {
     up: migration_20261209_125342_template_preview.up,
     down: migration_20261209_125342_template_preview.down,
-    name: '20261209_125342_template_preview'
+    name: '20261209_125342_template_preview',
+  },
+  {
+    up: migration_20261209_132223_templates_to_boards.up,
+    down: migration_20261209_132223_templates_to_boards.down,
+    name: '20261209_132223_templates_to_boards'
   },
 ];

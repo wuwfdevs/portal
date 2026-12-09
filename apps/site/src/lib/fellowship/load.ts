@@ -19,8 +19,11 @@ export interface FellowshipHubData {
   heroImage: Media | null
   counts: FellowshipCounts
   stats: string | null
-  /** Newest first. The first is shown large; all of them are listed under "All work". */
+  /** Newest first, one page of them (`HUB_STORY_LIMIT`). */
   stories: HubStory[]
+  /** Which page of the fellowship's stories this is, and how many there are (board 29e: the stories have a pager). */
+  page: number
+  totalPages: number
   acknowledgments: AcknowledgmentLine[]
 }
 
@@ -32,7 +35,7 @@ export const HUB_STORY_LIMIT = 12
  * (`overrideAccess: false`), so a draft or unpublished story never reaches a visitor; the funder lines are read on the
  * server from records the public cannot read, and only the approved wording comes back.
  */
-export const loadFellowshipHub = cache(async (slug: string): Promise<FellowshipHubData | null> => {
+export const loadFellowshipHub = cache(async (slug: string, page = 1): Promise<FellowshipHubData | null> => {
   const payload = await getPayload({ config: configPromise })
   const found = await payload.find({ collection: 'fellowships', where: { slug: { equals: slug } }, limit: 1, depth: 2, overrideAccess: false })
   const fellowship = found.docs[0]
@@ -48,8 +51,8 @@ export const loadFellowshipHub = cache(async (slug: string): Promise<FellowshipH
       depth: 1,
       draft: false,
       limit: HUB_STORY_LIMIT,
+      page,
       overrideAccess: false,
-      pagination: false,
       sort: '-publishedAt',
       select: { title: true, path: true, section: true, categories: true, meta: true, publishedAt: true, format: true, publishingIdentity: true, featuredAudio: true },
       where: inFellowship,
@@ -69,6 +72,8 @@ export const loadFellowshipHub = cache(async (slug: string): Promise<FellowshipH
     counts,
     stats: statsLine(counts, fellowship.termStartsOn),
     stories: stories.docs as HubStory[],
+    page,
+    totalPages: Math.max(1, Math.ceil(all / HUB_STORY_LIMIT)),
     acknowledgments,
   }
 })

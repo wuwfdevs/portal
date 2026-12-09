@@ -2,6 +2,7 @@ import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, Field } fro
 import { APIError } from 'payload'
 
 import { userCan } from '@/access/permissions'
+import { isTemplateSetId } from '@/lib/page-sets/registry'
 import { writeRedirect } from '@/hooks/pathHooks'
 
 /**
@@ -31,7 +32,8 @@ export const showField: Field = {
   index: true,
   admin: {
     position: 'sidebar',
-    condition: (_, { template }) => template === 'sections',
+    // A section's, topic's, person's or fellowship's page speaks for its record, never a production; a show's page names its show here.
+    condition: (_, { template, pageSet }) => template === 'sections' && !(isTemplateSetId(pageSet) && pageSet !== 'show'),
     description:
       'The production this page speaks for. Its funder line, support attribution and episodes are read from the production, never typed on the page. Choose it for a show\'s pages and for a hub that has a production (RadioLive).',
   },
@@ -59,7 +61,7 @@ export const navHiddenField: Field = {
   label: 'Leave out of the page strip',
   admin: {
     position: 'sidebar',
-    condition: (_, { template }) => template === 'sections',
+    condition: (_, { template, pageSet }) => template === 'sections' && !isTemplateSetId(pageSet),
     description: 'The strip of the set\'s (or the show\'s) pages does not list this page. Use it for a page the strip\'s title already links to (a show\'s home).',
   },
 }

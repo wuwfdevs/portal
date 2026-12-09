@@ -1,4 +1,4 @@
-import { Gutter } from '@payloadcms/ui'
+import { Gutter, SetStepNav } from '@payloadcms/ui'
 import type { ListViewServerProps } from 'payload'
 import React from 'react'
 
@@ -41,6 +41,7 @@ export async function NetworkQueue({ payload, user, searchParams }: ListViewServ
   if (!userCan(user as never, 'content.write')) {
     return (
       <Gutter>
+        <SetStepNav nav={[{ label: 'Network queue' }]} />
         <h1>Network queue</h1>
         <p className="wuwf-queue__muted">Your account cannot open this. Ask an administrator for the editor role.</p>
       </Gutter>
@@ -83,6 +84,8 @@ export async function NetworkQueue({ payload, user, searchParams }: ListViewServ
 
   return (
     <Gutter>
+      {/* Payload's list view sets the breadcrumb; this view replaces it, so it sets its own. */}
+      <SetStepNav nav={[{ label: 'Network queue' }]} />
       <div className="wuwf-queue">
         <header className="wuwf-queue__head">
           <h1>Network queue</h1>

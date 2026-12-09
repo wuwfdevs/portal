@@ -49,7 +49,7 @@ import type { FellowshipHubData } from '@/lib/fellowship/load'
 import { loadFellowshipHub } from '@/lib/fellowship/load'
 import { isTemplateSetId } from '@/lib/page-sets/registry'
 import { loadRecordPage } from '@/lib/page-templates/load'
-import { fellowshipSlugOf } from '@/lib/page-templates/preview'
+import { fellowshipAddressOf } from '@/lib/page-templates/preview'
 import { resolveDraftById, resolvePath, resolveShowHome } from '@/utilities/resolvePath'
 
 // One route for every address on the site (ROADMAP → URL scheme): a path resolves to a story or a page. A campaign agreement shows only while its term runs, and a deleted agreement cannot name the pages it
@@ -159,8 +159,8 @@ const resolveRequest = cache(async (joined: string, draft: boolean): Promise<Res
 async function resolveTemplatePreview(page: Page, segments: string[], url: string): Promise<Result> {
   const miss: Result = { kind: 'miss', url }
   if (page.pageSet === 'fellowship') {
-    const slug = fellowshipSlugOf(segments)
-    const data = slug ? await loadFellowshipHub(slug) : null
+    const at = fellowshipAddressOf(segments)
+    const data = at ? await loadFellowshipHub(at.slug, at.page) : null
     return data ? { kind: 'fellowship', data, url, template: page } : miss
   }
   if (page.pageSet === 'show') {

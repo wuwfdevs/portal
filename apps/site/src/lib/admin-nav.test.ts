@@ -135,10 +135,14 @@ describe('a filtered list (Pages > Templates)', () => {
     expect(currentHref(nodes, '/admin/collections/pages', 'where[pageSet][equals]=section')).toBe(href)
     expect(currentHref(nodes, '/admin/collections/pages', '')).toBe('/admin/collections/pages')
   })
-  it('is in the tree under Pages, as no entity of its own', () => {
+  it('is gone from Pages > Templates, which links to each set\'s template instead', () => {
     const pages = ADMIN_NAV.find((g) => g.label === 'Pages')!
     const templates = pages.items.find((i) => isNavGroup(i) && i.label === 'Templates')
-    expect(templates && isNavGroup(templates) ? templates.items.map((i) => ('label' in i ? i.label : '')) : []).toEqual(['Section pages', 'Topic pages', 'Person pages', 'Show pages', 'Fellowship pages'])
+    const items = templates && isNavGroup(templates) ? templates.items : []
+    expect(items.map((i) => ('label' in i ? i.label : ''))).toEqual(['Section', 'Topic', 'Person', 'Show', 'Fellowship'])
+    expect(items.every((i) => !isNavGroup(i) && i.kind === 'template')).toBe(true)
+    // A template link is no entity of its own: Pages is still the one collection under the heading, labelled "All pages".
     expect(navEntries().filter((e) => e.group === 'Pages').map((e) => e.slug)).toEqual(['pages'])
+    expect(pages.items[0]).toMatchObject({ kind: 'collection', slug: 'pages', label: 'All pages' })
   })
 })

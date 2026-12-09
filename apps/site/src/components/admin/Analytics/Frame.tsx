@@ -1,5 +1,5 @@
 import { DefaultTemplate } from '@payloadcms/next/templates'
-import { Gutter } from '@payloadcms/ui'
+import { Gutter, SetStepNav } from '@payloadcms/ui'
 import { redirect } from 'next/navigation'
 import type { AdminViewServerProps } from 'payload'
 import React from 'react'
@@ -43,6 +43,8 @@ export async function AnalyticsFrame({
   const allowed = canSeeAudience(viewer as Parameters<typeof canSeeAudience>[0])
   return (
     <DefaultTemplate {...template}>
+      {/* A custom view sets no breadcrumb of its own; this one is the sidebar's place: Analytics / Content. */}
+      <SetStepNav nav={[{ label: 'Analytics' }, { label: title }]} />
       <Gutter className="wuwf-analytics">
         <header className="wuwf-analytics__head">
           <h1>{title}</h1>

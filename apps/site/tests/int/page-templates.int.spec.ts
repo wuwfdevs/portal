@@ -4,16 +4,14 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { loadRecordPage } from '@/lib/page-templates/load'
-import { RECORD_LIST_SLUG } from '@/lib/page-templates/record'
 
 // Templates (`PAGE-BLOCKS.md` → Templates): a page in a template set either names one record (its own page) or none (the set's template). One template per set, one page per
-// record, exactly one Record list shown, no address of its own; a record is drawn with its own page, else the template, else (null) its coded page.
+// record, no address of its own, sections below the list only on a section's or topic's page; a record is drawn with its own page, else the template, else (null) its coded page.
 
 const run = Date.now().toString(36)
 let payload: Payload
 const made: Array<{ collection: 'pages' | 'categories'; id: number | string }> = []
 const ctx = { disableRevalidate: true, disableEmbedding: true }
-const list = { blockType: RECORD_LIST_SLUG, hidden: false }
 let topicA: number | string
 let topicB: number | string
 
@@ -23,7 +21,7 @@ const make = async (key: string, extra: Record<string, unknown> = {}) => {
     draft: false,
     overrideAccess: true,
     context: ctx,
-    data: { template: 'sections', pageSet: 'topic', sections: [list], title: `Template ${key} ${run}`, slug: `template-${key}-${run}`, _status: 'published', ...extra } as never,
+    data: { template: 'sections', pageSet: 'topic', sections: [], title: `Template ${key} ${run}`, slug: `template-${key}-${run}`, _status: 'published', ...extra } as never,
   })
   made.push({ collection: 'pages', id: page.id })
   return page
@@ -68,12 +66,19 @@ describe('templates', () => {
     await expect(make('own2', { topic: topicA })).rejects.toThrow(/already has its own page/)
   })
 
-  it('refuses to publish a page without exactly one shown Record list, and lets a draft be half made', async () => {
-    await expect(make('none', { topic: topicB, sections: [] })).rejects.toThrow(/exactly one Record list/)
-    await expect(make('two', { topic: topicB, sections: [list, list] })).rejects.toThrow(/exactly one Record list/)
-    await expect(make('hidden', { topic: topicB, sections: [{ ...list, hidden: true }] })).rejects.toThrow(/exactly one Record list/)
-    const draft = await make('draft', { topic: topicB, sections: [], _status: 'draft' })
-    expect(draft.id).toBeDefined()
+  it('keeps the sections below the list on a topic\'s page and drops them on any other', async () => {
+    const below = [{ blockType: 'sectionText', hidden: false, tone: 'plain' }]
+    const topicPage = await make('below', { topic: topicB, sectionsBelow: below, _status: 'draft' })
+    expect((topicPage as { sectionsBelow?: unknown[] }).sectionsBelow).toHaveLength(1)
+    const person = await payload.create({
+      collection: 'pages',
+      draft: true,
+      overrideAccess: true,
+      context: ctx,
+      data: { template: 'sections', pageSet: 'person', sections: [], sectionsBelow: below, title: `Template person ${run}`, slug: `template-person-${run}`, _status: 'draft' } as never,
+    })
+    made.push({ collection: 'pages', id: person.id })
+    expect((person as { sectionsBelow?: unknown[] }).sectionsBelow ?? []).toHaveLength(0)
   })
 
   it('drops a record a page outside its set cannot use', async () => {

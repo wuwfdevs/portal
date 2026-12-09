@@ -10,7 +10,7 @@ import type { ClipView } from '@/lib/video/load'
 import { OrderedSections } from '../RenderSections'
 import { sectionEntry } from '../registry'
 import type { SectionBlockEntry, SectionContext } from '../types'
-import { ClipListView, LIST_CLAIM_EXTRA, listClaim, ListSection, ListView, postIdOf } from './Component'
+import { ClipListView, LIST_CLAIM_EXTRA, listClaim, ListSection, ListView, postIdOf, withEpisodesMore } from './Component'
 
 let items: ListItem[] = []
 const loadList = vi.fn(async () => items)
@@ -301,5 +301,18 @@ describe('List: the page\'s ordered pass', () => {
       const out = await page({ source: 'stories', order: 'popular', count: 3 }, 'sponsor')
       for (const shown of ['Story 4', 'Story 1', 'Story 9']) expect(out).toContain(shown)
     })
+  })
+})
+
+describe('List: a show template\'s "All episodes"', () => {
+  const ctx = (path: string | null): SectionContext => ({ ...testContext, show: { id: 7, path } })
+  it('links to the page\'s show\'s episodes when it names no show and no address', () => {
+    expect(withEpisodesMore({ blockType: 'sectionList', source: 'episodes', moreLabel: 'All episodes' }, ctx('/shows/coastal')).moreHref).toBe('/shows/coastal/episodes')
+  })
+  it('keeps a typed address, a chosen show, and a list that is not of episodes', () => {
+    expect(withEpisodesMore({ blockType: 'sectionList', source: 'episodes', moreLabel: 'All', moreHref: '/x' }, ctx('/shows/coastal')).moreHref).toBe('/x')
+    expect(withEpisodesMore({ blockType: 'sectionList', source: 'episodes', moreLabel: 'All', show: 3 }, ctx('/shows/coastal')).moreHref).toBeUndefined()
+    expect(withEpisodesMore({ blockType: 'sectionList', source: 'stories', moreLabel: 'All' }, ctx('/shows/coastal')).moreHref).toBeUndefined()
+    expect(withEpisodesMore({ blockType: 'sectionList', source: 'episodes', moreLabel: 'All' }, ctx(null)).moreHref).toBeUndefined()
   })
 })

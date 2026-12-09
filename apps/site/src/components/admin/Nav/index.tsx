@@ -6,6 +6,10 @@ import React from 'react'
 
 import { canSeeAudience, userCan } from '@/access/permissions'
 import { PENDING_EVENTS_WHERE, pendingLine } from '@/lib/events/pending'
+import { TEMPLATE_SET_IDS, type TemplateSetId } from '@/lib/page-sets/registry'
+import { RECORD_NOUN } from '@/lib/page-templates/arrangement'
+import { RECORD_COLLECTION } from '@/lib/page-templates/preview'
+import { RECORD_FIELD } from '@/lib/page-templates/record'
 import { ADMIN_NAV, isNavGroup, pruneNav, type NavGroup as TreeGroup, type NavItem, type NavNode } from '@/lib/admin-nav'
 
 import { AdminNavClient } from './Client'
@@ -47,6 +51,30 @@ function withCount(nodes: NavNode[], id: string, count: number, countLabel: stri
   }
 }
 
+/**
+ * Each template set's template and how many records it draws (its records, less those with a published page of their own), for Pages > Templates. Read as the person, so a count
+ * they cannot read is left off; a failed read leaves the link to the set's list.
+ */
+async function loadTemplateLinks(payload: ServerProps['payload'], user: ServerProps['user']): Promise<Partial<Record<TemplateSetId, { id?: number | string; uses?: number }>>> {
+  const out: Partial<Record<TemplateSetId, { id?: number | string; uses?: number }>> = {}
+  await Promise.all(
+    TEMPLATE_SET_IDS.map(async (set) => {
+      try {
+        const field = RECORD_FIELD[set]
+        const [template, own, records] = await Promise.all([
+          payload.find({ collection: 'pages', depth: 0, draft: true, limit: 1, overrideAccess: false, user, pagination: false, select: { title: true }, where: { and: [{ pageSet: { equals: set } }, { [field]: { exists: false } }] } }),
+          payload.count({ collection: 'pages', overrideAccess: false, user, where: { and: [{ pageSet: { equals: set } }, { [field]: { exists: true } }, { _status: { equals: 'published' } }] } }),
+          payload.count({ collection: RECORD_COLLECTION[set], overrideAccess: false, user, ...(set === 'show' ? { where: { and: [{ kind: { equals: 'original' } }, { path: { exists: true } }, { theme: { exists: false } }] } } : {}) }),
+        ])
+        out[set] = { id: template.docs[0]?.id, uses: Math.max(0, records.totalDocs - own.totalDocs) }
+      } catch {
+        out[set] = {}
+      }
+    }),
+  )
+  return out
+}
+
 export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, user, i18n, visibleEntities }) => {
   const { collections, globals } = payload.config
   const visible = (kind: 'collection' | 'global', slug: string) => {
@@ -55,14 +83,15 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
   }
   const canRead = (kind: NavItem['kind'], slug: string) => {
     if (kind === 'view') return VIEW_ACCESS[slug]?.(user) ?? false
-    // A filtered list shows to whoever may read the collection.
-    const entry = kind === 'collection' || kind === 'list' ? permissions?.collections?.[slug] : permissions?.globals?.[slug]
-    return Boolean(entry?.read) && visible(kind === 'list' ? 'collection' : kind, slug)
+    // A filtered list or a template shows to whoever may read the collection.
+    const ofCollection = kind === 'collection' || kind === 'list' || kind === 'template'
+    const entry = ofCollection ? permissions?.collections?.[slug] : permissions?.globals?.[slug]
+    return Boolean(entry?.read) && visible(ofCollection ? 'collection' : 'global', slug)
   }
 
   const nameFor = (item: NavItem): string => {
     if (item.label) return item.label
-    if (item.kind === 'view' || item.kind === 'list') return item.label
+    if (item.kind === 'view' || item.kind === 'list' || item.kind === 'template') return item.label
     if (item.kind === 'collection') {
       const found = collections.find((c) => c.slug === item.slug)
       return nameOf(found?.labels?.plural as Label, i18n.language, item.slug)
@@ -72,12 +101,21 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
   }
 
   const adminRoute = payload.config.routes.admin
+  const templates = await loadTemplateLinks(payload, user)
   const toNode = (entry: NavItem | TreeGroup): NavNode =>
     isNavGroup(entry)
       ? { type: 'group', label: entry.label, items: entry.items.map(toNode) }
       : entry.kind === 'view'
         ? { type: 'link', label: entry.label, href: `${adminRoute}${entry.path}`, id: `nav-view-${entry.slug}` }
-        : entry.kind === 'list'
+        : entry.kind === 'template'
+          ? {
+            type: 'link',
+            label: entry.label,
+            href: templates[entry.set]?.id !== undefined ? `${adminRoute}/collections/pages/${templates[entry.set]!.id}` : `${adminRoute}/collections/pages?where[pageSet][equals]=${entry.set}`,
+            id: `nav-template-${entry.set}`,
+            ...(templates[entry.set]?.uses !== undefined ? { count: templates[entry.set]!.uses, countLabel: `drawn for ${templates[entry.set]!.uses} ${templates[entry.set]!.uses === 1 ? RECORD_NOUN[entry.set].one : RECORD_NOUN[entry.set].many}`, quiet: true } : {}),
+          }
+          : entry.kind === 'list'
           ? { type: 'link', label: entry.label, href: `${adminRoute}/collections/${entry.slug}?${entry.query}`, id: `nav-${entry.slug}-${entry.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` }
           : {
             type: 'link',
