@@ -55,13 +55,14 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
   }
   const canRead = (kind: NavItem['kind'], slug: string) => {
     if (kind === 'view') return VIEW_ACCESS[slug]?.(user) ?? false
-    const entry = kind === 'collection' ? permissions?.collections?.[slug] : permissions?.globals?.[slug]
-    return Boolean(entry?.read) && visible(kind, slug)
+    // A filtered list shows to whoever may read the collection.
+    const entry = kind === 'collection' || kind === 'list' ? permissions?.collections?.[slug] : permissions?.globals?.[slug]
+    return Boolean(entry?.read) && visible(kind === 'list' ? 'collection' : kind, slug)
   }
 
   const nameFor = (item: NavItem): string => {
     if (item.label) return item.label
-    if (item.kind === 'view') return item.slug
+    if (item.kind === 'view' || item.kind === 'list') return item.label
     if (item.kind === 'collection') {
       const found = collections.find((c) => c.slug === item.slug)
       return nameOf(found?.labels?.plural as Label, i18n.language, item.slug)
@@ -76,7 +77,9 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
       ? { type: 'group', label: entry.label, items: entry.items.map(toNode) }
       : entry.kind === 'view'
         ? { type: 'link', label: entry.label, href: `${adminRoute}${entry.path}`, id: `nav-view-${entry.slug}` }
-        : {
+        : entry.kind === 'list'
+          ? { type: 'link', label: entry.label, href: `${adminRoute}/collections/${entry.slug}?${entry.query}`, id: `nav-${entry.slug}-${entry.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}` }
+          : {
             type: 'link',
             label: nameFor(entry),
             href: `${adminRoute}/${entry.kind === 'collection' ? 'collections' : 'globals'}/${entry.slug}`,

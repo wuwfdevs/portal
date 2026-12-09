@@ -43,6 +43,8 @@ import { imageUrlOf } from '@/lib/seo/meta'
 import { loadClips } from '@/lib/video/load'
 import { clipsForSection } from '@/lib/video/section'
 import { SectionsPageView, type SectionsPageData } from '@/components/Page/SectionsPageView'
+import { RecordPageView } from '@/components/Templates/RecordPageView'
+import { loadRecordPage } from '@/lib/page-templates/load'
 import { resolveDraftById, resolvePath, resolveShowHome } from '@/utilities/resolvePath'
 
 // One route for every address on the site (ROADMAP → URL scheme): a path resolves to a story or a page. A campaign agreement shows only while its term runs, and a deleted agreement cannot name the pages it
@@ -67,9 +69,9 @@ type Args = { params: Promise<{ path?: string[] }> }
 type Result =
   | { kind: 'post'; doc: Post; url: string }
   | { kind: 'page'; doc: Pick<Page, 'meta'> & Partial<Page>; url: string }
-  | { kind: 'list'; data: StoryListData; url: string }
+  | { kind: 'list'; data: StoryListData; url: string; template: Page | null }
   | { kind: 'show-home'; doc: Page; url: string }
-  | { kind: 'show'; data: ShowData; url: string }
+  | { kind: 'show'; data: ShowData; url: string; template: Page | null }
   | { kind: 'themed-show'; data: ThemedShowData; url: string }
   | { kind: 'themed-subpage'; data: ThemedShowData; subpage: ShowSubpage; url: string }
   | { kind: 'show-episodes'; data: ShowEpisodesPage; url: string }
@@ -106,7 +108,10 @@ const resolveRequest = cache(async (joined: string, draft: boolean): Promise<Res
   if (show) {
     // A show with its own theme gets its own look and sub-pages (phase 7a, boards 21-24).
     const themed = show.show.kind === 'original' && showThemeOf(show.show.theme) ? await loadThemedShow(path) : null
-    return themed ? { kind: 'themed-show', data: themed, url: path } : { kind: 'show', data: show, url: path }
+    if (themed) return { kind: 'themed-show', data: themed, url: path }
+    // An original production with no home page of its own is drawn with its own page in the Show pages set, else the set's template, else the coded show page (`lib/page-templates`).
+    const template = show.show.kind === 'original' ? await loadRecordPage('show', show.show.id, draft) : null
+    return { kind: 'show', data: show, url: path, template }
   }
 
   // A themed show's Field Notes, Archive or support page, at the show's address plus /field-notes, /archive or /support.
@@ -132,7 +137,10 @@ const resolveRequest = cache(async (joined: string, draft: boolean): Promise<Res
   // No story, page, show or event owns it: it may be a list (a section, a topic, a person), at its page number if it has one.
   const list = parseListRequest(segments)
   const data = list ? await loadStoryListFor(list) : null
-  return data ? { kind: 'list', data, url: path } : { kind: 'miss', url: path }
+  if (!data) return { kind: 'miss', url: path }
+  // A section, topic or person is drawn with its own page in its set, else the set's template, else the coded list page (`lib/page-templates`). `/latest` has no record.
+  const template = data.kind === 'latest' ? null : await loadRecordPage(data.kind, data.targetId, draft)
+  return { kind: 'list', data, url: path, template }
 })
 
 export default async function CatchAllPage({ params: paramsPromise }: Args) {
@@ -162,11 +170,23 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
     const hub = await hubSetLinkingTo(base)
     // A list is a page, not content: every page of it counts as the one list (`PageSeen`).
     const seen = kind === 'latest' ? listPageRef('latest') : pageRefOf(kind, targetId)
+    const first = result.data.page === 1
     return (
       <>
         {!draft && <PageSeen page={seen} />}
         {hub && <HubNav setId={hub} url={base} />}
-        <StoryListView clips={clips} data={result.data} rail={placements.rail} top={top} />
+        {result.template && kind !== 'latest' ? (
+          // A template's page: the top unit is a section's, on its first page; the rail is one band in the list, on the first page (owner, 2026-12-09).
+          <RecordPageView
+            draft={draft}
+            page={result.template as unknown as SectionsPageData}
+            record={{ kind, list: result.data, clips, rail: first ? placements.rail : [] }}
+            top={kind === 'section' && first ? top : null}
+            url={result.url}
+          />
+        ) : (
+          <StoryListView clips={clips} data={result.data} rail={placements.rail} top={top} />
+        )}
       </>
     )
   }
@@ -208,10 +228,15 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
   if (result.kind === 'show') {
     const settings = await getCachedGlobal('site-settings', 1)()
     const policy = settings?.independencePolicy && typeof settings.independencePolicy === 'object' ? settings.independencePolicy : null
+    const independenceHref = policy?.slug ? `/${policy.slug}` : null
     return (
       <>
         <ContentSeen content={showContentRef(result.data.show)} />
-        <ShowView data={result.data} independenceHref={policy?.slug ? `/${policy.slug}` : null} />
+        {result.template ? (
+          <RecordPageView draft={draft} independenceHref={independenceHref} page={result.template as unknown as SectionsPageData} record={{ kind: 'show', show: result.data }} url={result.url} />
+        ) : (
+          <ShowView data={result.data} independenceHref={independenceHref} />
+        )}
       </>
     )
   }

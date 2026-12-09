@@ -518,3 +518,29 @@ the sponsor tiles for the set's slots and the site banner. `/home-blocks` redire
 | (code) the "Latest stories" stand-in for an empty news band | Not carried over: add a List of the newest stories if one is wanted |
 
 The retired global's columns stay, unread and hidden, until a later cleanup drops them (`homepageToSections` still maps them to sections for a database that needs the page written; `pnpm seed:home`).
+
+## Templates (owner, 2026-12-08; built 2026-12-09 to the templates canvas, boards 29a to 29f)
+
+Section, topic, person, show and fellowship pages are drawn from pages of sections, not from code alone. Stories and episodes stay coded.
+
+- **Five page sets** (`TEMPLATE_SET_IDS` in `lib/page-sets/registry.ts`): `section`, `topic`, `person`, `show`, `fellowship`. In each, the page that names no record is the set's
+  **template**, used for every record of that kind without a page of its own; a page that names one record (`pages.section`, `topic`, `person`, `fellowship`; a show page uses
+  `pages.show`) is **that record's own page**. One template per set and one page per record, checked on publish (`hooks/recordPage.ts`). Neither has an address: the record's is
+  its address (`/<section>`, `/tags/<topic>`, `/people/<person>`, `/shows/<show>`, `/fellowships/<slug>`).
+- **Resolution** (`lib/page-templates/load.ts`, `loadRecordPage`): the record's own page, else the template, else the coded page as it was. A show's home page
+  (`isShowHome`, any set) still wins over both; a themed show and a syndicated program keep their coded pages. A draft preview reads drafts.
+- **The head is the record's, never a section**: a list's eyebrow, title, a person's photo, bio and links, the story count, a topic's listening question; a show's head and
+  description; a fellowship's head, funder lines and fellow, with the fellowship explanation as the foot (`components/Templates/RecordPageView`). An editor arranges what is around
+  the list and cannot delete what says whose page it is.
+- **The Record list** (`sectionRecordList`, offered only to the five sets; every page in one shows exactly one): the record's stories (lead, a section's short videos, two rows
+  of the grid, the set's sponsor band, the rest, the pager), a show's episodes or a fellowship's work. It reads `SectionContext.record`, set by the route from the address. It
+  always draws on the page's own ground. **It is the one block that draws a placement**: the list's band (`list.rail`, loaded by the route and aimed at the record), because the
+  owner moved list pages from a side rail to bands owned by the set (2026-12-08). The top unit (`list.top`) is a section's, first page only, under the head.
+- **Page 2 on** is the head, the Record list and the pager (owner, 2026-12-09); every other section is left out (`laterPageSections`), and there is no band and no lead.
+- **No sponsor message on show and fellowship pages** (owner, 2026-12-09): their funders are credited there (the show set's funder foot, the fellowship's funder lines).
+- **Editing**: the sets need `content.write` to edit and a publisher to publish, as other pages. Publishing or unpublishing a page in a template set refreshes the whole site
+  (a template reaches every record of its kind).
+- **The sidebar**: Pages > Templates holds Section, Topic, Person, Show and Fellowship pages, each the Pages list filtered to its set (`NavListItem` in `lib/admin-nav.ts`).
+- **Migrations**: `20261119_031426_page_template_columns` (early DDL: the set values and the record columns, `IF NOT EXISTS`) and `20261209_041205_page_templates` (the snapshot,
+  and the five starter templates from `lib/page-templates/starters.ts`, where a set has none).
+- **Not yet**: the clip strip on topic and person pages; a template previewed on its own has no record, so its list draws nothing (preview a record's address).

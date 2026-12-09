@@ -2,7 +2,7 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'paylo
 
 import { revalidatePath, revalidateTag } from '@/lib/revalidate'
 import { setNavTag } from '@/lib/page-sets/nav'
-import { isPageSetId } from '@/lib/page-sets/registry'
+import { isPageSetId, isTemplateSetId } from '@/lib/page-sets/registry'
 
 import type { Page } from '../../../payload-types'
 
@@ -43,6 +43,10 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = async ({
       for (const path of new Set([await showHomePath(payload, doc), await showHomePath(payload, previousDoc)])) if (path) revalidatePath(path)
     }
 
+    // A page in a template set is drawn at its record's address, and a template at every address of its kind with no page of its own (sections, topics, people, shows,
+    // fellowships): templates change rarely, so publishing or unpublishing one refreshes the whole site rather than guessing which records it reaches.
+    if ((doc._status === 'published' || previousDoc?._status === 'published') && (isTemplateSetId(doc.pageSet) || isTemplateSetId(previousDoc?.pageSet))) revalidatePath('/', 'layout')
+
     // If the page was previously published, we need to revalidate the old path
     if (previousDoc?._status === 'published' && (doc._status !== 'published' || previousDoc.path !== doc.path)) {
       const oldPath = previousDoc.isHome ? '/' : previousDoc.path
@@ -62,6 +66,7 @@ export const revalidateDelete: CollectionAfterDeleteHook<Page> = ({ doc, req: { 
     const path = doc?.isHome ? '/' : doc?.path
     if (path) revalidatePath(path)
     revalidateSets(doc?.pageSet)
+    if (isTemplateSetId(doc?.pageSet)) revalidatePath('/', 'layout')
     revalidateTag('pages-sitemap', 'max')
   }
 

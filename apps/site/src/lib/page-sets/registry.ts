@@ -11,8 +11,20 @@ import type { ZoneId } from '@/lib/placements/registry'
  *
  * A page with no set is a plain page: the station's theme, `content.write` to edit, library blocks only.
  */
-export const PAGE_SET_IDS = ['home', 'sponsor', 'giving', 'listens', 'voyager', 'unearthing', 'radiolive'] as const
+export const PAGE_SET_IDS = ['home', 'sponsor', 'giving', 'listens', 'voyager', 'unearthing', 'radiolive', 'section', 'topic', 'person', 'show', 'fellowship'] as const
 export type PageSetId = (typeof PAGE_SET_IDS)[number]
+
+/**
+ * The template sets (owner, 2026-12-08; `PAGE-BLOCKS.md` → Templates; the design canvas, boards 29a to 29f). A page in one of these sets is drawn at a record's own address (a
+ * section, a topic, a person, a show, a fellowship) around that record's fixed head and list. The page that names no record is the set's **template**, used for every record of
+ * that kind with no page of its own; a page that names one record is **that record's own page**. Neither has an address of its own (`lib/page-templates`).
+ */
+export const TEMPLATE_SET_IDS = ['section', 'topic', 'person', 'show', 'fellowship'] as const
+export type TemplateSetId = (typeof TEMPLATE_SET_IDS)[number]
+
+export function isTemplateSetId(value: unknown): value is TemplateSetId {
+  return typeof value === 'string' && (TEMPLATE_SET_IDS as readonly string[]).includes(value)
+}
 
 export interface PageSetSpec {
   id: PageSetId
@@ -77,6 +89,13 @@ export const PAGE_SETS: Readonly<Record<PageSetId, PageSetSpec>> = {
   voyager: { id: 'voyager', name: 'The Voyager', theme: 'voyager', editBy: ['content.write'], footerLine: true, placements: true, slots: null, dedupe: true, subNav: true, navTitle: true, stories: 'voyager', funderFoot: false, perShow: false },
   unearthing: { id: 'unearthing', name: 'Unearthing Florida', theme: 'unearthing', editBy: ['content.write'], footerLine: false, placements: true, slots: null, dedupe: false, subNav: true, navTitle: true, stories: 'station', funderFoot: true, perShow: true },
   radiolive: { id: 'radiolive', name: 'RadioLive', theme: 'radiolive', editBy: ['content.write'], footerLine: false, placements: true, slots: null, dedupe: false, subNav: true, navTitle: true, stories: 'station', funderFoot: true, perShow: false },
+  // The template sets. Editors may give a record its own page; only a publisher changes a set's template (`hooks/recordPage.ts`). A list page's sponsor places are the record's
+  // (`list.top`, `list.rail`), loaded by the route and drawn by the Record list block as a band (never a side rail); show and fellowship pages carry none (owner, 2026-12-09: their funders are credited there).
+  section: { id: 'section', name: 'Section pages', theme: 'wuwf', editBy: ['content.write'], footerLine: false, placements: true, slots: null, dedupe: false, subNav: false, navTitle: false, stories: 'station', funderFoot: false, perShow: false },
+  topic: { id: 'topic', name: 'Topic pages', theme: 'wuwf', editBy: ['content.write'], footerLine: false, placements: true, slots: null, dedupe: false, subNav: false, navTitle: false, stories: 'station', funderFoot: false, perShow: false },
+  person: { id: 'person', name: 'Person pages', theme: 'wuwf', editBy: ['content.write'], footerLine: false, placements: true, slots: null, dedupe: false, subNav: false, navTitle: false, stories: 'station', funderFoot: false, perShow: false },
+  show: { id: 'show', name: 'Show pages', theme: 'wuwf', editBy: ['content.write'], footerLine: false, placements: false, slots: null, dedupe: false, subNav: false, navTitle: false, stories: 'station', funderFoot: true, perShow: false },
+  fellowship: { id: 'fellowship', name: 'Fellowship pages', theme: 'wuwf', editBy: ['content.write'], footerLine: false, placements: false, slots: null, dedupe: false, subNav: false, navTitle: false, stories: 'station', funderFoot: false, perShow: false },
 }
 
 /** What staff need to edit a page that is in no set. */

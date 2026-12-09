@@ -59,6 +59,7 @@ import * as migration_20261119_031420_home_page_flag_columns from './20261119_03
 import * as migration_20261119_031423_show_home_page_columns from './20261119_031423_show_home_page_columns';
 import * as migration_20261119_031424_unearthing_explore_columns from './20261119_031424_unearthing_explore_columns';
 import * as migration_20261119_031425_production_feed_columns from './20261119_031425_production_feed_columns';
+import * as migration_20261119_031426_page_template_columns from './20261119_031426_page_template_columns';
 import * as migration_20261119_031427_blocks_to_json from './20261119_031427_blocks_to_json';
 import * as migration_20261119_050302_sponsorship_settings from './20261119_050302_sponsorship_settings';
 import * as migration_20261119_050400_sponsor_pages from './20261119_050400_sponsor_pages';
@@ -104,6 +105,7 @@ import * as migration_20261203_200450_analytics_pages from './20261203_200450_an
 import * as migration_20261208_222848_production_podcast_feed from './20261208_222848_production_podcast_feed';
 import * as migration_20261208_234750_drop_retired_globals from './20261208_234750_drop_retired_globals';
 import * as migration_20261208_235000_settings_starters from './20261208_235000_settings_starters';
+import * as migration_20261209_041205_page_templates from './20261209_041205_page_templates';
 
 export const migrations = [
   {
@@ -412,6 +414,11 @@ export const migrations = [
     name: '20261119_031425_production_feed_columns',
   },
   {
+    up: migration_20261119_031426_page_template_columns.up,
+    down: migration_20261119_031426_page_template_columns.down,
+    name: '20261119_031426_page_template_columns',
+  },
+  {
     up: migration_20261119_031427_blocks_to_json.up,
     down: migration_20261119_031427_blocks_to_json.down,
     name: '20261119_031427_blocks_to_json',
@@ -635,5 +642,10 @@ export const migrations = [
     up: migration_20261208_235000_settings_starters.up,
     down: migration_20261208_235000_settings_starters.down,
     name: '20261208_235000_settings_starters',
+  },
+  {
+    up: migration_20261209_041205_page_templates.up,
+    down: migration_20261209_041205_page_templates.down,
+    name: '20261209_041205_page_templates'
   },
 ];

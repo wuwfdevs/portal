@@ -18,6 +18,7 @@ import { slugField, validations } from 'payload'
 
 import { demoteOtherHomePages, guardHomePage, isHomeField } from '@/hooks/homePage'
 import { demoteOtherShowHomePages, guardShowHome, isShowHomeField, navHiddenField, showField } from '@/hooks/showHomePage'
+import { guardRecordPage, recordFields } from '@/hooks/recordPage'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
@@ -92,6 +93,7 @@ export const Pages: CollectionConfig<'pages'> = {
       admin: { position: 'sidebar', condition: (_, { template }) => template === 'sections', description: 'Empty: the page set\'s theme.' },
     },
     showField,
+    ...recordFields,
     isShowHomeField,
     {
       type: 'row',
@@ -220,7 +222,7 @@ export const Pages: CollectionConfig<'pages'> = {
   hooks: {
     beforeValidate: [ensureSlug('title')],
     afterChange: [demoteOtherHomePages, demoteOtherShowHomePages, redirectOnPathChange, revalidatePage],
-    beforeChange: [enforcePageSet, guardHomePage, guardShowHome, restrictedBlocksGuard(['body', 'sections']), pathBeforeChange('pages'), legacyIdentityWriteOnce, populatePublishedAt],
+    beforeChange: [enforcePageSet, guardHomePage, guardShowHome, guardRecordPage, restrictedBlocksGuard(['body', 'sections']), pathBeforeChange('pages'), legacyIdentityWriteOnce, populatePublishedAt],
     afterDelete: [revalidateDelete],
   },
   versions: {

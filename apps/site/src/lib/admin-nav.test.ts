@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ADMIN_NAV, NAV_OMITTED, holdsCurrentPage, isActivePath, isNavGroup, navEntries, pruneNav, startsOpen, topGroupOf, type NavGroup, type NavNode } from './admin-nav'
+import { ADMIN_NAV, NAV_OMITTED, currentHref, holdsCurrentPage, isActivePath, isNavGroup, navEntries, pruneNav, startsOpen, topGroupOf, type NavGroup, type NavNode } from './admin-nav'
 
 describe('the admin sidebar tree', () => {
   const entries = navEntries()
@@ -119,5 +119,26 @@ describe('which headings start open', () => {
   it('keeps a choice the person made, over where they happen to be', () => {
     expect(startsOpen(events, '/admin', { Events: { open: true } })).toBe(true)
     expect(startsOpen(events, '/admin/collections/performances', { Events: { open: false } })).toBe(false)
+  })
+})
+
+describe('a filtered list (Pages > Templates)', () => {
+  const href = '/admin/collections/pages?where[pageSet][equals]=section'
+  it('is the current link only on that list with that filter, whatever else Payload adds to the query', () => {
+    expect(isActivePath('/admin/collections/pages', href, 'where%5BpageSet%5D%5Bequals%5D=section&page=2')).toBe(true)
+    expect(isActivePath('/admin/collections/pages', href, 'where[pageSet][equals]=topic')).toBe(false)
+    expect(isActivePath('/admin/collections/pages', href, '')).toBe(false)
+    expect(isActivePath('/admin/collections/pages/12', href, 'where[pageSet][equals]=section')).toBe(false)
+  })
+  it('wins over the whole list when its filter is on, and the whole list wins without it', () => {
+    const nodes: NavNode[] = [{ type: 'group', label: 'Pages', items: [{ type: 'link', label: 'Pages', href: '/admin/collections/pages', id: 'a' }, { type: 'group', label: 'Templates', items: [{ type: 'link', label: 'Section pages', href, id: 'b' }] }] }]
+    expect(currentHref(nodes, '/admin/collections/pages', 'where[pageSet][equals]=section')).toBe(href)
+    expect(currentHref(nodes, '/admin/collections/pages', '')).toBe('/admin/collections/pages')
+  })
+  it('is in the tree under Pages, as no entity of its own', () => {
+    const pages = ADMIN_NAV.find((g) => g.label === 'Pages')!
+    const templates = pages.items.find((i) => isNavGroup(i) && i.label === 'Templates')
+    expect(templates && isNavGroup(templates) ? templates.items.map((i) => ('label' in i ? i.label : '')) : []).toEqual(['Section pages', 'Topic pages', 'Person pages', 'Show pages', 'Fellowship pages'])
+    expect(navEntries().filter((e) => e.group === 'Pages').map((e) => e.slug)).toEqual(['pages'])
   })
 })

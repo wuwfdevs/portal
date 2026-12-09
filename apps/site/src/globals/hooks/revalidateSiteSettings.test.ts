@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/revalidate', () => ({ revalidateTag: vi.fn(), revalidatePath: vi.fn() }))
+// The embeddings panel's endpoints reach the Payload config, which imports Site settings back: loaded here they built the config halfway through and left an unhandled rejection.
+vi.mock('../storyEmbeddingEndpoints', () => ({ storyEmbeddingEndpoints: [] }))
 
 import { revalidatePath, revalidateTag } from '@/lib/revalidate'
 import { SiteSettings } from '../SiteSettings'

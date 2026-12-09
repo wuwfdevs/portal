@@ -84,10 +84,14 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   link map.
 - *Unearthing:* the locations pipeline, coordinates for staging's sites; ~~an "All episodes" page~~ (done 2026-12-08: `<show>/episodes`, every episode of any original show 24 a page, `lib/shows/episodes-route.ts`, measured as page kind `episodes`; the standard show page links to it past its 20 newest; on a show's home page an editor links to it from a section, e.g. List's more link).
 - *Listening phase F:* reports and outcome links, starting on the Portal.
-- *Templates (owner, 2026-12-08; design on a canvas first):* section, topic, person, show and fellowship pages drawn from one template page
-  per kind (a page set whose blocks read their subject from the page context, as a show's home does), with a per-subject page of its own as
-  an override, page 2 onward the plain list, list placements as bands of tiles owned by the set (no rail), and a Templates sub-heading under
-  Pages. Stories and episodes stay coded.
+- ~~*Templates (owner, 2026-12-08; design on a canvas first):* section, topic, person, show and fellowship pages drawn from one template page
+  per kind~~ (built 2026-12-09 to the templates canvas, boards 29a to 29f; `PAGE-BLOCKS.md` → Templates): five page sets, a page per record
+  as an override, the record's fixed head drawn by the route, the **Record list** block (the only block that draws a placement: the list's
+  sponsor band), page 2 onward the head, the list and the pager, no band on show and fellowship pages, and Pages > Templates in the sidebar.
+  Migrations `20261119_031426_page_template_columns` (early DDL) and `20261209_041205_page_templates` (the five starter templates). A record
+  with no template and no page of its own keeps its coded page. Stories and episodes stay coded. **Still open:** the clip strip on topic and
+  person pages (the Record list draws a section's only), a template previewed on its own draws no list (it has no record; preview a record's
+  address instead).
 - ~~*Corrections:* a story block~~ (done 2026-12-08: the `correction` body block, Correction, Update or Editor's note, a date and the words,
   `blocks/Correction`, `lib/corrections.ts`; a story's corrections are its NewsArticle `correction` entries). No corrections field (owner,
   2026-12-08). The Grove converter still holds a story with `updatesCorrections` (`story.corrections-not-supported`): no census story had

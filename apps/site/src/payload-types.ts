@@ -110,6 +110,7 @@ export interface Config {
     sectionListeningOpen: SectionListeningOpen;
     sectionListeningSessions: SectionListeningSessions;
     sectionListeningOutcomes: SectionListeningOutcomes;
+    sectionRecordList: SectionRecordList;
   };
   collections: {
     posts: Post;
@@ -4369,6 +4370,47 @@ export interface SectionListeningOutcomes {
   blockType: 'sectionListeningOutcomes';
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SectionRecordList".
+ */
+export interface SectionRecordList {
+  /**
+   * Parks the section without deleting it. It does not show on the page.
+   */
+  hidden?: boolean | null;
+  /**
+   * Optional. Lower-case words joined by hyphens, e.g. on-air-rates. A link to the page can end in #on-air-rates to land on this section.
+   */
+  anchor?: string | null;
+  /**
+   * Optional. Adds a link with this name to the strip of the set's (or the show's) pages, to this section. Needs an anchor above, or a page below.
+   */
+  navLabel?: string | null;
+  /**
+   * Optional. When what this section is about has a page of its own (/campus), the strip's link goes to that page instead of to this section on the page. Leave empty to link to the section. Needs a name above.
+   */
+  navHref?: string | null;
+  /**
+   * The ground of the section. The page theme decides what each looks like.
+   */
+  tone: 'plain' | 'grey' | 'accent' | 'dark' | 'teal' | 'lime' | 'softlime';
+  heading?: {
+    eyebrow?: string | null;
+    title?: string | null;
+    /**
+     * A blank line starts a new paragraph.
+     */
+    intro?: string | null;
+  };
+  /**
+   * Where the heading sits. A phone always shows it above.
+   */
+  placement?: ('stacked' | 'side') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sectionRecordList';
+}
+/**
  * Short vertical video. Needs captions to publish.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4542,7 +4584,22 @@ export interface Page {
   /**
    * The group this page belongs to: it sets who may edit the page, its look, its sub-navigation and which section types can be added. Leave empty for a stand-alone page.
    */
-  pageSet?: ('home' | 'sponsor' | 'giving' | 'listens' | 'voyager' | 'unearthing' | 'radiolive') | null;
+  pageSet?:
+    | (
+        | 'home'
+        | 'sponsor'
+        | 'giving'
+        | 'listens'
+        | 'voyager'
+        | 'unearthing'
+        | 'radiolive'
+        | 'section'
+        | 'topic'
+        | 'person'
+        | 'show'
+        | 'fellowship'
+      )
+    | null;
   /**
    * Empty: the page set's theme.
    */
@@ -4551,6 +4608,22 @@ export interface Page {
    * The production this page speaks for. Its funder line, support attribution and episodes are read from the production, never typed on the page. Choose it for a show's pages and for a hub that has a production (RadioLive).
    */
   show?: (number | null) | Production;
+  /**
+   * Choose one to make this section's own page, drawn at its address instead of the template. Leave empty to make this page the template every section without a page of its own uses.
+   */
+  section?: (number | null) | Section;
+  /**
+   * Choose one to make this topic's own page, drawn at its address instead of the template. Leave empty to make this page the template every topic without a page of its own uses.
+   */
+  topic?: (number | null) | Category;
+  /**
+   * Choose one to make this person's own page, drawn at its address instead of the template. Leave empty to make this page the template every person without a page of its own uses.
+   */
+  person?: (number | null) | Contributor;
+  /**
+   * Choose one to make this fellowship's own page, drawn at its address instead of the template. Leave empty to make this page the template every fellowship without a page of its own uses.
+   */
+  fellowship?: (number | null) | Fellowship;
   /**
    * The show's own address (wuwf.org/shows/…) shows this page instead of the standard show page. Ticking this and publishing makes this page the show's home and unticks the current one. This page then has no address of its own; its old one leads to the show's.
    */
@@ -4621,6 +4694,7 @@ export interface Page {
         | SectionListeningOpen
         | SectionListeningSessions
         | SectionListeningOutcomes
+        | SectionRecordList
       )[]
     | null;
   /**
@@ -6074,6 +6148,10 @@ export interface PagesSelect<T extends boolean = true> {
   pageSet?: T;
   theme?: T;
   show?: T;
+  section?: T;
+  topic?: T;
+  person?: T;
+  fellowship?: T;
   isShowHome?: T;
   navLabel?: T;
   navOrder?: T;
