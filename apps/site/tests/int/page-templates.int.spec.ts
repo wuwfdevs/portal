@@ -4,16 +4,15 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { loadRecordPage } from '@/lib/page-templates/load'
-import { RECORD_LIST_SLUG } from '@/lib/page-templates/record'
+import { loadRecordPages } from '@/lib/page-templates/states-load'
 
 // Templates (`PAGE-BLOCKS.md` → Templates): a page in a template set either names one record (its own page) or none (the set's template). One template per set, one page per
-// record, exactly one Record list shown, no address of its own; a record is drawn with its own page, else the template, else (null) its coded page.
+// record, no address of its own, sections below the list only on a section's or topic's page; a record is drawn with its own page, else the template, else (null) its coded page.
 
 const run = Date.now().toString(36)
 let payload: Payload
-const made: Array<{ collection: 'pages' | 'categories'; id: number | string }> = []
+const made: Array<{ collection: 'pages' | 'categories' | 'productions'; id: number | string }> = []
 const ctx = { disableRevalidate: true, disableEmbedding: true }
-const list = { blockType: RECORD_LIST_SLUG, hidden: false }
 let topicA: number | string
 let topicB: number | string
 
@@ -23,7 +22,7 @@ const make = async (key: string, extra: Record<string, unknown> = {}) => {
     draft: false,
     overrideAccess: true,
     context: ctx,
-    data: { template: 'sections', pageSet: 'topic', sections: [list], title: `Template ${key} ${run}`, slug: `template-${key}-${run}`, _status: 'published', ...extra } as never,
+    data: { template: 'sections', pageSet: 'topic', sections: [], title: `Template ${key} ${run}`, slug: `template-${key}-${run}`, _status: 'published', ...extra } as never,
   })
   made.push({ collection: 'pages', id: page.id })
   return page
@@ -68,12 +67,36 @@ describe('templates', () => {
     await expect(make('own2', { topic: topicA })).rejects.toThrow(/already has its own page/)
   })
 
-  it('refuses to publish a page without exactly one shown Record list, and lets a draft be half made', async () => {
-    await expect(make('none', { topic: topicB, sections: [] })).rejects.toThrow(/exactly one Record list/)
-    await expect(make('two', { topic: topicB, sections: [list, list] })).rejects.toThrow(/exactly one Record list/)
-    await expect(make('hidden', { topic: topicB, sections: [{ ...list, hidden: true }] })).rejects.toThrow(/exactly one Record list/)
-    const draft = await make('draft', { topic: topicB, sections: [], _status: 'draft' })
-    expect(draft.id).toBeDefined()
+  it('keeps the sections below the list on a topic\'s page and drops them on any other', async () => {
+    const below = [{ blockType: 'sectionText', hidden: false, tone: 'plain' }]
+    const topicPage = await make('below', { topic: topicB, sectionsBelow: below, _status: 'draft' })
+    expect((topicPage as { sectionsBelow?: unknown[] }).sectionsBelow).toHaveLength(1)
+    const person = await payload.create({
+      collection: 'pages',
+      draft: true,
+      overrideAccess: true,
+      context: ctx,
+      data: { template: 'sections', pageSet: 'person', sections: [], sectionsBelow: below, title: `Template person ${run}`, slug: `template-person-${run}`, _status: 'draft' } as never,
+    })
+    made.push({ collection: 'pages', id: person.id })
+    expect((person as { sectionsBelow?: unknown[] }).sectionsBelow ?? []).toHaveLength(0)
+  })
+
+  it('lets only a publisher change a template; an editor edits a record\'s own page', async () => {
+    const editor = { id: 1, collection: 'users', email: 'e@wuwf.org', roles: ['editor'] } as never
+    const publisher = { id: 2, collection: 'users', email: 'p@wuwf.org', roles: ['editor', 'publisher'] } as never
+    const template = (await loadRecordPage('topic', topicB, false))!
+    expect(template.topic ?? null).toBeNull()
+    await expect(payload.update({ collection: 'pages', id: template.id, draft: true, overrideAccess: false, user: editor, context: ctx, data: { title: `Edited ${run}` } as never })).rejects.toThrow()
+    await expect(
+      payload.create({ collection: 'pages', draft: true, overrideAccess: false, user: editor, context: ctx, data: { template: 'sections', pageSet: 'topic', sections: [], title: `Editor template ${run}`, slug: `editor-template-${run}`, _status: 'draft' } as never }),
+    ).rejects.toThrow(/Only a publisher can change the topic template/)
+    const own = await payload.create({ collection: 'pages', draft: true, overrideAccess: false, user: editor, context: ctx, data: { template: 'sections', pageSet: 'topic', topic: topicB, sections: [], title: `Editor own ${run}`, slug: `editor-own-${run}`, _status: 'draft' } as never })
+    made.push({ collection: 'pages', id: own.id })
+    const edited = await payload.update({ collection: 'pages', id: own.id, draft: true, overrideAccess: false, user: editor, context: ctx, data: { title: `Editor own edited ${run}` } as never })
+    expect(edited.title).toBe(`Editor own edited ${run}`)
+    const byPublisher = await payload.update({ collection: 'pages', id: template.id, draft: true, overrideAccess: false, user: publisher, context: ctx, data: { title: template.title } as never })
+    expect(byPublisher.id).toBe(template.id)
   })
 
   it('drops a record a page outside its set cannot use', async () => {
@@ -86,5 +109,35 @@ describe('templates', () => {
     })
     made.push({ collection: 'pages', id: plain.id })
     expect(plain.topic ?? null).toBeNull()
+  })
+
+  it('keeps a page on its record: an own page cannot be moved to another record, nor the template turned into one', async () => {
+    const editor = { id: 1, collection: 'users', email: 'e@wuwf.org', roles: ['editor', 'publisher'] } as never
+    const own = (await loadRecordPage('topic', topicA, false))!
+    const moved = await payload.update({ collection: 'pages', id: own.id, draft: true, overrideAccess: false, user: editor, context: ctx, data: { topic: topicB } as never })
+    const topic = moved.topic as { id?: unknown } | number | string | null
+    expect(topic && typeof topic === 'object' ? topic.id : topic).toBe(topicA)
+  })
+
+  it('gives a show one page: never an own page beside a home page in another set, nor the other way round', async () => {
+    const show = async (key: string) => {
+      const p = await payload.create({ collection: 'productions', overrideAccess: true, context: ctx, data: { title: `Template show ${key} ${run}`, slug: `template-show-${key}-${run}`, path: `/shows/template-show-${key}-${run}`, kind: 'original' } as never })
+      made.push({ collection: 'productions', id: p.id })
+      return p.id
+    }
+    const hub = await show('hub')
+    const plain = await show('plain')
+    const page = async (data: Record<string, unknown>) => {
+      const p = await payload.create({ collection: 'pages', draft: false, overrideAccess: true, context: ctx, data: { template: 'sections', sections: [], _status: 'published', ...data } as never })
+      made.push({ collection: 'pages', id: p.id })
+      return p
+    }
+    const home = await page({ title: `Hub home ${run}`, slug: `hub-home-${run}`, pageSet: 'unearthing', show: hub, isShowHome: true })
+    await expect(page({ title: `Hub own ${run}`, slug: `hub-own-${run}`, pageSet: 'show', show: hub })).rejects.toThrow(/already shows its home page/)
+    await page({ title: `Plain own ${run}`, slug: `plain-own-${run}`, pageSet: 'show', show: plain })
+    await expect(page({ title: `Plain home ${run}`, slug: `plain-home-${run}`, pageSet: 'unearthing', show: plain, isShowHome: true })).rejects.toThrow(/already has its own page in Show pages/)
+    const states = await loadRecordPages(payload, 'show')
+    expect(states.rows.find((r) => r.id === hub)).toMatchObject({ state: 'home', page: { id: home.id, setName: 'Unearthing Florida' } })
+    expect(states.rows.find((r) => r.id === plain)?.state).toBe('own')
   })
 })

@@ -225,6 +225,11 @@ export function FeatureSection({ block: typed, context, set, episode }: SectionP
   )
 }
 
+/** Whether a Feature holds nothing an editor typed but its headline: no label, line, picture, video, audio or action. */
+export function onlyHeadline(block: FeatureData): boolean {
+  return !block.label?.trim() && !block.line?.trim() && !block.image && !block.video && !block.videoUrl?.trim() && !block.audio && (block.actions ?? []).length === 0
+}
+
 /** The registered Feature: the same block, with the latest recorded RadioLive set read when the page asks for it (the loader is imported here, never at the top: the registry is read by the Payload CLI). */
 export async function FeatureBlock(props: SectionProps<FeatureData>) {
   if (props.block.latestEpisode && !props.block.latestSet && props.context.show) {
@@ -233,6 +238,9 @@ export async function FeatureBlock(props: SectionProps<FeatureData>) {
       console.error('The latest episode could not be loaded and the typed words are drawn.', error)
       return null
     })
+    // A lead that follows the latest episode and holds nothing typed but its headline (the show template's, which is drawn for every show) has nothing to say about a show
+    // with no episode yet, so it draws nothing rather than a lone heading.
+    if (!episode && onlyHeadline(props.block)) return null
     return <FeatureSection {...props} episode={episode} />
   }
   if (!props.block.latestSet) return <FeatureSection {...props} />

@@ -4,6 +4,7 @@ import { slugField } from 'payload'
 import { anyone } from '../access/anyone'
 import { requirePermission } from '../access/permissions'
 import { bodyEditor } from '../fields/bodyEditor'
+import { recordPageField } from '../fields/recordPage'
 import { ensureSlug } from '../hooks/ensureSlug'
 import { legacyIdentityWriteOnce } from '../hooks/pathHooks'
 import { restrictedBlocksGuard } from '../hooks/restrictedBlocksGuard'
@@ -24,7 +25,7 @@ export const Contributors: CollectionConfig = {
     update: requirePermission('content.write'),
     delete: requirePermission('content.publish'),
   },
-  admin: { useAsTitle: 'name', defaultColumns: ['name', 'title', 'updatedAt'] },
+  admin: { useAsTitle: 'name', defaultColumns: ['name', 'title', 'recordPage', 'updatedAt'] },
   hooks: { beforeValidate: [ensureSlug('name')], beforeChange: [legacyIdentityWriteOnce, restrictedBlocksGuard(['biography'])],
     // Their page (/people/<slug>) shows the profile, so an edit must reach readers at once, under the old address too.
     afterChange: [
@@ -46,6 +47,7 @@ export const Contributors: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', required: true },
     slugField({ useAsSlug: 'name' }),
+    recordPageField('person'),
     { name: 'title', type: 'text', admin: { description: 'For example "Coastal Futures Fellow".' } },
     { name: 'bio', type: 'textarea', label: 'Short bio', admin: { description: 'One or two sentences, shown under the name on their page and on a byline.' } },
     {

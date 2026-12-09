@@ -20,6 +20,16 @@ import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { NetworkQueue as NetworkQueue_e849784a6e4bce31f588a445b63c6f7f } from '@/components/admin/NetworkQueue'
+import { TemplateNotice as TemplateNotice_e13c6e55442c2c09bb6a67d1ab573881 } from '@/components/admin/Templates/TemplateNotice'
+import { TemplatePanel as TemplatePanel_7e4434e40692b64398cad9eb96f4fcd8 } from '@/components/admin/Templates/TemplatePanel'
+import { TemplateRowsTop as TemplateRowsTop_5acecc33bc5b4ac9fc5db3c83a92bbd8 } from '@/components/admin/Templates/TemplateRows'
+import { SectionsLabel as SectionsLabel_5acecc33bc5b4ac9fc5db3c83a92bbd8 } from '@/components/admin/Templates/TemplateRows'
+import { TemplateRowsMiddle as TemplateRowsMiddle_5acecc33bc5b4ac9fc5db3c83a92bbd8 } from '@/components/admin/Templates/TemplateRows'
+import { TemplateRowsEnd as TemplateRowsEnd_5acecc33bc5b4ac9fc5db3c83a92bbd8 } from '@/components/admin/Templates/TemplateRows'
+import { OwnPagesList as OwnPagesList_7e4434e40692b64398cad9eb96f4fcd8 } from '@/components/admin/Templates/TemplatePanel'
+import { PreviewOn as PreviewOn_38ce164de26de3b42bdd81aea5a0f41a } from '@/components/admin/Templates/PreviewOn'
+import { RecordPageBox as RecordPageBox_e457950550f72f8728ab06d21e1974d9 } from '@/components/admin/Templates/RecordPage'
+import { RecordPageCell as RecordPageCell_e457950550f72f8728ab06d21e1974d9 } from '@/components/admin/Templates/RecordPage'
 import { PendingEvents as PendingEvents_4f6be3b50826def1d6dab119192a545b } from '@/components/admin/PendingEvents'
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -70,6 +80,16 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@/components/admin/NetworkQueue#NetworkQueue": NetworkQueue_e849784a6e4bce31f588a445b63c6f7f,
+  "@/components/admin/Templates/TemplateNotice#TemplateNotice": TemplateNotice_e13c6e55442c2c09bb6a67d1ab573881,
+  "@/components/admin/Templates/TemplatePanel#TemplatePanel": TemplatePanel_7e4434e40692b64398cad9eb96f4fcd8,
+  "@/components/admin/Templates/TemplateRows#TemplateRowsTop": TemplateRowsTop_5acecc33bc5b4ac9fc5db3c83a92bbd8,
+  "@/components/admin/Templates/TemplateRows#SectionsLabel": SectionsLabel_5acecc33bc5b4ac9fc5db3c83a92bbd8,
+  "@/components/admin/Templates/TemplateRows#TemplateRowsMiddle": TemplateRowsMiddle_5acecc33bc5b4ac9fc5db3c83a92bbd8,
+  "@/components/admin/Templates/TemplateRows#TemplateRowsEnd": TemplateRowsEnd_5acecc33bc5b4ac9fc5db3c83a92bbd8,
+  "@/components/admin/Templates/TemplatePanel#OwnPagesList": OwnPagesList_7e4434e40692b64398cad9eb96f4fcd8,
+  "@/components/admin/Templates/PreviewOn#PreviewOn": PreviewOn_38ce164de26de3b42bdd81aea5a0f41a,
+  "@/components/admin/Templates/RecordPage#RecordPageBox": RecordPageBox_e457950550f72f8728ab06d21e1974d9,
+  "@/components/admin/Templates/RecordPage#RecordPageCell": RecordPageCell_e457950550f72f8728ab06d21e1974d9,
   "@/components/admin/PendingEvents#PendingEvents": PendingEvents_4f6be3b50826def1d6dab119192a545b,
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,

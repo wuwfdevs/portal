@@ -17,6 +17,7 @@ export const Fellowships = fundableCollection({
   slug: 'fellowships',
   singular: 'Fellowship',
   plural: 'Fellowships',
+  pageSet: 'fellowship',
   description: 'A year of reporting on one subject, usually funded. Its hub page lists everything made through it.',
   extraFields: [
     {
@@ -59,6 +60,7 @@ export const Productions = fundableCollection({
   slug: 'productions',
   singular: 'Original production',
   plural: 'Original productions',
+  pageSet: 'show',
   description: 'An ongoing WUWF production: a show or podcast. Its page lists its episodes; an episode is a story with audio attached to the show. A program WUWF only airs (Morning Edition) is also kept here, marked syndicated: it gets a page with its airtime, and no episodes, funders or directory listing.',
   beforeChange: [showPathBeforeChange, syndicatedRules, restrictedBlocksGuard(['description'])],
   afterChange: [redirectOnShowPathChange, revalidateShow],

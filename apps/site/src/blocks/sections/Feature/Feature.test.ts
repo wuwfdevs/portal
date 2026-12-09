@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { renderBlock, testContext } from '../testing'
-import { FeatureSection, frameSource } from './Component'
+import { FeatureSection, frameSource, onlyHeadline } from './Component'
 
 const html = (block: Record<string, unknown>) => renderBlock(FeatureSection, 'sectionFeature', block)
 const picture = { id: 4, url: '/media/lead.jpg', alt: 'A guitarist on stage', width: 1200, height: 800, mimeType: 'image/jpeg' }
@@ -237,5 +237,14 @@ describe('Feature split as the page\'s title', () => {
   })
   it('leaves a hero\'s headline the page\'s title whether or not it is marked', () => {
     expect(draw({ variant: 'hero' })).toMatch(/<h1[^>]*>The council house<\/h1>/)
+  })
+})
+
+describe('Feature: a latest-episode lead with nothing typed but its headline', () => {
+  it('counts only the headline as nothing to say (the show template\'s starter)', () => {
+    expect(onlyHeadline({ blockType: 'sectionFeature', headline: 'The latest episode', latestEpisode: true })).toBe(true)
+    expect(onlyHeadline({ blockType: 'sectionFeature', headline: 'H', line: 'Words' })).toBe(false)
+    expect(onlyHeadline({ blockType: 'sectionFeature', headline: 'H', actions: [{ label: 'Go', href: '/x' } as never] })).toBe(false)
+    expect(onlyHeadline({ blockType: 'sectionFeature', headline: 'H', image: 4 })).toBe(false)
   })
 })

@@ -35,9 +35,10 @@ export interface SectionContext {
   pageId: number | string | undefined
   /**
    * The production the page speaks for (`pages.show`), when it names one: a show's pages, and a hub that has a production (RadioLive). A show-aware block (episodes of "the show",
-   * Support's attribution, the funder line) reads its facts from the production by this id and never from the page. Set from the page record, never from the request.
+   * Support's attribution, the funder line) reads its facts from the production by this id and never from the page. Set from the page record, never from the request. `path` is
+   * the show's address when the page knows it (a show template is drawn at it).
    */
-  show?: { id: number | string }
+  show?: { id: number | string; path?: string | null }
   /**
    * The story whose page these sections are drawn on, when they are drawn on one: a Most popular List leaves it out (a reader is never sent to the page they are on).
    * Set from the record, never from the request. No route draws sections on a story's page yet, so it is unset everywhere today.

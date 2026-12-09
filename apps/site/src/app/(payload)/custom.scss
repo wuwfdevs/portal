@@ -208,3 +208,186 @@
     white-space: nowrap;
   }
 }
+
+// A quieter count: how many records a template draws (Pages > Templates), not a queue waiting on someone.
+.wuwf-nav__count--quiet {
+  background: none;
+  color: var(--theme-elevation-500);
+  font-weight: 600;
+}
+
+// Templates (board 29f): the rows a template draws, shown locked where they fall among the sections, and the template's side panel.
+.wuwf-sr-only,
+.wuwf-template-rows .sr-only,
+.wuwf-template-panel .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.wuwf-template-rows {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.4);
+  margin: 0 0 var(--base);
+  padding: 0;
+  list-style: none;
+}
+
+.wuwf-template-rows__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--base) * 0.25) calc(var(--base) * 0.6);
+  padding: calc(var(--base) * 0.5) calc(var(--base) * 0.75);
+  border: 1px dashed var(--theme-elevation-250);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-50);
+  color: var(--theme-elevation-800);
+}
+
+.wuwf-template-rows__lock {
+  align-self: center;
+  color: var(--theme-elevation-500);
+}
+
+.wuwf-template-rows__title {
+  font-weight: 600;
+}
+
+.wuwf-template-rows__note {
+  color: var(--theme-elevation-600);
+  font-size: 0.875rem;
+}
+
+.wuwf-preview-on {
+  margin-block: 0;
+}
+
+.wuwf-template-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 1.25);
+  margin-bottom: var(--base);
+
+  h3 {
+    margin: 0 0 calc(var(--base) * 0.4);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--theme-elevation-600);
+  }
+
+  p,
+  li {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--theme-elevation-800);
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  select {
+    width: 100%;
+    min-height: 2.75rem;
+    margin-block: calc(var(--base) * 0.4);
+    font-size: 1rem;
+  }
+}
+
+.wuwf-template-panel__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.wuwf-template-panel__error {
+  color: var(--theme-error-500);
+}
+
+/* What a page in a template set is, at the top of the page (`components/admin/Templates/TemplateNotice`), with the template's "Previewing on". */
+.wuwf-template-notice {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.6);
+  margin-bottom: calc(var(--base) * 1.5);
+  padding: calc(var(--base) * 0.8) var(--base);
+  border: 1px solid var(--theme-success-200);
+  border-left-width: 4px;
+  border-left-color: var(--theme-success-500);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-success-50);
+
+  p {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--theme-elevation-900);
+  }
+
+  code {
+    font-size: 0.875rem;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+.wuwf-template-notice--warn {
+  border-color: var(--theme-warning-300);
+  border-left-color: var(--theme-warning-600);
+  background: var(--theme-warning-50);
+}
+
+.wuwf-template-notice__preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.5);
+
+  label {
+    font-weight: 700;
+  }
+
+  select {
+    min-height: 2.75rem;
+    min-width: 14rem;
+    max-width: 100%;
+    font-size: 1rem;
+  }
+}
+
+.wuwf-template-notice__hint {
+  font-size: 0.8125rem;
+  color: var(--theme-elevation-650);
+}
+
+.wuwf-template-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.6);
+}
+
+/* "Page" on a record (`components/admin/Templates/RecordPage`) and its list column. */
+.wuwf-record-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--base) * 0.6);
+}
+
+.wuwf-record-page-cell--own {
+  font-weight: 700;
+}

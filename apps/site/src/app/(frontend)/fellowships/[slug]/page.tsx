@@ -6,13 +6,9 @@ import { getPayload } from 'payload'
 
 import { draftMode } from 'next/headers'
 
-import { FellowshipHub } from '@/components/Fellowship/FellowshipHub'
-import type { SectionsPageData } from '@/components/Page/SectionsPageView'
-import { RecordPageView } from '@/components/Templates/RecordPageView'
+import { FellowshipRecordPage } from '@/components/Templates/FellowshipRecordPage'
 import { loadRecordPage } from '@/lib/page-templates/load'
 import { loadFellowshipHub } from '@/lib/fellowship/load'
-import { fellowshipPolicyOf } from '@/lib/shared-text'
-import { getCachedGlobal } from '@/utilities/getGlobals'
 
 // A fellowship's hub. Agreements have terms, so the page also refreshes on a schedule; editing the fellowship or an
 // agreement revalidates it at once (hooks/revalidateUnderwriting).
@@ -32,24 +28,8 @@ export default async function FellowshipPage({ params }: Args) {
   if (!data) notFound()
 
   const { isEnabled: draft } = await draftMode()
-  const [settings, sharedText, template] = await Promise.all([getCachedGlobal('site-settings', 1)(), getCachedGlobal('shared-text', 0)(), loadRecordPage('fellowship', data.fellowship.id, draft)])
-  const policy = settings?.independencePolicy && typeof settings.independencePolicy === 'object' ? settings.independencePolicy : null
-  const independenceHref = policy?.slug ? `/${policy.slug}` : null
-  const explanation = fellowshipPolicyOf(sharedText?.fellowshipPolicy)
   // The fellowship's own page in the Fellowship pages set, else the set's template, else the coded hub (`lib/page-templates`).
-  if (template) {
-    return (
-      <RecordPageView
-        draft={draft}
-        explanation={explanation}
-        independenceHref={independenceHref}
-        page={template as unknown as SectionsPageData}
-        record={{ kind: 'fellowship', fellowship: data }}
-        url={`/fellowships/${slug}`}
-      />
-    )
-  }
-  return <FellowshipHub data={data} explanation={explanation} independenceHref={independenceHref} />
+  return <FellowshipRecordPage data={data} draft={draft} page={await loadRecordPage('fellowship', data.fellowship.id, draft)} />
 }
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {

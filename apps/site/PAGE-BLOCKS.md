@@ -529,18 +529,48 @@ Section, topic, person, show and fellowship pages are drawn from pages of sectio
   its address (`/<section>`, `/tags/<topic>`, `/people/<person>`, `/shows/<show>`, `/fellowships/<slug>`).
 - **Resolution** (`lib/page-templates/load.ts`, `loadRecordPage`): the record's own page, else the template, else the coded page as it was. A show's home page
   (`isShowHome`, any set) still wins over both; a themed show and a syndicated program keep their coded pages. A draft preview reads drafts.
-- **The head is the record's, never a section**: a list's eyebrow, title, a person's photo, bio and links, the story count, a topic's listening question; a show's head and
-  description; a fellowship's head, funder lines, mission and fellow, with the fellowship explanation as the foot (`components/Templates/RecordPageView`). An editor arranges what is around
-  the list and cannot delete what says whose page it is.
-- **The Record list** (`sectionRecordList`, offered only to the five sets; every page in one shows exactly one): the record's stories (lead, a section's short videos, two rows
-  of the grid, the set's sponsor band, the rest, the pager), a show's episodes or a fellowship's work. It reads `SectionContext.record`, set by the route from the address. It
-  always draws on the page's own ground. **It is the one block that draws a placement**: the list's band (`list.rail`, loaded by the route and aimed at the record), because the
-  owner moved list pages from a side rail to bands owned by the set (2026-12-08). The top unit (`list.top`) is a section's, first page only, under the head.
-- **Page 2 on** is the head, the Record list and the pager (owner, 2026-12-09); every other section is left out (`laterPageSections`), and there is no band and no lead.
+- **The template draws the head, the list and the foot; the editor arranges the sections around them** (reworked 2026-12-09 against the boards; `lib/page-templates/arrangement.ts`
+  says where each set's sections go). None of them is a section, so an editor cannot delete what says whose page it is:
+  - **Head** (`components/Templates/RecordHead`): a section's presenting sponsor strip (`list.top`, first page; above the title on a wide screen, after it on a phone), eyebrow,
+    title and description; a topic's eyebrow, title, description and listening query; a person's round photo beside "Reporter", the name, "title · short bio", their links and
+    "All their stories ↓"; a show's square art beside "A WUWF podcast", the name, the tagline, the hosts and schedule line, and **RSS** (its public feed,
+    `/podcast/<slug>/rss.xml`; a production holds no Apple Podcasts or Spotify address, so the boards' other buttons are not drawn); a fellowship's eyebrow, name,
+    description, fellow and funder lines.
+  - **Kept on purpose, beyond the boards** (owner, 2026-12-09: "split the difference" where it is the better design): a person's longer biography, a show's description and a
+    fellowship's mission, under the head on the first page. They are one record's words, which a template cannot hold.
+  - **List** (`components/Templates/RecordList`, between the sections and the sections below): a section's or topic's newest story as a row of its own with a rule under it, a row
+    of three, a section's short videos, the set's sponsor band (`list.rail`, the list's place, first page), the rest three across and the pager; a person's "Stories", two rows,
+    the band, the rest; a fellowship's as a section's with no band (`/fellowships/<slug>/page/<n>` for later pages, only with a template). Cards carry the date (the lead its
+    byline) and no section chip. **A show has no list**: its episodes are a List section ("Episodes of a show" with no show chosen lists the page's show, and a "more" label
+    with no address links to `<show>/episodes`), so an editor can move them.
+  - **Sections below the list** (`pages.sectionsBelow`, "Below the list"): a section's and a topic's only; cleared on any other page.
+  - **Foot**: a fellowship's explanation (Shared text); a show's funder foot is its set's.
+- **Page 2 on** is the head, the list and the pager (owner, 2026-12-09): no section, no band, no lead.
 - **No sponsor message on show and fellowship pages** (owner, 2026-12-09): their funders are credited there (the show set's funder foot, the fellowship's funder lines).
-- **Editing**: the sets need `content.write` to edit and a publisher to publish, as other pages. Publishing or unpublishing a page in a template set refreshes the whole site
-  (a template reaches every record of its kind).
-- **The sidebar**: Pages > Templates holds Section, Topic, Person, Show and Fellowship pages, each the Pages list filtered to its set (`NavListItem` in `lib/admin-nav.ts`).
-- **Migrations**: `20261119_031426_page_template_columns` (early DDL: the set values and the record columns, `IF NOT EXISTS`) and `20261209_041205_page_templates` (the snapshot,
-  and the five starter templates from `lib/page-templates/starters.ts`, where a set has none).
-- **Not yet**: the clip strip on topic and person pages; a template previewed on its own has no record, so its list draws nothing (preview a record's address).
+- **Editing**: a set's **template is a publisher's** (board 29f, "Who edits": it changes every record's page at once; `access/pages.ts` and `hooks/recordPage.ts`); an editor
+  makes and edits a record's own page, and a publisher publishes it. Publishing or unpublishing a page in a template set refreshes the whole site.
+- **The admin** (board 29f): Pages > All pages, and Pages > Templates > Section, Topic, Person, Show and Fellowship, each linking straight to its template with how many records it
+  draws (`NavTemplateItem`, `components/admin/Nav`). On a template the Sections tab shows the rows the template draws, locked, where they fall ("Above the list", the list and its
+  places, "Below the list"; `components/admin/Templates/TemplateRows`); the side panel shows **Give a <record> its own page** (a copy of the template, saved as a draft
+  for that record) and **Who edits**; an **Own pages** tab lists the records with their own page. A record's own page has **Go back to the template**, which unpublishes it and
+  keeps it as a draft (in place of the board's delete, so nothing is lost). The preview button says which record it shows ("Preview on Local News"). The tab keeps the name
+  "Sections": Payload's tab labels cannot depend on the page.
+- **One page per record, said everywhere** (owner, 2026-12-09, after a second, unusable page was made for Unearthing Florida, whose home page is in its own hub set):
+  `lib/page-templates/states.ts` says which page draws each record, in the route's order: a show's home page in another set (`home`), a show's own design (`coded`), its own page
+  (`own`; `own-draft` while it is only a draft, so the record still has the template), else the template. Everything in the admin reads it (`GET /api/pages/record-pages`,
+  `lib/page-templates/states-load.ts`): **a notice at the top** of a page in a template set (the template: how many records it draws and how many have their own page, board 29f's "Used by", said once; and **Previewing on**, the record
+  its preview is drawn around, which moves the open preview at once; with none chosen, a record the template draws; a record's own page: whose it is, whether readers see it, **Go back to the template**, or why it is never shown);
+  the side panel's counts and "Give a <record> its own page" (which no longer offers a show with a home page elsewhere); the Own pages tab (which lists that home page); the
+  sidebar's show count; and a **Page** box and list column on every section, topic, person, show and fellowship (`fields/recordPage.ts`, `components/admin/Templates/RecordPage`:
+  which page, a link to it, "Give it its own page"). Publishing an own page for a show with a home page elsewhere, or a home page for a show with an own page, is refused. The
+  record a page in a template set is for is set when the page is made and never changed (field access), so the template cannot be turned into one record's page.
+- **Migrations**: `20261119_031426_page_template_columns` (early DDL: the set values and the record columns, `IF NOT EXISTS`), `20261209_041205_page_templates` (the snapshot,
+  and the starter templates, where a set has none), `20261119_031426_page_template_sections_below` (early DDL) and `20261209_132223_templates_to_boards` (the snapshot; it removes
+  the retired Record list block from every page and version in the sets, moves a section's or topic's sections after it below the list, and turns an unchanged starter into
+  today's, `lib/page-templates/to-boards.ts`).
+- **Preview** (owner, 2026-12-09): a page in a template set has no address, so the admin previews it at a record's: `/_draft/pages/<id>/<record address>` draws that
+  page, draft and all, around that record, and only a record of the page's own kind (`resolveTemplatePreview` in the catch-all; `lib/page-templates/preview.ts`). A record's own
+  page previews with its record; a template with the one chosen in **Previewing on** at the top of the template (stored in the hidden `pages.previewSection` … `previewFellowship`, read by
+  nothing but the preview), else the record of the newest story (a show or fellowship: the one changed most recently). Payload asks for the address again after every save, autosave
+  included, so changing the choice moves the live preview. Migrations `20261119_031426_page_template_preview_columns` (early DDL) and `20261209_125342_template_preview` (snapshot).
+- **Not yet**: the clip strip on topic and person pages.

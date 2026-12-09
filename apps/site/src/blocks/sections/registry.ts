@@ -90,8 +90,6 @@ import { WaysToGive } from './WaysToGive/config'
 import { WaysToGiveSection } from './WaysToGive/Component'
 import { RateEstimator } from './RateEstimator/config'
 import { RateEstimatorSection } from './RateEstimator/Component'
-import { RecordList } from './RecordList/config'
-import { RecordListSection } from './RecordList/Component'
 import type { SectionBlockEntry } from './types'
 
 /**
@@ -160,8 +158,6 @@ export const SECTION_BLOCKS: readonly SectionBlockEntry[] = [
   { dir: 'ListeningOpen', block: ListeningOpen, Component: ListeningOpenSection, sets: ['listens', 'home'] },
   { dir: 'ListeningSessions', block: ListeningSessions, Component: ListeningSessionsSection, sets: ['listens'] },
   { dir: 'ListeningOutcomes', block: ListeningOutcomes, Component: ListeningOutcomesSection, sets: ['listens'] },
-  // Offered only on pages in the template sets (PAGE-BLOCKS.md → Templates): the list of the record the page is drawn for. A page in one of them shows exactly one (`hooks/recordPage.ts`).
-  { dir: 'RecordList', block: RecordList, Component: RecordListSection, sets: ['section', 'topic', 'person', 'show', 'fellowship'] },
 ]
 
 /** The blocks for the config's root `blocks`. */

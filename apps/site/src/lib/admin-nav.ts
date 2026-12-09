@@ -1,3 +1,6 @@
+import type { TemplateSetId } from '@/lib/page-sets/registry'
+import { TEMPLATE_LABEL } from '@/lib/page-templates/arrangement'
+
 /**
  * The admin sidebar, as data. One tree decides what staff see, in what order, and under which heading; nothing else does.
  *
@@ -32,7 +35,13 @@ export type NavViewItem = { kind: 'view'; slug: string; label: string; path: `/$
  */
 export type NavListItem = { kind: 'list'; slug: string; label: string; query: string }
 
-export type NavItem = NavEntityItem | NavViewItem | NavListItem
+/**
+ * A template set's template (Pages > Templates > Section, board 29f): the page in the set that names no record. The sidebar links straight to it, with how many records it draws
+ * (`components/admin/Nav` looks both up); with no template yet it is the set's list of pages. Like a filtered list it is no entity of its own.
+ */
+export type NavTemplateItem = { kind: 'template'; slug: 'pages'; set: TemplateSetId; label: string }
+
+export type NavItem = NavEntityItem | NavViewItem | NavListItem | NavTemplateItem
 
 /** A heading. Its items are links or further headings; the sidebar draws at most two levels (a group and a sub-group). */
 export type NavGroup = { label: string; items: (NavItem | NavGroup)[] }
@@ -42,9 +51,8 @@ export const isNavGroup = (entry: NavItem | NavGroup): entry is NavGroup => 'ite
 const c = (slug: string, label?: string): NavItem => ({ kind: 'collection', slug, ...(label ? { label } : {}) })
 const g = (slug: string, label?: string): NavItem => ({ kind: 'global', slug, ...(label ? { label } : {}) })
 const v = (slug: string, label: string, path: `/${string}`): NavItem => ({ kind: 'view', slug, label, path })
-const l = (slug: string, label: string, query: string): NavItem => ({ kind: 'list', slug, label, query })
-/** The pages in one page set, as Payload's list filters them. */
-const pagesIn = (set: string, label: string): NavItem => l('pages', label, `where[pageSet][equals]=${set}`)
+/** A set's template, by the set's name in the admin ("Section"). */
+const tpl = (set: TemplateSetId): NavItem => ({ kind: 'template', slug: 'pages', set, label: TEMPLATE_LABEL[set] })
 
 export const ADMIN_NAV: readonly NavGroup[] = [
   {
@@ -53,20 +61,11 @@ export const ADMIN_NAV: readonly NavGroup[] = [
   },
   {
     // The coded pages leave this list as they move into `pages` (PAGE-BLOCKS.md phases 4 to 7); the home page went 2026-11-21 and the three hubs on 2026-11-23: nothing is left.
-    // Templates (owner, 2026-12-08): the template sets' pages, each set's list filtered from Pages (each holds the set's template and the records' own pages).
+    // Templates (owner, 2026-12-08; board 29f): each set's template, with how many records it draws. A record's own page is reached from its template ("Own pages") or All pages.
     label: 'Pages',
     items: [
-      c('pages'),
-      {
-        label: 'Templates',
-        items: [
-          pagesIn('section', 'Section pages'),
-          pagesIn('topic', 'Topic pages'),
-          pagesIn('person', 'Person pages'),
-          pagesIn('show', 'Show pages'),
-          pagesIn('fellowship', 'Fellowship pages'),
-        ],
-      },
+      c('pages', 'All pages'),
+      { label: 'Templates', items: [tpl('section'), tpl('topic'), tpl('person'), tpl('show'), tpl('fellowship')] },
     ],
   },
   {
@@ -139,7 +138,7 @@ export function navEntries(tree: readonly NavGroup[] = ADMIN_NAV): { kind: NavEn
     for (const entry of group.items) {
       if (isNavGroup(entry)) walk(entry, top, [...path, entry.label])
       // A custom view or a filtered list is no entity: it has no `admin.group` to set and no dashboard card.
-      else if (entry.kind !== 'view' && entry.kind !== 'list') out.push({ kind: entry.kind, slug: entry.slug, group: top, path })
+      else if (entry.kind !== 'view' && entry.kind !== 'list' && entry.kind !== 'template') out.push({ kind: entry.kind, slug: entry.slug, group: top, path })
     }
   }
   for (const group of tree) walk(group, group.label, [group.label])
@@ -171,7 +170,8 @@ export function pruneNav(tree: readonly NavGroup[], canRead: (kind: NavItem['kin
 
 /** A resolved sidebar node, as the server hands it to the client: a link with its address, or a heading holding more nodes. */
 /** A link may carry a count of things waiting for the person (the calendar's review queue), drawn beside its label with `countLabel` read aloud. */
-export type NavNode = { type: 'link'; label: string; href: string; id: string; count?: number; countLabel?: string } | { type: 'group'; label: string; items: NavNode[] }
+/** `quiet` draws the count as plain figures: a template's records are not something waiting on the person. */
+export type NavNode = { type: 'link'; label: string; href: string; id: string; count?: number; countLabel?: string; quiet?: boolean } | { type: 'group'; label: string; items: NavNode[] }
 
 /**
  * Whether `pathname` is this address or somewhere under it (`/admin/collections/posts` and `/admin/collections/posts/12`, not `/admin/collections/posts-extra`). A link with a query

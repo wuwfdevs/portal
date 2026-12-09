@@ -13,6 +13,7 @@ import type { ClipView } from '@/lib/video/load'
 
 import { SectionBand } from '../SectionBand'
 import { safeHref } from '@/lib/section-links'
+import { episodesHref } from '@/lib/shows/episodes-route'
 
 import { SectionImage, SectionLink } from '../parts'
 import type { SectionContext, SectionData, SectionProps } from '../types'
@@ -245,7 +246,18 @@ export async function listClaim(block: ListData, context?: SectionContext): Prom
  * List. Draws nothing when its source needs a choice that is not made, or when there is nothing published to list. On a page that hands its stories out in order,
  * a List of posts draws exactly the ones it was given (none: nothing), so it never repeats a story a section above it shows.
  */
-export async function ListSection({ block, context }: SectionProps<ListData>) {
+/**
+ * A List of the page's show's episodes with a "more" label and no address links to the show's episodes (`<show>/episodes`): the show template's "All episodes", which cannot
+ * name an address because it is drawn for every show. Every other List keeps its typed address.
+ */
+export function withEpisodesMore(block: ListData, context?: SectionContext): ListData {
+  if (block.source !== 'episodes' || block.allShows === true || block.show || !block.moreLabel?.trim() || block.moreHref?.trim()) return block
+  const path = context?.show?.path
+  return path ? { ...block, moreHref: episodesHref(path) } : block
+}
+
+export async function ListSection({ block: stored, context }: SectionProps<ListData>) {
+  const block = withEpisodesMore(stored, context)
   const spec = listSpecIn(block, context)
   if (!spec) return null
   const loaded = await import('@/lib/section-data/load')

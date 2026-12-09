@@ -22,6 +22,8 @@ export interface SectionsPageData {
   show?: unknown
   theme?: string | null
   sections?: SectionData[] | null
+  /** A section's or topic's template: the sections under its list ("Below the list", `pages.sectionsBelow`). */
+  sectionsBelow?: SectionData[] | null
   /** A page that asks not to be listed (the thank-you page) shows no strip of its set's pages. */
   noindex?: boolean | null
 }
@@ -40,6 +42,7 @@ export async function SectionsPageView({
   slots,
   record,
   head,
+  list,
   foot,
 }: {
   page: SectionsPageData
@@ -52,6 +55,8 @@ export async function SectionsPageView({
   record?: SectionContext['record']
   /** The record's fixed head, drawn before the sections (`components/Templates/RecordHead`): never an editor's to delete. */
   head?: React.ReactNode
+  /** The record's list, drawn after the sections and before the sections below it (`components/Templates/RecordList`): the template's, not a section. */
+  list?: React.ReactNode
   /** The record's fixed foot, drawn after them (a fellowship's explanation). */
   foot?: React.ReactNode
 }) {
@@ -63,6 +68,7 @@ export async function SectionsPageView({
   const nav = set && set.subNav ? await loadSetNavPages(set.id, set.perShow ? showId : null)() : null
   const items = set && nav ? setNavItems(nav.pages, url, { showPath: nav.showPath }) : []
   const home = set && nav ? setHomeHref(nav.pages, { showPath: nav.showPath }) : null
+  const context: SectionContext = { themeId: theme.id, setId: set?.id ?? null, draft, pageId: page.id, ...(showId !== null ? { show: { id: showId, path: record?.kind === 'show' ? record.show.show.path : null } } : {}), ...(query ? { query } : {}), ...(listeningHub ? { listeningHub } : {}), ...(slots ? { slots } : {}), ...(record ? { record } : {}) }
   return (
     <article data-page-theme={theme.id}>
       {/* Allows redirects for valid pages too */}
@@ -70,7 +76,9 @@ export async function SectionsPageView({
       {draft && <LivePreviewListener />}
       {set && set.subNav && !page.noindex && items.length > 0 && <SectionNav band={theme.nav} hideTitle={!set.navTitle} homeHref={home ?? undefined} label={set.name} items={items} />}
       {head}
-      <RenderSections sections={page.sections} context={{ themeId: theme.id, setId: set?.id ?? null, draft, pageId: page.id, ...(showId !== null ? { show: { id: showId } } : {}), ...(query ? { query } : {}), ...(listeningHub ? { listeningHub } : {}), ...(slots ? { slots } : {}), ...(record ? { record } : {}) }} />
+      <RenderSections sections={page.sections} context={context} />
+      {list}
+      {page.sectionsBelow && page.sectionsBelow.length > 0 && <RenderSections sections={page.sectionsBelow} context={context} />}
       {foot}
       {set && <SetFooter items={items} set={set} />}
       {set?.funderFoot && <FunderFoot productionId={showId} />}

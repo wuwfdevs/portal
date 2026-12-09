@@ -24,6 +24,7 @@ export function StoryGrid<T extends CardDoc & { id: string | number }>({
   showSection = true,
   showDate = false,
   hideVoyagerBadge = false,
+  evenRows = false,
   className,
 }: {
   stories: readonly T[]
@@ -34,6 +35,8 @@ export function StoryGrid<T extends CardDoc & { id: string | number }>({
   showDate?: boolean
   /** On The Voyager's own pages: the teal "The Voyager" badge is left off every card (`Card`). */
   hideVoyagerBadge?: boolean
+  /** The rows under the lead are always three across on a wide screen (a list page, boards 29a to 29e), never stretched to fill a short row as a home-page run is. */
+  evenRows?: boolean
   className?: string
 }) {
   if (stories.length === 0) return null
@@ -47,7 +50,7 @@ export function StoryGrid<T extends CardDoc & { id: string | number }>({
         <div className="border-b border-rule pb-8">
           {card(first!, LEAD_ROW)}
         </div>
-        <ul className={cn('grid', gap, restGridClass(rest.length))}>
+        <ul className={cn('grid', gap, evenRows ? 'sm:grid-cols-2 lg:grid-cols-3' : restGridClass(rest.length))}>
           {rest.map((story) => (
             <li key={story.id}>{card(story)}</li>
           ))}
