@@ -18,9 +18,9 @@ import { slugField, validations } from 'payload'
 
 import { demoteOtherHomePages, guardHomePage, isHomeField } from '@/hooks/homePage'
 import { demoteOtherShowHomePages, guardShowHome, isShowHomeField, navHiddenField, showField } from '@/hooks/showHomePage'
-import { guardRecordPage, recordFields } from '@/hooks/recordPage'
+import { guardRecordPage, previewFields, recordFields } from '@/hooks/recordPage'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
-import { generatePreviewPath } from '../../utilities/generatePreviewPath'
+import { generatePagePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
 
 import {
@@ -54,9 +54,9 @@ export const Pages: CollectionConfig<'pages'> = {
   admin: {
     defaultColumns: ['title', 'path', 'updatedAt'],
     livePreview: {
-      url: ({ data, req }) => generatePreviewPath({ collection: 'pages', data, req }),
+      url: ({ data, req }) => generatePagePreviewPath({ data, req }),
     },
-    preview: (data, { req }) => generatePreviewPath({ collection: 'pages', data, req }),
+    preview: (data, { req }) => generatePagePreviewPath({ data, req }),
     useAsTitle: 'title',
   },
   fields: [
@@ -94,6 +94,7 @@ export const Pages: CollectionConfig<'pages'> = {
     },
     showField,
     ...recordFields,
+    ...previewFields,
     isShowHomeField,
     {
       type: 'row',

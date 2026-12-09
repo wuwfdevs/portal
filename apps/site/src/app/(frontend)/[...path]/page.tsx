@@ -44,7 +44,12 @@ import { loadClips } from '@/lib/video/load'
 import { clipsForSection } from '@/lib/video/section'
 import { SectionsPageView, type SectionsPageData } from '@/components/Page/SectionsPageView'
 import { RecordPageView } from '@/components/Templates/RecordPageView'
+import { FellowshipRecordPage } from '@/components/Templates/FellowshipRecordPage'
+import type { FellowshipHubData } from '@/lib/fellowship/load'
+import { loadFellowshipHub } from '@/lib/fellowship/load'
+import { isTemplateSetId } from '@/lib/page-sets/registry'
 import { loadRecordPage } from '@/lib/page-templates/load'
+import { fellowshipSlugOf } from '@/lib/page-templates/preview'
 import { resolveDraftById, resolvePath, resolveShowHome } from '@/utilities/resolvePath'
 
 // One route for every address on the site (ROADMAP → URL scheme): a path resolves to a story or a page. A campaign agreement shows only while its term runs, and a deleted agreement cannot name the pages it
@@ -76,6 +81,7 @@ type Result =
   | { kind: 'themed-subpage'; data: ThemedShowData; subpage: ShowSubpage; url: string }
   | { kind: 'show-episodes'; data: ShowEpisodesPage; url: string }
   | { kind: 'event'; data: EventPageData; url: string }
+  | { kind: 'fellowship'; data: FellowshipHubData; url: string; template: Page }
   | { kind: 'miss'; url: string }
 
 /** `joined` is the request's segments joined with "/" (empty for "/"); a string, so React's cache can key on it. */
@@ -88,10 +94,13 @@ const resolveRequest = cache(async (joined: string, draft: boolean): Promise<Res
   // A draft that was never published has no path yet: its preview address is /_draft/{collection}/{id}, and only
   // works with the preview cookie (the preview route sets it for signed-in staff).
   if (segments[0] === '_draft') {
-    const [, collection, id] = segments
-    if (!draft || segments.length !== 3 || (collection !== 'posts' && collection !== 'pages') || !id) return { kind: 'miss', url: `/${joined}` }
+    const [, collection, id, ...rest] = segments
+    if (!draft || (collection !== 'posts' && collection !== 'pages') || !id) return { kind: 'miss', url: `/${joined}` }
     const hit = await resolveDraftById(collection, decodeURIComponent(id))
-    return hit ? { kind: hit.kind, doc: hit.doc, url: `/${joined}` } as Result : { kind: 'miss', url: `/${joined}` }
+    if (rest.length === 0) return hit ? ({ kind: hit.kind, doc: hit.doc, url: `/${joined}` } as Result) : { kind: 'miss', url: `/${joined}` }
+    // A page in a template set, drawn around the record whose address follows (`lib/page-templates/preview.ts`).
+    const page = hit?.kind === 'page' ? (hit.doc as Page) : null
+    return page && isTemplateSetId(page.pageSet) ? resolveTemplatePreview(page, rest, `/${joined}`) : { kind: 'miss', url: `/${joined}` }
   }
 
   const path = pathFromSegments(segments)
@@ -142,6 +151,27 @@ const resolveRequest = cache(async (joined: string, draft: boolean): Promise<Res
   const template = data.kind === 'latest' ? null : await loadRecordPage(data.kind, data.targetId, draft)
   return { kind: 'list', data, url: path, template }
 })
+
+/**
+ * A template's preview: `page` (a page in a template set, draft and all) drawn around the record at the address in `segments`, whichever page that record is drawn with for
+ * readers. Only a record of the page's own kind: a section's template is never drawn around a show.
+ */
+async function resolveTemplatePreview(page: Page, segments: string[], url: string): Promise<Result> {
+  const miss: Result = { kind: 'miss', url }
+  if (page.pageSet === 'fellowship') {
+    const slug = fellowshipSlugOf(segments)
+    const data = slug ? await loadFellowshipHub(slug) : null
+    return data ? { kind: 'fellowship', data, url, template: page } : miss
+  }
+  if (page.pageSet === 'show') {
+    const path = pathFromSegments(segments)
+    const show = path ? await loadShowByPath(path) : null
+    return show && show.show.kind === 'original' ? { kind: 'show', data: show, url: show.show.path ?? url, template: page } : miss
+  }
+  const list = parseListRequest(segments)
+  const data = list ? await loadStoryListFor(list) : null
+  return data && data.kind === page.pageSet ? { kind: 'list', data, url: listHref(data.kind, data.slug, data.page), template: page } : miss
+}
 
 export default async function CatchAllPage({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
@@ -200,6 +230,7 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
       </>
     )
   }
+  if (result.kind === 'fellowship') return <FellowshipRecordPage data={result.data} draft={draft} page={result.template} />
   if (result.kind === 'event')
     return (
       <>
@@ -231,7 +262,7 @@ export default async function CatchAllPage({ params: paramsPromise }: Args) {
     const independenceHref = policy?.slug ? `/${policy.slug}` : null
     return (
       <>
-        <ContentSeen content={showContentRef(result.data.show)} />
+        {!draft && <ContentSeen content={showContentRef(result.data.show)} />}
         {result.template ? (
           <RecordPageView draft={draft} independenceHref={independenceHref} page={result.template as unknown as SectionsPageData} record={{ kind: 'show', show: result.data }} url={result.url} />
         ) : (
@@ -278,6 +309,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   }
   // A show's home page: its own SEO words (else the page's title), at the show's address, which is its one canonical address.
   if (result.kind === 'show-home') return generateMeta({ doc: { ...result.doc, path: result.url } })
+  if (result.kind === 'fellowship') return { title: result.data.fellowship.title, robots: { index: false } }
   if (result.kind === 'event') return { title: result.data.event.title, description: result.data.event.teaser ?? undefined, alternates: { canonical: result.url } }
   if (result.kind === 'list') {
     const { kind, slug, title, blurb, page } = result.data

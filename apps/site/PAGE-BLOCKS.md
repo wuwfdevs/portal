@@ -543,4 +543,9 @@ Section, topic, person, show and fellowship pages are drawn from pages of sectio
 - **The sidebar**: Pages > Templates holds Section, Topic, Person, Show and Fellowship pages, each the Pages list filtered to its set (`NavListItem` in `lib/admin-nav.ts`).
 - **Migrations**: `20261119_031426_page_template_columns` (early DDL: the set values and the record columns, `IF NOT EXISTS`) and `20261209_041205_page_templates` (the snapshot,
   and the five starter templates from `lib/page-templates/starters.ts`, where a set has none).
-- **Not yet**: the clip strip on topic and person pages; a template previewed on its own has no record, so its list draws nothing (preview a record's address).
+- **Preview** (owner, 2026-12-09): a page in a template set has no address, so the admin previews it at a record's: `/_draft/pages/<id>/<record address>` draws that
+  page, draft and all, around that record, and only a record of the page's own kind (`resolveTemplatePreview` in the catch-all; `lib/page-templates/preview.ts`). A record's own
+  page previews with its record; a template with the one chosen in **Preview with** (`pages.previewSection` … `previewFellowship`, shown only on a template, read by nothing
+  but the preview), else the record of the newest story (a show or fellowship: the one changed most recently). Payload asks for the address again after every save, autosave
+  included, so changing the choice moves the live preview. Migrations `20261119_031426_page_template_preview_columns` (early DDL) and `20261209_125342_template_preview` (snapshot).
+- **Not yet**: the clip strip on topic and person pages.

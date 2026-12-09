@@ -1,7 +1,8 @@
 import type { CollectionBeforeChangeHook, Field, Where } from 'payload'
 import { APIError } from 'payload'
 
-import { PAGE_SETS, isTemplateSetId } from '@/lib/page-sets/registry'
+import { PAGE_SETS, TEMPLATE_SET_IDS, isTemplateSetId, type TemplateSetId } from '@/lib/page-sets/registry'
+import { PREVIEW_FIELD, RECORD_COLLECTION } from '@/lib/page-templates/preview'
 import { RECORD_FIELD, RECORD_ONLY_FIELDS, shownRecordLists } from '@/lib/page-templates/record'
 import { resultsInPublished } from '@/lib/publish-guard'
 
@@ -41,11 +42,32 @@ export const recordFields: Field[] = [
   recordField('fellowship', 'fellowships', 'Fellowship', 'fellowship'),
 ]
 
+const previewField = (set: TemplateSetId): Field => {
+  const fallback = set === 'show' || set === 'fellowship' ? `the ${set} changed most recently` : `the ${set} of the newest story`
+  return {
+    name: PREVIEW_FIELD[set],
+    type: 'relationship',
+    relationTo: RECORD_COLLECTION[set],
+    label: 'Preview with',
+    // A themed show keeps its own pages and never draws the template, so it is not offered.
+    ...(set === 'show' ? { filterOptions: { and: [{ kind: { equals: 'original' } }, { path: { exists: true } }, { theme: { exists: false } }] } } : {}),
+    admin: {
+      position: 'sidebar',
+      condition: (data) => data?.pageSet === set && !data?.[RECORD_FIELD[set]],
+      description: `The ${set} the preview shows this template with. Only the preview uses it: readers see each ${set} with its own. Left empty, the preview shows ${fallback}.`,
+    },
+  }
+}
+
+/** The record a template is previewed with (`lib/page-templates/preview.ts`); shown only on a set's template, read only by the preview. */
+export const previewFields: Field[] = TEMPLATE_SET_IDS.map(previewField)
+
 export const guardRecordPage: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
   if (operation !== 'create' && operation !== 'update') return data
   const value = (name: string): unknown => (data?.[name] !== undefined ? data[name] : originalDoc?.[name])
   const set = value('pageSet')
   for (const name of RECORD_ONLY_FIELDS) if (set !== name && idOf(value(name)) !== null) data[name] = null
+  for (const other of TEMPLATE_SET_IDS) if (set !== other && idOf(value(PREVIEW_FIELD[other])) !== null) data[PREVIEW_FIELD[other]] = null
   if (!isTemplateSetId(set)) return data
 
   // The record's address draws the page; it has none of its own.

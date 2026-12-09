@@ -4625,6 +4625,26 @@ export interface Page {
    */
   fellowship?: (number | null) | Fellowship;
   /**
+   * The section the preview shows this template with. Only the preview uses it: readers see each section with its own. Left empty, the preview shows the section of the newest story.
+   */
+  previewSection?: (number | null) | Section;
+  /**
+   * The topic the preview shows this template with. Only the preview uses it: readers see each topic with its own. Left empty, the preview shows the topic of the newest story.
+   */
+  previewTopic?: (number | null) | Category;
+  /**
+   * The person the preview shows this template with. Only the preview uses it: readers see each person with its own. Left empty, the preview shows the person of the newest story.
+   */
+  previewPerson?: (number | null) | Contributor;
+  /**
+   * The show the preview shows this template with. Only the preview uses it: readers see each show with its own. Left empty, the preview shows the show changed most recently.
+   */
+  previewShow?: (number | null) | Production;
+  /**
+   * The fellowship the preview shows this template with. Only the preview uses it: readers see each fellowship with its own. Left empty, the preview shows the fellowship changed most recently.
+   */
+  previewFellowship?: (number | null) | Fellowship;
+  /**
    * The show's own address (wuwf.org/shows/…) shows this page instead of the standard show page. Ticking this and publishing makes this page the show's home and unticks the current one. This page then has no address of its own; its old one leads to the show's.
    */
   isShowHome?: boolean | null;
@@ -6152,6 +6172,11 @@ export interface PagesSelect<T extends boolean = true> {
   topic?: T;
   person?: T;
   fellowship?: T;
+  previewSection?: T;
+  previewTopic?: T;
+  previewPerson?: T;
+  previewShow?: T;
+  previewFellowship?: T;
   isShowHome?: T;
   navLabel?: T;
   navOrder?: T;
