@@ -1,6 +1,12 @@
 import React from 'react'
 
-import { FellowshipExplanation, FellowshipFellow, FellowshipFunding, FellowshipHead } from '@/components/Fellowship/FellowshipParts'
+import {
+  FellowshipExplanation,
+  FellowshipFellow,
+  FellowshipFunding,
+  FellowshipHead,
+  FellowshipMission,
+} from '@/components/Fellowship/FellowshipParts'
 import { SectionsPageView, type SectionsPageData } from '@/components/Page/SectionsPageView'
 import RichText from '@/components/RichText'
 import { ShowHead } from '@/components/Show/ShowParts'
@@ -34,12 +40,29 @@ export function RecordPageView({
   independenceHref?: string | null
   explanation?: FellowshipPolicy | null
 }) {
-  const later = (record.kind === 'section' || record.kind === 'topic' || record.kind === 'person') && record.list.page > 1
-  const shown: SectionsPageData = later ? { ...page, sections: laterPageSections(page.sections) } : page
-  return <SectionsPageView draft={draft} foot={footOf(record, independenceHref, explanation)} head={headOf(record, top, independenceHref)} page={shown} record={record} url={url} />
+  const later =
+    (record.kind === 'section' || record.kind === 'topic' || record.kind === 'person') &&
+    record.list.page > 1
+  const shown: SectionsPageData = later
+    ? { ...page, sections: laterPageSections(page.sections) }
+    : page
+  return (
+    <SectionsPageView
+      draft={draft}
+      foot={footOf(record, independenceHref, explanation)}
+      head={headOf(record, top, independenceHref)}
+      page={shown}
+      record={record}
+      url={url}
+    />
+  )
 }
 
-function headOf(record: SectionRecord, top: PlacementTile<Media> | null, independenceHref: string | null): React.ReactNode {
+function headOf(
+  record: SectionRecord,
+  top: PlacementTile<Media> | null,
+  independenceHref: string | null,
+): React.ReactNode {
   if (record.kind === 'show') {
     const { show } = record.show
     return (
@@ -58,6 +81,7 @@ function headOf(record: SectionRecord, top: PlacementTile<Media> | null, indepen
       <>
         <FellowshipHead data={record.fellowship} />
         <FellowshipFunding data={record.fellowship} independenceHref={independenceHref} />
+        <FellowshipMission data={record.fellowship} />
         <FellowshipFellow data={record.fellowship} />
       </>
     )
@@ -69,7 +93,11 @@ function headOf(record: SectionRecord, top: PlacementTile<Media> | null, indepen
   )
 }
 
-function footOf(record: SectionRecord, independenceHref: string | null, explanation: FellowshipPolicy | null): React.ReactNode {
+function footOf(
+  record: SectionRecord,
+  independenceHref: string | null,
+  explanation: FellowshipPolicy | null,
+): React.ReactNode {
   if (record.kind !== 'fellowship') return null
   return (
     <div className="pb-16">

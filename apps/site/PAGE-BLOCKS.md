@@ -530,7 +530,7 @@ Section, topic, person, show and fellowship pages are drawn from pages of sectio
 - **Resolution** (`lib/page-templates/load.ts`, `loadRecordPage`): the record's own page, else the template, else the coded page as it was. A show's home page
   (`isShowHome`, any set) still wins over both; a themed show and a syndicated program keep their coded pages. A draft preview reads drafts.
 - **The head is the record's, never a section**: a list's eyebrow, title, a person's photo, bio and links, the story count, a topic's listening question; a show's head and
-  description; a fellowship's head, funder lines and fellow, with the fellowship explanation as the foot (`components/Templates/RecordPageView`). An editor arranges what is around
+  description; a fellowship's head, funder lines, mission and fellow, with the fellowship explanation as the foot (`components/Templates/RecordPageView`). An editor arranges what is around
   the list and cannot delete what says whose page it is.
 - **The Record list** (`sectionRecordList`, offered only to the five sets; every page in one shows exactly one): the record's stories (lead, a section's short videos, two rows
   of the grid, the set's sponsor band, the rest, the pager), a show's episodes or a fellowship's work. It reads `SectionContext.record`, set by the route from the address. It

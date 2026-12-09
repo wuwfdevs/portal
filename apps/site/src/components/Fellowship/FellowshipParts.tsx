@@ -65,6 +65,42 @@ export function FellowshipFunding({
   )
 }
 
+/** What the fellowship sets out to do: its mission headline, the mission and its focus areas. Draws nothing with none of them. */
+export function FellowshipMission({ data }: { data: Pick<FellowshipHubData, 'fellowship'> }) {
+  const { fellowship } = data
+  const focusAreas = fellowship.focusAreas ?? []
+  return (
+    <>
+      {(fellowship.missionHeadline || fellowship.mission || focusAreas.length > 0) && (
+        <section aria-labelledby="mission-heading" className="container mt-14 max-w-[52rem]">
+          <h2
+            className="text-xs font-bold uppercase tracking-widest text-ink-3"
+            id="mission-heading"
+          >
+            The mission
+          </h2>
+          {fellowship.missionHeadline && (
+            <p className="mt-3 font-serif text-3xl font-bold leading-snug text-ink">
+              {fellowship.missionHeadline}
+            </p>
+          )}
+          {fellowship.mission && <p className="mt-4 text-lg text-ink-2">{fellowship.mission}</p>}
+          {focusAreas.length > 0 && (
+            <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+              {focusAreas.map((area, i) => (
+                <li className="rounded-sm border border-rule bg-surface-2 p-4" key={area.id ?? i}>
+                  <p className="text-base font-bold text-ink">{area.title}</p>
+                  {area.blurb && <p className="mt-1 text-sm text-ink-3">{area.blurb}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </>
+  )
+}
+
 /** The fellow, with their photo and bio. Draws nothing without one. */
 export function FellowshipFellow({ data }: { data: Pick<FellowshipHubData, 'fellow'> }) {
   const { fellow } = data
