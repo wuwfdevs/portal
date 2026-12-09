@@ -46,10 +46,10 @@ describe('admin navigation', async () => {
     expect(topGroupOf('collection', 'users')).toBe('System')
   })
 
-  it('has no coded-page global left in the Pages group: the three hubs are pages now, and their retired globals are hidden', () => {
+  it('has no coded-page global left: the home page, the hubs and the giving and sponsor pages are pages, and their old globals were dropped (phase 7)', () => {
     expect(navEntries().filter((e) => e.kind === 'global' && e.group === 'Pages')).toEqual([])
-    for (const slug of ['unearthing-hub', 'radiolive-hub', 'voyager-hub']) {
-      expect(globals.find((g) => g.slug === slug)?.admin?.hidden, slug).toBe(true)
+    for (const slug of ['homepage', 'support-page', 'sponsorship', 'unearthing-hub', 'radiolive-hub', 'voyager-hub']) {
+      expect(globals.find((g) => g.slug === slug), slug).toBeUndefined()
     }
   })
 
