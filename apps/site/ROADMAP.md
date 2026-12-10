@@ -2602,6 +2602,16 @@ through a "network" tab in Grove's admin that filters by an ID. What that ID is 
 - Read-only enforcement for `source ≠ wuwf` (only headline, teaser and description editable) that `ARCHITECTURE.md` lists as not built: only meaningful once network posts exist.
 - Retention numbers as Site settings; a per-source "stale kept stories" flag; matching a station's `branding` link to a display name (Organization V4 lookup).
 
+**Outbound: sending WUWF's own stories to CDS (assessment 2026-12-10; nothing built, nothing written to CDS).** Grove writes WUWF's stories into CDS
+today, which is how they reach NPR.org, the NPR app, NPR One and other stations; the new site writes nothing, so leaving Grove without replacing it
+takes WUWF off those surfaces. NPR's answer of 2026-10-21 (Member Partnership, case 03169050): a custom CMS can have a key **with write access**
+(CMS name, a team email and a document prefix such as `wuwf`; about a week; stage and production), it can send news stories and audio, podcasts are
+registered through **Network Junction** as RSS, Concierge in NPR Studio shows what a station sends, and there is no bulk archive export. The design,
+the evidence, the questions for NPR, the read-only audit and the phased plan are `CDS-DISTRIBUTION.md`. **Owner decisions waiting:** outbound for
+launch or not; the Distribution defaults; the media rights rule; leaving Grove-era CDS documents as they are (option 1). Two findings outside CDS:
+nothing runs Payload's job queue, so **scheduled publishing does not fire in a deployment**; and the inbound poll neither skips WUWF's own documents
+nor accepts a string collection ID (a station or statewide collection).
+
 ## Launch: initializing production (decided 2026-11-18)
 
 **Decision (owner, 2026-11-18).** The site is not deployed to production until the MVP is ready, and its production database is **empty on purpose** until then.
