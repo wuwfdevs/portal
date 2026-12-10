@@ -6,6 +6,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/jobs/run",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/placements/day-boundary",
       "schedule": "5 5 * * *"
     },
