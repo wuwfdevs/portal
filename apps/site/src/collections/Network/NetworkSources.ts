@@ -1,12 +1,13 @@
-import type { CollectionConfig, NumberFieldSingleValidation, TextFieldSingleValidation } from 'payload'
+import type { CollectionConfig, TextFieldSingleValidation } from 'payload'
 
 import { requirePermission } from '../../access/permissions'
-import { isServiceId } from '../../lib/network/poll'
+import { isCollectionId, isServiceId } from '../../lib/network/poll'
 
 /**
  * Where network stories come from: one record per station or NPR section (ROADMAP -> Network content). Adding a station is a record, not a
  * deploy. A source finds stories in NPR's Content Distribution Service by **owner** (an Organization V4 service id such as `s583`, the
- * station that owns the document) or by **collection** (an integer id for one of NPR's own topics, programs or blogs).
+ * station that owns the document) or by **collection** (NPR's number for one of its topics, programs or blogs, or the document id of a
+ * collection a station or a statewide partnership made).
  *
  * Mode decides what a found story does: `auto` publishes it into the source's section as it arrives; `queue` holds it for an editor in
  * the Network queue. What a source may *not* do is publish a restricted story: those are filtered out when they are read, never stored.
@@ -63,13 +64,16 @@ export const NetworkSources: CollectionConfig = {
     },
     {
       name: 'collectionId',
-      type: 'number',
+      type: 'text',
       label: 'Collection ID',
-      admin: { condition: (data) => data?.findBy === 'collection', description: 'NPR\'s number for a topic, program or blog (CDS "Table of Aggregations").' },
+      admin: {
+        condition: (data) => data?.findBy === 'collection',
+        description: 'NPR\'s number for a topic, program or blog (CDS "Table of Aggregations"), such as 1003, or the id of a collection a station or a statewide partnership made, such as wusf-florida-news.',
+      },
       validate: ((value: unknown, { siblingData }: { siblingData?: { findBy?: string } }) => {
         if (siblingData?.findBy !== 'collection') return true
-        return typeof value === 'number' && Number.isInteger(value) && value > 0 ? true : 'A collection ID is a positive whole number.'
-      }) as NumberFieldSingleValidation,
+        return typeof value === 'string' && isCollectionId(value.trim()) ? true : 'A collection ID is NPR\'s number (such as 1003) or a collection\'s document id (lowercase letters, digits and dashes, such as wusf-florida-news).'
+      }) as TextFieldSingleValidation,
     },
     {
       name: 'mode',

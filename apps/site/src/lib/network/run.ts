@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { isServiceId, type SourceFinder } from './poll'
+import { isCollectionId, isServiceId, type SourceFinder } from './poll'
 import { deleteStaleNewItems, payloadSyncStore, SYSTEM_CONTEXT } from './payload-store'
 import { retentionCutoffs } from './retention'
 import { outboundSettingsOf } from './outbound/payload-store'
@@ -31,7 +31,7 @@ type SourceDoc = {
   name: string
   findBy: 'owner' | 'collection'
   serviceId?: string | null
-  collectionId?: number | null
+  collectionId?: string | null
   mode: 'auto' | 'queue'
   poll?: { cursor?: string | null } | null
 }
@@ -39,7 +39,8 @@ type SourceDoc = {
 /** The finder a source record describes, or null when its record is incomplete (an editor has not finished it). */
 export function finderOf(source: Pick<SourceDoc, 'findBy' | 'serviceId' | 'collectionId'>): SourceFinder | null {
   if (source.findBy === 'collection') {
-    return typeof source.collectionId === 'number' && Number.isInteger(source.collectionId) && source.collectionId > 0 ? { kind: 'collection', collectionId: source.collectionId } : null
+    const id = source.collectionId?.trim()
+    return id && isCollectionId(id) ? { kind: 'collection', collectionId: id } : null
   }
   const id = source.serviceId?.trim()
   return id && isServiceId(id) ? { kind: 'owner', serviceId: id } : null

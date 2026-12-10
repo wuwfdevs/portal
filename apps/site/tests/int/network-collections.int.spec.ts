@@ -75,9 +75,12 @@ describe('network sources', () => {
   it('needs a real service id for an owner and a positive whole number for a collection', async () => {
     await rejectsWith(source({ serviceId: '583' }), /s followed by digits/)
     await rejectsWith(source({ serviceId: 's583&limit=9999' }), /s followed by digits/)
-    await rejectsWith(source({ findBy: 'collection', serviceId: undefined, collectionId: 0 }), /positive whole number/)
-    const ok = await source({ findBy: 'collection', serviceId: undefined, collectionId: 1003, name: `NPR News ${run}` })
-    expect(ok.collectionId).toBe(1003)
+    await rejectsWith(source({ findBy: 'collection', serviceId: undefined, collectionId: '0' }), /collection ID is NPR/)
+    await rejectsWith(source({ findBy: 'collection', serviceId: undefined, collectionId: 'Florida News' }), /collection ID is NPR/)
+    const ok = await source({ findBy: 'collection', serviceId: undefined, collectionId: '1003', name: `NPR News ${run}` })
+    expect(ok.collectionId).toBe('1003')
+    const station = await source({ findBy: 'collection', serviceId: undefined, collectionId: 'wusf-florida-news', name: `Florida ${run}` })
+    expect(station.collectionId).toBe('wusf-florida-news')
   })
 
   it('queues by default, so nothing publishes on its own until a publisher says so', async () => {

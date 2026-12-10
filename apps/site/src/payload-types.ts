@@ -4600,9 +4600,9 @@ export interface NetworkSource {
    */
   serviceId?: string | null;
   /**
-   * NPR's number for a topic, program or blog (CDS "Table of Aggregations").
+   * NPR's number for a topic, program or blog (CDS "Table of Aggregations"), such as 1003, or the id of a collection a station or a statewide partnership made, such as wusf-florida-news.
    */
-  collectionId?: number | null;
+  collectionId?: string | null;
   /**
    * Publishing on its own puts every new, unrestricted story from this source on the site without an editor.
    */

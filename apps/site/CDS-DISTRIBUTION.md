@@ -60,9 +60,14 @@ is sent.
 wrote, and sending it under `wuwf-<id>` would put it there twice. It goes out only under its Grove-era ID, once NPR allows the site to take
 that document over and the audit has recorded the ID (section 7; phase 4, not built: recording `cds.legacyId` alone sends nothing).
 
-**Not built yet:** string collection IDs for inbound sources; regenerating the two new crops for pictures already in the
-library (a picture uploaded before this has neither, so the checklist reports it); reading an audio file's length on upload; the Grove-era
-ID mapping (needs the audit).
+**Also built (2026-12-10, after the first pass):**
+- **An audio file's length is read on upload** (MP3 and MP4; `lib/audio/duration.ts`, `hooks/audioDuration.ts`). A length the editor types is kept.
+- **Older pictures can be given NPR's crops** with `scripts/cds/backfill-crops.ts` (staging; dry run by default). It saves each original
+  back under its own name, so no address changes. **Not yet run on staging.**
+- **A network source can follow a collection by its document id** (a station's or a statewide one, such as `wusf-florida-news`), not only by
+  NPR's number (`isCollectionId`; migration `20261210_182613_cds_collection_ids`).
+
+**Not built yet:** the Grove-era ID mapping (needs the audit). Phase 2 (stage) needs the write key.
 
 **Owner decisions (2026-12-10):**
 1. **Outbound is part of launch.** Phase 2 (stage) follows once the site has its write key.
@@ -525,7 +530,7 @@ Send to Member Partnership, continuing case 03169050:
   variables.
 - The serializer, tested against real documents and NPR's schemas.
 - The Distribution fields, `editorialModifiedAt` and the media rights field (one migration, applied to staging).
-- The circularity fixes to the inbound poll (skip our own service and prefixes: built; allow string collection IDs: not yet).
+- The circularity fixes to the inbound poll (skip our own service and prefixes, and allow string collection IDs: built).
 - **The job runner**, a cron route that drains Payload's queue, which also makes scheduled publishing work.
 - A **dry-run mode** that builds and validates documents and records what it would send.
 

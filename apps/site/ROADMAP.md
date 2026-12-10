@@ -2615,8 +2615,8 @@ registered through **Network Junction** as RSS, Concierge in NPR Studio shows wh
 the evidence, the questions for NPR, the read-only audit and the phased plan are `CDS-DISTRIBUTION.md`. **Owner decisions (2026-12-10):** outbound is
 part of launch; sharing is on by default; a picture with an unknown credit shares (only an agency's credit starts at No); Grove-era CDS documents are
 left as they are (option 1) and a migrated story is not sent again. Two findings outside CDS:
-nothing ran Payload's job queue, so **scheduled publishing did not fire in a deployment** (fixed by `/api/jobs/run`); and the inbound poll neither skips WUWF's own documents
-nor accepts a string collection ID (a station or statewide collection). **NPR's CDS docs, read 2026-12-10, settle the NPR app question:** collection
+nothing ran Payload's job queue, so **scheduled publishing did not fire in a deployment** (fixed by `/api/jobs/run`); and the inbound poll neither skipped WUWF's own documents
+nor accepted a string collection ID (a station or statewide collection); both fixed 2026-12-10. **NPR's CDS docs, read 2026-12-10, settle the NPR app question:** collection
 319418027 puts a story in both the NPR app's listening mix (audio required, under a week old, `isStreamable` false) and **Local Headlines** on NPR.org and in
 the app (under 72 hours old, a teaser of 170 characters or less, a picture with separate wide and square crops, at least 200 words), so text stories qualify
 too. Dates go in UTC, and editing a Grove-written document needs NPR to add WUWF's service to our client.
