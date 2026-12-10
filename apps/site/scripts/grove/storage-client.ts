@@ -7,6 +7,8 @@ import { describeStorageTarget, type StorageTarget } from '../../src/lib/assets/
 export interface Storage {
   target: StorageTarget
   head: (key: string) => Promise<boolean>
+  /** The object's bytes, or null when it is not there. */
+  get: (key: string) => Promise<Uint8Array | null>
   /** Writes, reads back and removes one small object. Throws, saying which step failed. */
   selfTest: () => Promise<void>
 }
@@ -15,7 +17,7 @@ export interface Storage {
 export async function openStorage(env: Record<string, string | undefined> = process.env): Promise<Storage | null> {
   const target = describeStorageTarget(env)
   if (!target.configured) return null
-  const { S3Client, HeadObjectCommand, PutObjectCommand, DeleteObjectCommand } = await import('@aws-sdk/client-s3')
+  const { S3Client, HeadObjectCommand, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = await import('@aws-sdk/client-s3')
   const client = new S3Client({
     endpoint: env.S3_ENDPOINT,
     region: target.region,
@@ -38,5 +40,15 @@ export async function openStorage(env: Record<string, string | undefined> = proc
     if (!(await head(probe))) throw new Error(`storage self-test: wrote ${probe} to ${target.bucket} but could not read it back`)
     await client.send(new DeleteObjectCommand({ Bucket: target.bucket!, Key: probe }))
   }
-  return { target, head, selfTest }
+  const get = async (key: string): Promise<Uint8Array | null> => {
+    try {
+      const res = await client.send(new GetObjectCommand({ Bucket: target.bucket!, Key: key }))
+      return res.Body ? await res.Body.transformToByteArray() : null
+    } catch (e) {
+      const err = e as { name?: string; $metadata?: { httpStatusCode?: number } }
+      if (err.name === 'NotFound' || err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) return null
+      throw e
+    }
+  }
+  return { target, head, get, selfTest }
 }
