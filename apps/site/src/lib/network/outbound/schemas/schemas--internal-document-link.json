@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema#",
+  "$id": "/v1/schema/internal-document-link",
+  "title": "Internal Document Link",
+  "description": "A link to an internally-stored document",
+  "allOf": [
+    {
+      "$ref": "/v1/schemas/link"
+    },
+    {
+      "type": "object",
+      "required": [
+        "href"
+      ],
+      "properties": {
+        "href": {
+          "type": "string",
+          "pattern": "^/v1/documents/.*$"
+        }
+      }
+    }
+  ]
+}

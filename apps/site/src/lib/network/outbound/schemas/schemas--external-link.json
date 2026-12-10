@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema#",
+  "$id": "/v1/schema/external-link",
+  "title": "External Link",
+  "description": "A link to an externally-hosted document via HTTP or HTTPS",
+  "allOf": [
+    {
+      "$ref": "/v1/schemas/link"
+    },
+    {
+      "type": "object",
+      "required": [
+        "href"
+      ],
+      "properties": {
+        "href": {
+          "type": "string",
+          "pattern": "^[hH][tT]{2}[pP][sS]?://.*$"
+        }
+      }
+    }
+  ]
+}
