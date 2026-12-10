@@ -36,6 +36,11 @@ async function story(data: Record<string, unknown> = {}): Promise<Doc> {
 const waiting = async (postId: number) =>
   (await payload.find({ collection: 'payload-jobs', where: { and: [{ queue: { equals: CDS_QUEUE } }, { completedAt: { exists: false } }, { 'input.postId': { equals: String(postId) } }] }, limit: 50, depth: 0, overrideAccess: true })).docs
 
+// Other test files publish stories too and leave their own waiting jobs in the queue, so run this story's jobs by id, not the queue's oldest.
+const runFor = async (postId: number) => {
+  for (const job of await waiting(postId)) await payload.jobs.runByID({ id: job.id })
+}
+
 const delivery = async (postId: number) =>
   (await payload.find({ collection: 'cds-deliveries', where: { post: { equals: postId } }, limit: 1, depth: 0, overrideAccess: true })).docs[0] as unknown as Doc | undefined
 
@@ -85,7 +90,7 @@ describe('sharing a story with public radio', () => {
     expect(await waiting(doc.id)).toHaveLength(1)
 
     const before = (await payload.findByID({ collection: 'posts', id: doc.id, depth: 0, overrideAccess: true })) as unknown as Doc
-    await payload.jobs.run({ queue: CDS_QUEUE, limit: 10 })
+    await runFor(doc.id)
     const after = (await payload.findByID({ collection: 'posts', id: doc.id, depth: 0, overrideAccess: true })) as unknown as Doc
     expect(after.updatedAt).toBe(before.updatedAt)
 
@@ -99,17 +104,17 @@ describe('sharing a story with public radio', () => {
 
   it('queues the take-down when a story is unpublished, and the trial run says it would take it down', async () => {
     const doc = await story({ title: `Unpublish ${run}` })
-    await payload.jobs.run({ queue: CDS_QUEUE, limit: 10 })
+    await runFor(doc.id)
     await payload.update({ collection: 'posts', id: doc.id, overrideAccess: true, context: ctx, data: { _status: 'draft' } as never })
     expect(await waiting(doc.id)).toHaveLength(1)
-    await payload.jobs.run({ queue: CDS_QUEUE, limit: 10 })
+    await runFor(doc.id)
     const row = await delivery(doc.id)
     expect(row?.status).toBe('not-eligible')
   })
 
   it('does nothing for a story from NPR', async () => {
     const doc = await story({ source: 'npr', title: `From NPR ${run}` })
-    await payload.jobs.run({ queue: CDS_QUEUE, limit: 10 })
+    await runFor(doc.id)
     expect(await delivery(doc.id)).toBeUndefined()
   })
 })
