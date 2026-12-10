@@ -3,6 +3,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { nprChecklistEndpoint } from '@/collections/Posts/nprChecklistEndpoint'
 import { CDS_QUEUE } from '@/lib/network/outbound/queue'
 
 // Sharing a story with public radio, against a real database and no network: the story's hooks set the defaults, stamp the reader-visible
@@ -116,5 +117,24 @@ describe('sharing a story with public radio', () => {
     const doc = await story({ source: 'npr', title: `From NPR ${run}` })
     await runFor(doc.id)
     expect(await delivery(doc.id)).toBeUndefined()
+  })
+
+  it('gives the editor the checklist for the story as last saved, and refuses staff who cannot edit stories', async () => {
+    const doc = await story({ title: `Checklist ${run}` })
+    await payload.update({ collection: 'posts', id: doc.id, overrideAccess: true, context: ctx, draft: true, data: { dek: 'x'.repeat(171) } as never })
+    const as = (role: string) => ({ id: 1, collection: 'users', email: `${role}@wuwf.org`, roles: [role] })
+    const call = (role: string) =>
+      nprChecklistEndpoint.handler({ user: as(role), payload, url: `http://localhost/api/posts/npr-checklist?id=${doc.id}` } as never) as Promise<Response>
+
+    expect((await call('sponsorship')).status).toBe(403)
+    const res = await call('editor')
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.mode).toBe('dryRun')
+    expect(body.checklist.notShared).toBeNull()
+    // The draft's long teaser, not the published one, is what the editor is told about.
+    expect(body.checklist.headlines.find((c: { key: string }) => c.key === 'teaser').ok).toBe(false)
+    expect(body.checklist.listening).toBeNull()
+    expect(JSON.stringify(body)).not.toContain('"document"')
   })
 })

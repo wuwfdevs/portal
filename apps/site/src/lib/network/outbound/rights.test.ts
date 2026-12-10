@@ -13,9 +13,9 @@ describe('who may republish a picture, from its credit', () => {
     expect(rightsFromCredit('Reuters', null)).toBe('no')
     expect(rightsFromCredit('Jane Doe / WUWF for The Associated Press', null)).toBe('no')
   })
-  it('leaves anything else unknown, and does not match inside words', () => {
-    expect(rightsFromCredit('Courtesy of the City of Pensacola', null)).toBe('unknown')
-    expect(rightsFromCredit('Apalachicola Times', null)).toBe('unknown')
-    expect(rightsFromCredit(null, null)).toBe('unknown')
+  it('starts anything else at yes, an unknown or empty credit included, and does not match inside words', () => {
+    expect(rightsFromCredit('Courtesy of the City of Pensacola', null)).toBe('yes')
+    expect(rightsFromCredit('Apalachicola Times', null)).toBe('yes')
+    expect(rightsFromCredit(null, null)).toBe('yes')
   })
 })

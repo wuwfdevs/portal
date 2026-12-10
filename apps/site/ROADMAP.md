@@ -2612,8 +2612,9 @@ today, which is how they reach NPR.org, the NPR app, NPR One and other stations;
 takes WUWF off those surfaces. NPR's answer of 2026-10-21 (Member Partnership, case 03169050): a custom CMS can have a key **with write access**
 (CMS name, a team email and a document prefix such as `wuwf`; about a week; stage and production), it can send news stories and audio, podcasts are
 registered through **Network Junction** as RSS, Concierge in NPR Studio shows what a station sends, and there is no bulk archive export. The design,
-the evidence, the questions for NPR, the read-only audit and the phased plan are `CDS-DISTRIBUTION.md`. **Owner decisions waiting:** outbound for
-launch or not; the Distribution defaults; the media rights rule; leaving Grove-era CDS documents as they are (option 1). Two findings outside CDS:
+the evidence, the questions for NPR, the read-only audit and the phased plan are `CDS-DISTRIBUTION.md`. **Owner decisions (2026-12-10):** outbound is
+part of launch; sharing is on by default; a picture with an unknown credit shares (only an agency's credit starts at No); Grove-era CDS documents are
+left as they are (option 1) and a migrated story is not sent again. Two findings outside CDS:
 nothing ran Payload's job queue, so **scheduled publishing did not fire in a deployment** (fixed by `/api/jobs/run`); and the inbound poll neither skips WUWF's own documents
 nor accepts a string collection ID (a station or statewide collection). **NPR's CDS docs, read 2026-12-10, settle the NPR app question:** collection
 319418027 puts a story in both the NPR app's listening mix (audio required, under a week old, `isStreamable` false) and **Local Headlines** on NPR.org and in

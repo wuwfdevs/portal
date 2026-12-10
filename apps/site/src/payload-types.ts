@@ -417,7 +417,7 @@ export interface Media {
    */
   source?: string | null;
   /**
-   * When WUWF shares a story with public radio, a picture answered No or Not known is sent restricted, so other stations do not receive it. Left empty, it is answered from the credit: WUWF's own work Yes, a wire or photo agency's (AP, Getty, Reuters...) No, anything else Not known.
+   * When WUWF shares a story with public radio, a picture answered No or Not known is sent restricted, so other stations do not receive it. Left empty, it is answered from the credit: a wire or photo agency's (AP, Getty, Reuters...) No, anything else Yes. Choose No or Not known for a picture WUWF may not pass on.
    */
   rights?: ('yes' | 'no' | 'unknown') | null;
   caption?: {

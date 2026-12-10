@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { bodyToParts, safeLinkHref, wordsIn } from './body'
+import { storyChecklist } from './checklist'
 import { buildDocument, documentIdFor, NPR_APPS_COLLECTION, NPR_APPS_FEATURED_COLLECTION, nprAudioType, recommendUntil } from './document'
 import { defaultDistribution, desiredAction, nprChecklist, sendVerdict } from './eligibility'
 import { documentHash, stableJson } from './hash'
@@ -253,5 +254,25 @@ describe('which stories go out', () => {
     const thin = nprChecklist(story({ dek: 'x'.repeat(171), lead: null, audio: null }), 120)
     expect(thin.headlines.filter((c) => !c.ok).map((c) => c.key)).toEqual(['teaser', 'picture', 'square', 'wide', 'words'])
     expect(thin.listening.filter((c) => !c.ok).map((c) => c.key)).toEqual(['audio', 'audioType', 'duration', 'audioRights'])
+  })
+})
+
+describe('the editor\'s checklist beside the switch', () => {
+  const options = { toPicture, sanitizeHtml, siteOrigin: 'https://www.wuwf.org' }
+
+  it('counts a draft as if published, and names what travels as a link back or is left out', () => {
+    const list = storyChecklist(story({ status: 'draft' }), options)
+    expect(list.notShared).toBeNull()
+    expect(list.headlines.every((c) => c.ok)).toBe(true)
+    expect(list.listening?.every((c) => c.ok)).toBe(true)
+    expect(list.wordCount).toBeGreaterThanOrEqual(200)
+    expect(list.linkedBack).toEqual(['a gallery (its first photo goes, with a link to the rest)', 'an embed'])
+    expect(list.leftOut).toEqual(['a listening question'])
+  })
+
+  it('says why a story would not be shared, and asks nothing about audio it does not have', () => {
+    const members = storyChecklist(story({ membersOnly: true, audio: null }), options)
+    expect(members.notShared).toMatch(/Members-only/)
+    expect(members.listening).toBeNull()
   })
 })

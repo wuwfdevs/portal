@@ -57,6 +57,15 @@ export const distributionFields: Field[] = [
         },
       },
       {
+        // What NPR will do with the story: its placements' conditions, what travels as a link back, and the last delivery. Stores nothing.
+        name: 'nprChecklist',
+        type: 'ui',
+        admin: {
+          condition: (_, sibling) => Boolean(sibling?.share),
+          components: { Field: '@/components/admin/NprChecklist#NprChecklist' },
+        },
+      },
+      {
         name: 'appeal',
         type: 'checkbox',
         label: 'Appeal or announcement',

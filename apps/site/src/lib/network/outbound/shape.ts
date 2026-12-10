@@ -1,5 +1,5 @@
 import { leadPicture } from '../../homepage/select'
-import { isMediaRights } from './rights'
+import { isMediaRights, rightsFromCredit } from './rights'
 import type { DistributionChoice, MediaRights, OutboundAudio, OutboundCrop, OutboundPicture, OutboundStory } from './types'
 
 /**
@@ -59,7 +59,8 @@ export function pictureOf(media: unknown, siteOrigin: string): OutboundPicture |
     credit: str(media.credit),
     source: str(media.source),
     caption: plainText(media.caption),
-    rights: rights(media.rights, 'unknown'),
+    // A picture saved before the field existed has no answer: give it the one its credit would get now.
+    rights: rights(media.rights, rightsFromCredit(str(media.credit), str(media.source))),
     crops: { standard, wide: cropOf(media, 'wide', siteOrigin), square: cropOf(media, 'squareLarge', siteOrigin) },
   }
 }

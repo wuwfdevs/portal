@@ -20,6 +20,7 @@ import { storyBodyMayBeEmpty } from '../../lib/story-body'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { stampEnd } from '../Live/hooks'
 import { revalidateDelete, revalidatePost } from './hooks/revalidatePost'
+import { nprChecklistEndpoint } from './nprChecklistEndpoint'
 
 import {
   MetaDescriptionField,
@@ -461,6 +462,7 @@ export const Posts: CollectionConfig<'posts'> = {
     beforeDelete: [queueCdsDelete],
     afterDelete: [revalidateDelete],
   },
+  endpoints: [nprChecklistEndpoint],
   versions: {
     drafts: {
       autosave: {

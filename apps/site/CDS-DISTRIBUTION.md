@@ -61,7 +61,15 @@ that document over and the audit has recorded the ID (section 7; phase 4, not bu
 **Not built yet:** the editor's checklist beside the switch (the delivery's message lists what NPR's placements still want); the daily
 reconciliation sweep (section 3); string collection IDs for inbound sources; regenerating the two new crops for pictures already in the
 library (a picture uploaded before this has neither, so the checklist reports it); reading an audio file's length on upload; the Grove-era
-ID mapping (needs the audit). **Owner decisions are still open** (section 11, phase 0); building did not decide them.
+ID mapping (needs the audit).
+
+**Owner decisions (2026-12-10):**
+1. **Outbound is part of launch.** Phase 2 (stage) follows once the site has its write key.
+2. **Sharing is on by default** for an original WUWF story, as in section 4.
+3. **A picture with an unknown credit shares.** Only a wire or photo agency's credit starts at No; everything else, an empty credit
+   included, starts at Yes (`rightsFromCredit`). An editor who answers No or Not known sends the picture restricted.
+4. **Option 1 for the archive** (section 7): Grove's documents are left as they are and new stories get `wuwf-` IDs. A migrated story is
+   not sent again.
 
 ## 1. What we know
 
@@ -325,8 +333,8 @@ can feed `editorialMajorUpdateDateTime`.
 
 **Rights on media.** [Recommendation]
 - Add a field to `media` and `audio`: **"May other stations republish this?"** Yes / No / Unknown.
-- Default to Yes when the credit names WUWF. Default to **No** when the credit or source names a wire or photo agency (AP, Getty, Reuters, and the
-  like, by a maintained list). Leave the rest Unknown.
+- Default to **No** when the credit or source names a wire or photo agency (AP, Getty, Reuters, and the like, by a maintained list), and to
+  **Yes** for everything else, an unknown or empty credit included (owner, 2026-12-10; the first draft left those Unknown).
 - A No or Unknown image is sent as a **restricted asset** (`isRestrictedToAuthorizedOrgServiceIds: true`, our service only). The story still goes
   out, and other stations don't receive the picture. This is the same rule the inbound side honours.
 - The archive already holds AP and Getty photos inside WUWF stories. Grove Terms §8(a)(xiii) limits how those may be used.
@@ -508,11 +516,8 @@ Send to Member Partnership, continuing case 03169050:
 - The questions above.
 - One look at a story's distribution settings in Grove's editor.
 - The audit (section 9) with a read key.
-- Owner decisions:
-  - outbound for launch: yes or no
-  - the Distribution defaults (section 4)
-  - the media rights rule
-  - option 1 for the archive
+- Owner decisions: **made 2026-12-10** (outbound at launch: yes; sharing on by default; an unknown credit shares; option 1 for the
+  archive). See "What is built".
 
 **Phase 1: built and tested, offline** (built 2026-12-10 except where marked; see "What is built").
 - Configuration: WUWF service ID and prefix as Site settings (`settings.manage`); `NPR_CDS_WRITE_TOKEN` and `NPR_CDS_WRITE_BASE` as environment

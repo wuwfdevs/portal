@@ -391,3 +391,22 @@
 .wuwf-record-page-cell--own {
   font-weight: 700;
 }
+
+/* The checklist beside "Share with public radio" (`components/admin/NprChecklist`). */
+.wuwf-npr-checklist {
+  margin-block: calc(var(--base) * 0.75);
+}
+
+.wuwf-npr-check {
+  display: block;
+}
+
+.wuwf-npr-check--ok > span[aria-hidden] {
+  color: var(--theme-success-500);
+  font-weight: 700;
+}
+
+.wuwf-npr-check--missing > span[aria-hidden] {
+  color: var(--theme-error-500);
+  font-weight: 700;
+}
