@@ -6,6 +6,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/jobs/run",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/placements/day-boundary",
       "schedule": "5 5 * * *"
     },
@@ -16,6 +20,10 @@
     {
       "path": "/api/analytics/rollup",
       "schedule": "20 9 * * *"
+    },
+    {
+      "path": "/api/cds/sweep",
+      "schedule": "40 8 * * *"
     }
   ]
 }

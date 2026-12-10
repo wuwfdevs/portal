@@ -18,6 +18,7 @@ import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
+import { NprChecklist as NprChecklist_63a51274ce142299f1bd82ddb94eba6f } from '@/components/admin/NprChecklist'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { NetworkQueue as NetworkQueue_e849784a6e4bce31f588a445b63c6f7f } from '@/components/admin/NetworkQueue'
 import { TemplateNotice as TemplateNotice_e13c6e55442c2c09bb6a67d1ab573881 } from '@/components/admin/Templates/TemplateNotice'
@@ -78,6 +79,7 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
+  "@/components/admin/NprChecklist#NprChecklist": NprChecklist_63a51274ce142299f1bd82ddb94eba6f,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
   "@/components/admin/NetworkQueue#NetworkQueue": NetworkQueue_e849784a6e4bce31f588a445b63c6f7f,
   "@/components/admin/Templates/TemplateNotice#TemplateNotice": TemplateNotice_e13c6e55442c2c09bb6a67d1ab573881,

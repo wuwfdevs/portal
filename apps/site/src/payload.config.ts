@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import { sectionBlockDefinitions } from './blocks/sections/registry'
 import { analyticsDaysSchema } from './db/analyticsDays'
 import { analyticsRollupTask } from './jobs/analyticsRollup'
+import { cdsSyncTask } from './jobs/cdsSync'
 import { placementCountsSchema } from './db/placementCounts'
 import { storyEmbeddingsSchema } from './db/storyEmbeddings'
 import { ArchiveItems } from './collections/ArchiveItems'
@@ -25,6 +26,7 @@ import { Posts } from './collections/Posts'
 import { Sections } from './collections/Sections'
 import { NetworkItems } from './collections/Network/NetworkItems'
 import { NetworkSources } from './collections/Network/NetworkSources'
+import { CdsDeliveries } from './collections/Network/CdsDeliveries'
 import { Users } from './collections/Users'
 import { Video } from './collections/Video'
 import { Contributors } from './collections/Contributors'
@@ -155,6 +157,7 @@ export default buildConfig({
     Sections,
     NetworkSources,
     NetworkItems,
+    CdsDeliveries,
     Categories,
     Contributors,
     Sites,
@@ -203,7 +206,10 @@ export default buildConfig({
         return authHeader === `Bearer ${secret}`
       },
     },
-    // The Analytics screens' nightly rollup (`lib/analytics-rollup`), queued by `app/api/analytics/rollup` on the Vercel cron.
-    tasks: [analyticsRollupTask],
+    // Lets a task say that a newer job for the same thing replaces a waiting one (`cdsSync`: one waiting job per story, however many saves).
+    enableConcurrencyControl: true,
+    // The Analytics screens' nightly rollup (`lib/analytics-rollup`), queued by `app/api/analytics/rollup` on the Vercel cron; the NPR network
+    // update of one story (`lib/network/outbound`), queued by the story's hooks and run by `app/api/jobs/run`.
+    tasks: [analyticsRollupTask, cdsSyncTask],
   },
 })

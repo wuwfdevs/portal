@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { anyone } from '../access/anyone'
 import { requireAnyPermission, requirePermission } from '../access/permissions'
+import { republishRightsField } from '../fields/republishRights'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -47,6 +48,7 @@ export const Media: CollectionConfig = {
       type: 'text',
       admin: { description: 'Where it came from or who owns the rights, when that is not the same as the credit.' },
     },
+    republishRightsField('picture'),
     {
       name: 'caption',
       type: 'richText',
@@ -112,6 +114,18 @@ export const Media: CollectionConfig = {
         width: 1200,
         height: 630,
         crop: 'center',
+      },
+      // The two crops NPR's Local Headlines asks for (CDS-DISTRIBUTION.md, section 1): 16:9 for NPR.org (shown at most 470 x 263, so
+      // 1200 wide is sharp at twice that) and a square of 1080 for the NPR app. Both follow the focal point.
+      {
+        name: 'wide',
+        width: 1200,
+        height: 675,
+      },
+      {
+        name: 'squareLarge',
+        width: 1080,
+        height: 1080,
       },
     ],
   },

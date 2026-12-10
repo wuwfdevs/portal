@@ -83,6 +83,9 @@ importers:
       '@wuwf/portal-contracts':
         specifier: workspace:*
         version: link:../../packages/portal-contracts
+      ajv:
+        specifier: 8.18.0
+        version: 8.18.0
       class-variance-authority:
         specifier: ^0.7.0
         version: 0.7.1

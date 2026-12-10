@@ -2507,8 +2507,9 @@ through a "network" tab in Grove's admin that filters by an ID. What that ID is 
   (NPR's own topics, programs and blogs; integers), `profileIds`, `ids`, and date ranges on `publishDateTime` and `editorialLastModifiedDateTime`
   (`from...to`). Default sort is newest first. `limit` is at most 300, `limit + offset` at most 2000, and there are **no cursors**, so results can shift
   between requests. Responses carry a `resources` array.
-- **Notifications (webhooks) are for NPR's internal users, not member stations.** A station polls. A deletion is not announced: a document that has gone
-  is found by asking for it by `ids`.
+- **Notifications (webhooks):** corrected 2026-12-10. NPR's Notifications page says "For stations that would like to be subscribed to CDS notifications,
+  email Member Partnership", with a webhook that confirms the subscription (create, update and delete events; retried for an hour). The site polls today, and
+  a deletion is found by asking for a document by `ids`; a subscription is a later improvement, not a launch need (`CDS-DISTRIBUTION.md`, section 1).
 - **Restricted content:** a document or asset with `isRestrictedToAuthorizedOrgServiceIds: true` must not be republished, indexed, or linked to publicly
   by non-CDS users. A restricted asset inside an unrestricted story is hidden and the rest of the story is fine.
 - **Attribution:** there is no attribution field. Credit comes from a document's `branding` links to Organization V4 records (`brand.displayName`).
@@ -2601,6 +2602,24 @@ through a "network" tab in Grove's admin that filters by an ID. What that ID is 
 - Section-page "From <station>" labels and the Track for external audio: they need a published network story to hang on.
 - Read-only enforcement for `source ≠ wuwf` (only headline, teaser and description editable) that `ARCHITECTURE.md` lists as not built: only meaningful once network posts exist.
 - Retention numbers as Site settings; a per-source "stale kept stories" flag; matching a station's `branding` link to a display name (Organization V4 lookup).
+
+**Outbound: sending WUWF's own stories to CDS (assessment 2026-12-10; phase 1 built the same day, switched off; nothing written to CDS).** Built: the converter, NPR's
+schemas and a validator, the "Share with public radio" fields, `cds-deliveries`, the rights field and NPR's two crops, the `cdsSync` job with off / trial run / send, the
+inbound skip of our own documents, and **`/api/jobs/run`, which also makes scheduled publishing fire for the first time** (`CDS-DISTRIBUTION.md`, "What is built", lists
+what is not built yet). Migration `20261119_031424_cds_outbound_columns` (early, `IF NOT EXISTS`) and `20261210_170246_cds_outbound` (snapshot): **apply to staging** (the
+preview build does it). Grove writes WUWF's stories into CDS
+today, which is how they reach NPR.org, the NPR app, NPR One and other stations; the new site writes nothing, so leaving Grove without replacing it
+takes WUWF off those surfaces. NPR's answer of 2026-10-21 (Member Partnership, case 03169050): a custom CMS can have a key **with write access**
+(CMS name, a team email and a document prefix such as `wuwf`; about a week; stage and production), it can send news stories and audio, podcasts are
+registered through **Network Junction** as RSS, Concierge in NPR Studio shows what a station sends, and there is no bulk archive export. The design,
+the evidence, the questions for NPR, the read-only audit and the phased plan are `CDS-DISTRIBUTION.md`. **Owner decisions (2026-12-10):** outbound is
+part of launch; sharing is on by default; a picture with an unknown credit shares (only an agency's credit starts at No); Grove-era CDS documents are
+left as they are (option 1) and a migrated story is not sent again. Two findings outside CDS:
+nothing ran Payload's job queue, so **scheduled publishing did not fire in a deployment** (fixed by `/api/jobs/run`); and the inbound poll neither skipped WUWF's own documents
+nor accepted a string collection ID (a station or statewide collection); both fixed 2026-12-10. **NPR's CDS docs, read 2026-12-10, settle the NPR app question:** collection
+319418027 puts a story in both the NPR app's listening mix (audio required, under a week old, `isStreamable` false) and **Local Headlines** on NPR.org and in
+the app (under 72 hours old, a teaser of 170 characters or less, a picture with separate wide and square crops, at least 200 words), so text stories qualify
+too. Dates go in UTC, and editing a Grove-written document needs NPR to add WUWF's service to our client.
 
 ## Launch: initializing production (decided 2026-11-18)
 

@@ -116,6 +116,7 @@ export interface Config {
     clips: Clip;
     'network-items': NetworkItem;
     'network-sources': NetworkSource;
+    'cds-deliveries': CdsDelivery;
     pages: Page;
     productions: Production;
     series: Series;
@@ -162,6 +163,7 @@ export interface Config {
   collectionsJoins: {
     posts: {
       'live.updates': 'live-updates';
+      nprNetwork: 'cds-deliveries';
     };
     datasets: {
       versions: 'dataset-versions';
@@ -176,6 +178,7 @@ export interface Config {
     clips: ClipsSelect<false> | ClipsSelect<true>;
     'network-items': NetworkItemsSelect<false> | NetworkItemsSelect<true>;
     'network-sources': NetworkSourcesSelect<false> | NetworkSourcesSelect<true>;
+    'cds-deliveries': CdsDeliveriesSelect<false> | CdsDeliveriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     productions: ProductionsSelect<false> | ProductionsSelect<true>;
     series: SeriesSelect<false> | SeriesSelect<true>;
@@ -251,6 +254,7 @@ export interface Config {
   jobs: {
     tasks: {
       analyticsRollup: TaskAnalyticsRollup;
+      cdsSync: TaskCdsSync;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -412,6 +416,10 @@ export interface Media {
    * Where it came from or who owns the rights, when that is not the same as the credit.
    */
   source?: string | null;
+  /**
+   * When WUWF shares a story with public radio, a picture answered No or Not known is sent restricted, so other stations do not receive it. Left empty, it is answered from the credit: a wire or photo agency's (AP, Getty, Reuters...) No, anything else Yes. Choose No or Not known for a picture WUWF may not pass on.
+   */
+  rights?: ('yes' | 'no' | 'unknown') | null;
   caption?: {
     root: {
       type: string;
@@ -500,6 +508,22 @@ export interface Media {
       filename?: string | null;
     };
     og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    wide?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    squareLarge?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -601,9 +625,13 @@ export interface Audio {
    */
   credit?: string | null;
   /**
-   * Length in seconds. Optional; shown next to the player when set.
+   * Length in seconds, read from the file when it is uploaded (MP3 and MP4); type it for any other kind. Shown next to the player. NPR's app needs it to play a shared story.
    */
   durationSeconds?: number | null;
+  /**
+   * When WUWF shares a story with public radio, audio answered No or Not known is sent restricted, so other stations and the NPR app do not play it. WUWF's own recordings are Yes.
+   */
+  rights?: ('yes' | 'no' | 'unknown') | null;
   /**
    * Set by the migration. Leave empty for new work.
    */
@@ -875,6 +903,40 @@ export interface Post {
    * The last year. The same as From for a single year. Drives the Explore time window.
    */
   yearEnd?: number | null;
+  /**
+   * Other public radio stations and NPR find WUWF's stories through NPR's network. Nothing is sent until the station turns sharing on.
+   */
+  distribution?: {
+    /**
+     * Other stations and NPR can find and republish this story, credited to WUWF with a link back. Turning it off later takes it down.
+     */
+    share?: boolean | null;
+    /**
+     * Local headlines on NPR.org and in the NPR app for 72 hours, and the app's listening mix for a week when the story has audio. NPR shows it only if it has a teaser of 170 characters or less, a lead picture with wide and square crops, and at least 200 words.
+     */
+    offerToNprApps?: boolean | null;
+    /**
+     * Asks NPR to give it priority among local stories. Publishers only.
+     */
+    featureInNprApps?: boolean | null;
+    /**
+     * When NPR should stop offering it to listeners. Empty means a week after it was published.
+     */
+    recommendUntil?: string | null;
+    /**
+     * A fundraising appeal or a station announcement, not reporting. It is never shared, whatever the box above says.
+     */
+    appeal?: boolean | null;
+  };
+  /**
+   * When something a reader sees last changed (headline, dek, body, lead media, audio, byline). Other saves leave it alone.
+   */
+  editorialModifiedAt?: string | null;
+  nprNetwork?: {
+    docs?: (number | CdsDelivery)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1650,6 +1712,45 @@ export interface Site {
    * Degrees east: negative in Florida, e.g. -87.2169 for Pensacola.
    */
   longitude?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * What the site last sent to NPR's network for each WUWF story. Written by the system; a story's own page shows its row.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cds-deliveries".
+ */
+export interface CdsDelivery {
+  id: number;
+  post?: (number | null) | Post;
+  documentId?: string | null;
+  /**
+   * The document Grove sent for this story, when it is known. Left as it is unless NPR lets the site take it over.
+   */
+  legacyId?: string | null;
+  status: 'not-eligible' | 'pending' | 'sent' | 'dry-run' | 'removed' | 'failed';
+  lastSentAt?: string | null;
+  /**
+   * The hash of the document last sent. An unchanged document is not sent again.
+   */
+  lastSentHash?: string | null;
+  /**
+   * Why it was not sent, what NPR answered, or what was left out.
+   */
+  message?: string | null;
+  /**
+   * The document as last built (sent, or in a trial run what would have been sent).
+   */
+  document?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4499,9 +4600,9 @@ export interface NetworkSource {
    */
   serviceId?: string | null;
   /**
-   * NPR's number for a topic, program or blog (CDS "Table of Aggregations").
+   * NPR's number for a topic, program or blog (CDS "Table of Aggregations"), such as 1003, or the id of a collection a station or a statewide partnership made, such as wusf-florida-news.
    */
-  collectionId?: number | null;
+  collectionId?: string | null;
   /**
    * Publishing on its own puts every new, unrestricted story from this source on the site without an editor.
    */
@@ -5692,7 +5793,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'analyticsRollup' | 'schedulePublish';
+        taskSlug: 'inline' | 'analyticsRollup' | 'cdsSync' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -5725,10 +5826,14 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'analyticsRollup' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'analyticsRollup' | 'cdsSync' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  /**
+   * Used for concurrency control. Jobs with the same key are subject to exclusive/supersedes rules.
+   */
+  concurrencyKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5754,6 +5859,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'network-sources';
         value: number | NetworkSource;
+      } | null)
+    | ({
+        relationTo: 'cds-deliveries';
+        value: number | CdsDelivery;
       } | null)
     | ({
         relationTo: 'pages';
@@ -6014,6 +6123,17 @@ export interface PostsSelect<T extends boolean = true> {
   period?: T;
   yearStart?: T;
   yearEnd?: T;
+  distribution?:
+    | T
+    | {
+        share?: T;
+        offerToNprApps?: T;
+        featureInNprApps?: T;
+        recommendUntil?: T;
+        appeal?: T;
+      };
+  editorialModifiedAt?: T;
+  nprNetwork?: T;
   generateSlug?: T;
   slug?: T;
   updatedAt?: T;
@@ -6163,6 +6283,22 @@ export interface NetworkSourcesSelect<T extends boolean = true> {
         skippedRestricted?: T;
         error?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cds-deliveries_select".
+ */
+export interface CdsDeliveriesSelect<T extends boolean = true> {
+  post?: T;
+  documentId?: T;
+  legacyId?: T;
+  status?: T;
+  lastSentAt?: T;
+  lastSentHash?: T;
+  message?: T;
+  document?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6612,6 +6748,7 @@ export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   credit?: T;
   source?: T;
+  rights?: T;
   caption?: T;
   legacy?:
     | T
@@ -6705,6 +6842,26 @@ export interface MediaSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
+        wide?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        squareLarge?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
       };
 }
 /**
@@ -6717,6 +6874,7 @@ export interface AudioSelect<T extends boolean = true> {
   membersOnly?: T;
   credit?: T;
   durationSeconds?: T;
+  rights?: T;
   legacy?:
     | T
     | {
@@ -7336,6 +7494,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  concurrencyKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -7968,6 +8127,23 @@ export interface SiteSetting {
    */
   portalOrigin?: string | null;
   /**
+   * How WUWF's own stories reach NPR and other stations. Each story has its own "Share with public radio" choice.
+   */
+  cds?: {
+    /**
+     * Sending also needs the site's NPR write key on the server. Which NPR environment it goes to (stage or production) follows the key's address, not this setting.
+     */
+    outbound?: ('off' | 'dryRun' | 'send') | null;
+    /**
+     * An "s" and digits: WUWF's Organization V4 service. It is the owner and the credit of every story sent, and the service allowed to change it.
+     */
+    serviceId?: string | null;
+    /**
+     * The prefix NPR assigned with the write key, such as wuwf. Every story is sent as <prefix>-<story number>. Do not change it once stories have been sent.
+     */
+    documentPrefix?: string | null;
+  };
+  /**
    * The editorial independence policy. Underwriting acknowledgments link to it. If empty, no link is shown.
    */
   independencePolicy?: (number | null) | Page;
@@ -8410,6 +8586,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   searchMinSimilarity?: T;
   relatedMaxPerSeries?: T;
   portalOrigin?: T;
+  cds?:
+    | T
+    | {
+        outbound?: T;
+        serviceId?: T;
+        documentPrefix?: T;
+      };
   independencePolicy?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -8501,6 +8684,21 @@ export interface TaskAnalyticsRollup {
     supportRows: number;
     surge: boolean;
     truncated: string;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCdsSync".
+ */
+export interface TaskCdsSync {
+  input: {
+    postId: string;
+    documentId?: string | null;
+    force?: boolean | null;
+  };
+  output: {
+    outcome: string;
+    documentId?: string | null;
   };
 }
 /**

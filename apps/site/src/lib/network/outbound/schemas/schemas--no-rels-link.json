@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema#",
+  "$id": "/v1/schema/no-rels-link",
+  "title": "No rels Link",
+  "description": "A link without rels",
+  "$ref": "/v1/schemas/link",
+  "not": {
+    "type": "object",
+    "required": [
+      "rels"
+    ]
+  }
+}

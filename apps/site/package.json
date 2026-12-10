@@ -60,6 +60,7 @@
     "@wuwf/design-tokens": "workspace:*",
     "@wuwf/listening-core": "workspace:*",
     "@wuwf/portal-contracts": "workspace:*",
+    "ajv": "8.18.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "cross-env": "^7.0.3",

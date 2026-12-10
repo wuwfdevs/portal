@@ -17,8 +17,14 @@ export const CDS_MAX_LIMIT = 300
 export const CDS_MAX_WINDOW = 2000
 export const OWNER_HREF_BASE = 'https://organization.api.npr.org/v4/services/'
 
-/** How a source's stories are found: by owner (an Organization V4 service id such as `s583`) or by one of NPR's collections (an integer). */
-export type SourceFinder = { kind: 'owner'; serviceId: string } | { kind: 'collection'; collectionId: number }
+/**
+ * How a source's stories are found: by owner (an Organization V4 service id such as `s583`) or by a collection: one of NPR's (a number, such
+ * as 1003) or one a station or a statewide partnership made (a CDS document id, such as `wusf-florida-news`; NPR docs, "Collections").
+ */
+export type SourceFinder = { kind: 'owner'; serviceId: string } | { kind: 'collection'; collectionId: string }
+
+/** A CDS collection id is a document id: NPR's numbers, a number with a suffix, or a prefix, a dash and more (CDS's own document id pattern). */
+export const isCollectionId = (value: string): boolean => /^([1-9][0-9]*(-[a-z0-9-]+)?|[a-z][a-z0-9]*-[a-z0-9-]+)$/.test(value) && value.length <= 200
 
 export const ownerHrefForService = (serviceId: string): string => `${OWNER_HREF_BASE}${serviceId}`
 
@@ -40,8 +46,8 @@ export function buildNewStoriesQuery(finder: SourceFinder, window: NewStoriesWin
     if (!isServiceId(finder.serviceId)) throw new Error(`"${finder.serviceId}" is not a service id (an s followed by digits).`)
     params.set('ownerHrefs', ownerHrefForService(finder.serviceId))
   } else {
-    if (!Number.isInteger(finder.collectionId) || finder.collectionId < 1) throw new Error('A collection id is a positive whole number.')
-    params.set('collectionIds', String(finder.collectionId))
+    if (!isCollectionId(finder.collectionId)) throw new Error(`"${finder.collectionId}" is not a CDS collection id (NPR's number, or a document id such as wusf-florida-news).`)
+    params.set('collectionIds', finder.collectionId)
   }
   params.set('publishDateTime', `${toRfc3339(window.since)}...`)
   params.set('sort', 'publishDateTime:asc')

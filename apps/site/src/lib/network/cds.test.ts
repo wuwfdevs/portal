@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { extractResources, parseDocumentsResponse, serviceIdFromHref } from './cds'
+import { extractResources, isOwnDocument, parseDocumentsResponse, serviceIdFromHref } from './cds'
 
 // Fixtures are built from the examples on the CDS profile pages (document, publishable, has-images, has-audio), read 2026-11-18, not from
 // a live response: this repo has no site CDS key yet. When one exists, check these key names against a real document (ROADMAP: Network content).
@@ -221,5 +221,28 @@ describe('serviceIdFromHref', () => {
   it('takes the last path segment', () => {
     expect(serviceIdFromHref('https://organization.api.npr.org/v4/services/s583')).toBe('s583')
     expect(serviceIdFromHref('not a url')).toBeNull()
+  })
+})
+
+describe('our own documents', () => {
+  const own = { serviceIds: ['s123'], documentPrefixes: ['wuwf'] }
+  const doc = (over: Record<string, unknown>) => ({ id: 'x-1', owners: [{ href: 'https://organization.api.npr.org/v4/services/s999' }], ...over })
+
+  it('are recognised by our prefix, Grove\'s prefix for us, a highlight of ours, or our service as owner', () => {
+    expect(isOwnDocument(doc({ id: 'wuwf-42' }), own)).toBe(true)
+    expect(isOwnDocument(doc({ id: 'g-s123-15973' }), own)).toBe(true)
+    expect(isOwnDocument(doc({ id: 'g-s1-g-s123-100-highlight' }), own)).toBe(true)
+    expect(isOwnDocument(doc({ owners: [{ href: 'https://organization.api.npr.org/v4/services/s123' }] }), own)).toBe(true)
+    expect(isOwnDocument(doc({ id: 'g-s1234-5' }), own)).toBe(false)
+    expect(isOwnDocument(doc({ id: 'wuwfx-5' }), own)).toBe(false)
+    expect(isOwnDocument(doc({ id: 'wuwf-42' }), undefined)).toBe(false)
+    expect(isOwnDocument(doc({ id: 'wuwf-42' }), { serviceIds: [], documentPrefixes: [] })).toBe(false)
+  })
+
+  it('are skipped and counted, never kept', () => {
+    const parsed = parseDocumentsResponse(response(story({ id: 'wuwf-42' }), story({ id: 'doc-2' })), NOW, own)
+    expect(parsed.own).toBe(1)
+    expect(parsed.candidates.map((c) => c.cdsId)).toEqual(['doc-2'])
+    expect(parsed.seenIds).not.toContain('wuwf-42')
   })
 })

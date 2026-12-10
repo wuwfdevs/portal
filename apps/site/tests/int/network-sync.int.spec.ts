@@ -119,7 +119,9 @@ describe('which held stories get re-checked', () => {
 describe('finderOf', () => {
   it('reads a finished source and refuses an unfinished one', () => {
     expect(finderOf({ findBy: 'owner', serviceId: ' s583 ' })).toEqual({ kind: 'owner', serviceId: 's583' })
-    expect(finderOf({ findBy: 'collection', collectionId: 1003 })).toEqual({ kind: 'collection', collectionId: 1003 })
+    expect(finderOf({ findBy: 'collection', collectionId: '1003' })).toEqual({ kind: 'collection', collectionId: '1003' })
+    expect(finderOf({ findBy: 'collection', collectionId: ' wusf-florida-news ' })).toEqual({ kind: 'collection', collectionId: 'wusf-florida-news' })
+    expect(finderOf({ findBy: 'collection', collectionId: 'Not An Id' })).toBeNull()
     expect(finderOf({ findBy: 'owner', serviceId: 'nope' })).toBeNull()
     expect(finderOf({ findBy: 'collection' })).toBeNull()
   })

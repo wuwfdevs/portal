@@ -16,7 +16,7 @@ describe('buildNewStoriesQuery', () => {
   })
 
   it('finds an NPR section by collection id', () => {
-    const q = new URLSearchParams(buildNewStoriesQuery({ kind: 'collection', collectionId: 1003 }, { since: SINCE }))
+    const q = new URLSearchParams(buildNewStoriesQuery({ kind: 'collection', collectionId: '1003' }, { since: SINCE }))
     expect(q.get('collectionIds')).toBe('1003')
     expect(q.get('ownerHrefs')).toBeNull()
   })
@@ -30,7 +30,10 @@ describe('buildNewStoriesQuery', () => {
 
   it('refuses a service id or collection that could put other text in the address', () => {
     expect(() => buildNewStoriesQuery({ kind: 'owner', serviceId: 's1&limit=9999' }, { since: SINCE })).toThrow(/service id/)
-    expect(() => buildNewStoriesQuery({ kind: 'collection', collectionId: 0 }, { since: SINCE })).toThrow()
+    expect(() => buildNewStoriesQuery({ kind: 'collection', collectionId: '0' }, { since: SINCE })).toThrow()
+    expect(() => buildNewStoriesQuery({ kind: 'collection', collectionId: 'x&ownerHrefs=y' }, { since: SINCE })).toThrow()
+    // A station's or a statewide partnership's collection is a document id, not a number.
+    expect(new URLSearchParams(buildNewStoriesQuery({ kind: 'collection', collectionId: 'wusf-florida-news' }, { since: SINCE })).get('collectionIds')).toBe('wusf-florida-news')
     expect(isServiceId('s583')).toBe(true)
     expect(isServiceId('583')).toBe(false)
     expect(ownerHrefForService('s9')).toBe('https://organization.api.npr.org/v4/services/s9')

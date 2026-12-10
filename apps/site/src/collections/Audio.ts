@@ -4,6 +4,8 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { requirePermission } from '../access/permissions'
+import { republishRightsField } from '../fields/republishRights'
+import { fillAudioDuration } from '../hooks/audioDuration'
 import { membersOnlyField, privateFileHeaders, publicUnlessMembersOnly } from '../lib/members/access'
 
 const filename = fileURLToPath(import.meta.url)
@@ -51,8 +53,9 @@ export const Audio: CollectionConfig = {
       name: 'durationSeconds',
       type: 'number',
       min: 0,
-      admin: { description: 'Length in seconds. Optional; shown next to the player when set.' },
+      admin: { description: 'Length in seconds, read from the file when it is uploaded (MP3 and MP4); type it for any other kind. Shown next to the player. NPR\'s app needs it to play a shared story.' },
     },
+    republishRightsField('audio'),
     {
       name: 'legacy',
       type: 'group',
@@ -73,6 +76,7 @@ export const Audio: CollectionConfig = {
       ],
     },
   ],
+  hooks: { beforeChange: [fillAudioDuration] },
   upload: {
     staticDir: path.resolve(dirname, '../../public/audio'),
     // Audio only. Naming the types also skips Payload's blocked-file-type list, which would otherwise be irrelevant here.

@@ -3,6 +3,8 @@ import type { GlobalConfig } from 'payload'
 import { fieldRequires, requirePermission } from '@/access/permissions'
 import { TUNING_LIMITS } from '@/lib/embeddings/tuning'
 import { portalOriginProblem } from '@/lib/listening/config'
+import { isServiceId } from '@/lib/network/poll'
+import { isDocumentPrefix } from '@/lib/network/outbound/document'
 import { storyEmbeddingEndpoints } from './storyEmbeddingEndpoints'
 import { revalidateSiteSettings } from './hooks/revalidateSiteSettings'
 
@@ -114,6 +116,44 @@ export const SiteSettings: GlobalConfig = {
           'Where the Portal is, for the listening pages (table sessions, the after-page, the organizer room, kitchen tables). The address only, with https and no path, for example https://tools.example.org. Leave it empty to use the server\'s PORTAL_ORIGIN setting. The signing secret is never kept here: it stays a server setting.',
       },
       validate: (value: string | null | undefined) => portalOriginProblem(value) ?? true,
+    },
+    {
+      // Sharing WUWF's stories with public radio through NPR's Content Distribution Service (CDS-DISTRIBUTION.md). Who the documents belong to and
+      // whether anything is sent. The write key itself is never here: it is the server's NPR_CDS_WRITE_TOKEN, with NPR_CDS_WRITE_BASE (stage or
+      // production). Only staff who manage settings read or change these (the document is public).
+      name: 'cds',
+      type: 'group',
+      label: 'Sharing with public radio (NPR network)',
+      access: { read: fieldRequires('settings.manage'), update: fieldRequires('settings.manage') },
+      admin: { description: 'How WUWF\'s own stories reach NPR and other stations. Each story has its own "Share with public radio" choice.' },
+      fields: [
+        {
+          name: 'outbound',
+          type: 'select',
+          label: 'Sending',
+          defaultValue: 'off',
+          options: [
+            { label: 'Off: nothing is built or sent', value: 'off' },
+            { label: 'Trial run: build each document and record what would be sent, send nothing', value: 'dryRun' },
+            { label: 'Send to NPR', value: 'send' },
+          ],
+          admin: { description: 'Sending also needs the site\'s NPR write key on the server. Which NPR environment it goes to (stage or production) follows the key\'s address, not this setting.' },
+        },
+        {
+          name: 'serviceId',
+          type: 'text',
+          label: 'WUWF\'s NPR service ID',
+          admin: { description: 'An "s" and digits: WUWF\'s Organization V4 service. It is the owner and the credit of every story sent, and the service allowed to change it.' },
+          validate: (value: string | null | undefined) => (!value || isServiceId(value.trim()) ? true : 'A service ID is an s followed by digits, such as s583.'),
+        },
+        {
+          name: 'documentPrefix',
+          type: 'text',
+          label: 'Document prefix',
+          admin: { description: 'The prefix NPR assigned with the write key, such as wuwf. Every story is sent as <prefix>-<story number>. Do not change it once stories have been sent.' },
+          validate: (value: string | null | undefined) => (!value || isDocumentPrefix(value.trim()) ? true : 'Lowercase letters and digits, starting with a letter.'),
+        },
+      ],
     },
     {
       name: 'independencePolicy',
