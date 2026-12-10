@@ -17,6 +17,7 @@ Each claim carries one of these labels:
 
 | Label | Meaning |
 |---|---|
+| **[NPR docs]** | NPR's CDS documentation, `npr.github.io/content-distribution-service`, read 2026-12-10: Getting started, Adding content to NPR Apps, Local Headlines on NPR.org, the FAQ, Attributions and copyright, restricted content, Migrating from Story API, Notifications, Collections, the document endpoints, and the `publishable`, `audio`, `highlight` and `network-aggregation` profile pages |
 | **[NPR schema]** | NPR's own JSON Schema for a CDS profile, as CDS serves it from its public `GET /v1/profiles/{name}` endpoint (a vendored copy, verified 2026-09-12, in the community repository `tmoody1973/npr-cds-openapi`) |
 | **[NPR stated]** | Written by NPR to WUWF: Member Partnership's email of 2026-10-21 (case 03169050, answering the 2026-10-16 questions), or NPR's member terms (in the station's Drive) |
 | **[Reference]** | The Open Public Media NPR CDS WordPress plugin (`OpenPublicMedia/npr-cds-wordpress`, read 2026-12-10), or the HYFIN team's CDS tools from Radio Milwaukee, a Grove station. Evidence of how others do it, not a requirement |
@@ -25,10 +26,10 @@ Each claim carries one of these labels:
 | **[Recommendation]** | A proposal for the owner to accept or change |
 | **[Unresolved]** | Open. It needs the audit, NPR or the owner |
 
-**Not read in this session.** NPR's prose documentation (`npr.github.io/content-distribution-service`) could not be opened from this sandbox, and
-no CDS document was fetched (no key, and the audit was not run; see "The audit"). The inbound design was written from those docs on 2026-11-18
-(`ROADMAP.md`). Anything the prose docs say about NPR app eligibility therefore reaches this document only through the reference plugin. Read them
-before building, particularly the pages on NPR One, highlights and network aggregations.
+**Not yet seen: a real WUWF document.** No CDS document has been fetched, because the site has no key and the audit has not run (section 9).
+Everything about how Grove shapes WUWF's documents is therefore inference until the audit runs. NPR's prose docs were first read for this on
+2026-12-10, after the first draft. They confirmed the write rules, answered the NPR app questions and corrected one earlier belief: stations
+*can* get change notifications (below).
 
 ## 1. What we know
 
@@ -76,15 +77,66 @@ before building, particularly the pages on NPR One, highlights and network aggre
   **`text`** requires `text`. **`html-block`** requires `html`.
 - **`correction`** requires `text` and `dateTime`. A document with corrections implements **`has-corrections`**.
 - **`highlight`** is "a curated highlight of a station-owned content document, enabling network-level curation alongside the original". Its ID ends
-  in `-highlight`, it links back to the original as `equivalent`, and its canonical web page is the station's URL. **[Inference]** NPR's editors
-  create highlights. A station does nothing to be highlighted except publish good, complete documents. Nothing in the schema says a station writes
-  them.
+  in `-highlight`, it links back to the original as `equivalent`, and its canonical web page is the station's URL. **[NPR docs]** Highlights "are
+  created by NPR or other network curators (owner `s1`) without station participation". A station does nothing to be highlighted except publish
+  good, complete documents, and never writes one.
 - **`network-aggregation`**, **`aggregation`** (ordered `items`) and **`collection`** are the shapes for shared feeds and groupings.
 - **Writes.** [Reference: the OpenAPI description] `PUT /v1/documents/{id}` creates or **replaces the whole document**. "The ID in the path must
   start with the client's assigned document prefix, or the existing document's `authorizedOrgServiceIds` must include one of the client's
   services. The body must validate against every profile it lists." `DELETE` follows the same rules and returns 204. The profile schemas are
   public, so a document can be validated before it is sent. The spec's authors also found that queries without `sort` came back oldest first;
   our poll already passes `sort` (`lib/network/poll.ts:47`).
+
+### What NPR's documentation adds [NPR docs]
+
+**Writing.**
+- A new client can modify and delete **only documents it created**. "By default, clients have an empty set of authorized Organization Service
+  IDs … In order to add an ID to your client's list, email Member Partnership!" So editing a Grove-written document needs two things: NPR adds
+  WUWF's service to our client, and the Grove document lists WUWF's service in its own `authorizedOrgServiceIds` (section 7).
+- Document IDs start with our prefix and contain **only lowercase letters, digits and dashes**.
+- **Every date is RFC3339 in UTC** ("in order for our analytics services and other services that use date queries to pick up your content"). The
+  site stores UTC already; the serializer must write `Z`, never a local offset.
+- **Keys.** The FAQ says Member Partnership issues **two keys, one for stage and one for production**, in about a business week, with no expiry.
+  NPR's email of 2026-10-21 said one key covers both. [Unresolved] Ask which applies (question 1).
+- **Stage** is `stage-content.api.npr.org`, and a stage document's `owners` and `brandings` must use `stage-organization.api.npr.org`. Stage is
+  refreshed from production every Sunday and holds NPR's test data: it is not isolated, so our stage documents are visible to other stage users.
+  The serializer takes both hosts from configuration, never a constant.
+- **Media is not re-hosted.** "We will take your URLs … There is not any redirecting, uploading or re-hosting of your content. Exceptions would be
+  if … you use an NPR hosted URL for an asset OR you upload your content to NPR's CDNs." This confirms what Grove does (below) and that the new
+  site points CDS at its own files.
+- **Restricted content** (`isRestrictedToAuthorizedOrgServiceIds: true`, on a document or an asset) must not be displayed or syndicated by
+  others; absent or false, it may be republished. This is the mechanism for third-party pictures (section 4).
+- **Credit** comes from `brandings`, read as the Organization V4 `displayName`. There is no attribution text field.
+- **A legacy NPR org ID maps to a service ID** at `https://organization.api.npr.org/v4/legacy/organizations/{orgId}`, which settles WUWF's
+  service ID without waiting for NPR (if we know WUWF's old Story API org ID).
+
+**The NPR app's listening mix** (tutorial "Adding content to NPR Apps").
+- The collection **319418027 "MPX Local Stories"** is "the key thing that inserts this into the curation flow for local stories in the NPR App
+  Mix". The table of aggregations lists **500549367 "NPR One Prioritized Local Stories"** beside it.
+- **Only stories with audio play.** The document needs an audio asset, the `has-audio` and `listenable` profiles, and the `primary` rel on the
+  audio to play. Each enclosure needs a MIME `type`, one of `audio/aac`, `audio/mpegurl`, `application/vnd.apple.mpegurl`, `audio/mp3`,
+  `audio/mp4`, `audio/mpeg`.
+- **Under a week old.** "The NPR One mix only plays local stories that are less than a week old", and stops earlier at `recommendUntilDateTime`.
+  The plugin's seven-day default matches.
+- **`isStreamable` is false** for an ordinary audio file. True is only for a live station stream or a live show; the app shows an "On Air" icon
+  for anything streamable. HLS of a recorded file is still not streamable.
+
+**Local Headlines on NPR.org and in the NPR app** (tutorial "Local Headlines on NPR.org"). This is a second, text-and-picture placement that
+links readers to the station's site, so it suits WUWF's text stories too. A story appears only if:
+- it is in collection **319418027** (the same one as the mix);
+- now is before `recommendUntilDateTime` **and less than 72 hours after `publishDateTime`**;
+- it has a title and a teaser, **a teaser of 170 characters or less** advised;
+- its primary image (rel `primary` in `images`) has **separate enclosures for a wide crop (`image-wide`, shown at most 470 × 263 on NPR.org)
+  and a square crop (`image-square`, 600 to 1080 px square, for the app)**;
+- **its word count is at least 200**.
+
+**Notifications.** CDS sends webhooks on every create, update and delete, and **"stations that would like to be subscribed to CDS notifications,
+email Member Partnership"**, giving a webhook address; the webhook confirms the subscription and CDS retries failed deliveries for an hour.
+This corrects the inbound design's belief that webhooks are NPR-internal (`ROADMAP.md`, *Network content*). It matters to outbound only as a
+check (our own writes would echo back); to inbound it offers a faster path than the 15-minute poll. Not needed for launch.
+
+**Transcripts** are their own documents, linked from an audio asset by `transcriptLink` and `transcriptWebPageLink`. Once the Portal's
+transcription exists, an episode's transcript could travel with it (phase 5).
 
 ### What an independent CMS sends: the WordPress plugin [Reference]
 
@@ -125,11 +177,15 @@ before building, particularly the pages on NPR One, highlights and network aggre
   series), and stories link to them in `collections` with rels `series`, `category`, `topic` and `tag`.
 - The tools tell a producer that "drafts and scheduled posts never reach CDS" and to wait about five minutes after publishing.
 
+[NPR docs] NPR's own highlight example is `g-s1-g-s252-100-highlight`: the highlight of a station document `g-s252-100`. That corroborates the
+pattern from NPR's side, for a second station.
+
 [Inference]
 - Grove writes every published story automatically, a few minutes after publishing, under a `g-s<WUWF service id>-<n>` ID. The integer is not
   the Brightspot UUID, so we can't derive a story's CDS ID from what we hold. We have to match it, by canonical address, from a CDS query.
 - The documents are not under a `wuwf` prefix, so a new client with prefix `wuwf` can edit them only if Grove listed WUWF's service in their
-  `authorizedOrgServiceIds`.
+  `authorizedOrgServiceIds` **and** NPR adds that service to our client [NPR docs]. NPR's Story API migration page describes exactly this for
+  documents that came from the Story API, which suggests NPR expects it to be asked.
 
 [Unresolved] Everything in the brief's section 5 list:
 - whether every local article goes to CDS automatically
@@ -205,10 +261,19 @@ Both need changing before a Florida collaboration feed can be a source.
 | Editor sees | Default | CDS effect |
 |---|---|---|
 | **Share with public radio** ("Other stations and NPR can find and republish this story") | **On** for an original story; **off** for a partner (`publishingIdentity.kind: partner`), members-only or live story | Document written to CDS. Off, or switched off later: document deleted |
-| **Offer for listening in the NPR app** | Off until NPR confirms what qualifies; then on when the story has a playable audio file | Collection `319418027` |
+| **Offer to the NPR app and NPR.org** ("Local headlines, and the listening mix when there is audio") | On for an original story that meets NPR's conditions (below); off otherwise | Collection `319418027` |
 | **Feature in the NPR app** | Off; publishers only | Collection `500549367` |
 | **Recommend until** | Publish time plus 7 days (shown, editable) | `recommendUntilDateTime` |
 | **Statewide and partner feeds** | None | Aggregation collections, once the Florida question is answered |
+
+**NPR's conditions, shown as a checklist beside the switch** [NPR docs; Recommendation]. The editor sees which are met; none blocks saving
+or sharing, they only decide whether NPR will show the story:
+- a teaser (the dek) of 170 characters or less;
+- a lead picture large enough for a 1080 px square crop and a 16:9 wide crop (the editor can check the crops);
+- a body of at least 200 words;
+- for the listening mix: a playable audio file in an accepted format (MP3, AAC/MP4 or HLS) with a duration.
+The 72-hour and seven-day windows need no field: they run from `publishDateTime`. A story updated after 72 hours does not return to Local
+Headlines, so a late "Offer" is pointless and the switch says so.
 
 **Rules enforced in code, not left to settings:**
 - Only `source: wuwf` stories ever go out. Never NPR, wire, or any post with `original.cdsId`.
@@ -252,11 +317,11 @@ can feed `editorialMajorUpdateDateTime`.
 | `title`, `teaser` | `title`; `dek`, else `meta.description` |
 | `owners`, `brandings`, `authorizedOrgServiceIds` | WUWF's Organization V4 service (a Site setting, publisher-only), unknown today. The same service in all three |
 | `webPages` | `[{ href: 'https://www.wuwf.org' + path, rels: ['canonical'] }]` |
-| `publishDateTime`, `editorialLastModifiedDateTime` | `publishedAt`; `editorialModifiedAt` |
+| `publishDateTime`, `editorialLastModifiedDateTime` | `publishedAt`; `editorialModifiedAt`, both written in UTC with `Z` [NPR docs] |
 | `bylines` | One `byline` asset per contributor (`name`); none means "WUWF Staff", as the importer does |
 | `layout` + `assets` | The body (below) |
-| `images` | Lead picture (`leadPicture()`), rel `primary`, with enclosures from the `large`, `square` and `og` sizes as `image-standard`, `image-square` and `image-wide`; `producer` = credit, `provider` = source, `altText`, caption |
-| `audio` | `featuredAudio`: `enclosures` = absolute public file URL with `type`; `duration` (needs a real value, so extract it on upload); `isAvailable` and `isDownloadable` true; `isStreamable` and `isEmbeddable` as NPR advises (the plugin sends false); rels `headline`, `primary` |
+| `images` | Lead picture (`leadPicture()`), rel `primary`, with **separate enclosures** per crop: `image-wide` (16:9, at least 940 × 526 so it is sharp at NPR.org's 470 × 263), `image-square` (1080 × 1080; NPR asks 600 to 1080) and `image-standard`; `producer` = credit, `provider` = source, `altText`, caption. The `media` collection has no 16:9 or 1080 square size today: add them |
+| `audio` | `featuredAudio`: `enclosures` = absolute public file URL with `type` from NPR's list (`audio/mpeg` for MP3); `duration` (needs a real value, so extract it on upload); `isAvailable` and `isDownloadable` true; `isStreamable` **false** [NPR docs: true only for live audio]; `isEmbeddable` false; rels `headline`, `primary` |
 | `collections` | The NPR app collections above; later, aggregations and WUWF's own section or series collections, as Grove does |
 | `recommendUntilDateTime` | The editor's field |
 | `corrections` | One `correction` asset per Correction block (`text`, `dateTime`) |
@@ -284,7 +349,8 @@ schemas (Ajv, with a copy of the schemas refreshed by script), so a schema chang
 - **[Inference]** Grove put WUWF's files on NPR's hosts because Grove is NPR's. A new CMS points CDS at its own files, as the plugin does.
 - So the public file URLs must be absolute, stable and fast: a moved file or a changed storage route breaks every station that republished
   the story.
-- [Unresolved] Whether NPR One needs particular audio formats or bitrates. Grove's `cpa.ds.npr.org` copies may have been transcoded.
+- [NPR docs] The accepted audio types are listed (section 1). [Unresolved] Whether NPR One wants a particular bitrate or loudness; Grove's
+  `cpa.ds.npr.org` copies may have been transcoded.
 
 ## 6. The lifecycle
 
@@ -346,7 +412,7 @@ substantially new, publish a fresh one.
   - whether it is eligible and why not
   - whether it is in CDS, with the document ID and a "View in CDS" link
   - when it was last sent and whether the latest change has gone out
-  - whether it meets the NPR app conditions we know (playable audio with a duration, a lead picture, a teaser)
+  - whether it meets NPR's documented conditions (section 1: teaser of 170 characters or less, wide and square crops, 200 words, and for the mix audio of an accepted type)
   - the last error in plain words
 - **One list for the newsroom:** Network → **Distribution**, the stories whose last send failed or is waiting. Register it in `lib/admin-nav.ts`.
 - **Site settings** (administrators) hold the CDS configuration status: key present, service ID, prefix, stage or production, and the last
@@ -386,20 +452,23 @@ The same documents unblock the inbound story converter, which waits on the same 
 
 Send to Member Partnership, continuing case 03169050:
 
-1. **Key.** A key for the site (CMS: Payload on Next.js), write access, prefix `wuwf`, stage and production. WUWF's Organization V4 service ID(s)
-   to use for `owners`, `brandings` and `authorizedOrgServiceIds`.
-2. **Grove's documents.** What ID pattern Grove uses for WUWF (we expect `g-s<service>-<n>`). Whether those documents list WUWF's service in
+1. **Key.** A key for the site (CMS: Payload on Next.js), write access, prefix `wuwf`, stage and production (the FAQ says two keys, the email
+   said one). WUWF's Organization V4 service ID(s) to use for `owners`, `brandings` and `authorizedOrgServiceIds`, and WUWF's service added to
+   the client's authorized services.
+2. **Grove's documents.** Confirm the ID pattern Grove uses for WUWF (we expect `g-s<service>-<n>`, as in NPR's highlight example). Whether those documents list WUWF's service in
    `authorizedOrgServiceIds`. Whether NPR is content for a new client to update them, or prefers they be left alone.
 3. **What Grove sends by default.** Every published story? Are collections 319418027 and 500549367 assigned automatically or by an editor? Are
    any types excluded? Do updates, corrections and unpublishing propagate?
-4. **NPR app and NPR One.** Are those two collections still the right ones? What makes a story eligible: audio format, bitrate, duration,
-   `isStreamable`, image sizes? Is seven days still the expected recommendation window?
+4. **NPR app and NPR One.** The docs give the conditions for the mix and for Local Headlines. Ask only what they leave open: how
+   500549367 ("Prioritized") is used and who may assign it, any bitrate or loudness expectation, and whether NPR's Studio help article adds
+   conditions the tutorial does not.
 5. **Media after Grove.** Do `cpa.ds.npr.org/wuwf/…` and `npr.brightspotcdn.com` files stay available after WUWF leaves Grove? For how long?
 6. **Onboarding.** Is there a review or certification for a custom CMS? Will NPR check our stage documents in Concierge?
 7. **Collaborations.** Is there an endorsed list of network aggregations? Is there, or could there be, a Florida one, and how does a station
    create or join one?
 8. **Podcasts.** Does Grove manage WUWF's Network Junction registrations, and what changes when feeds come from the new site?
 9. **Changes ahead.** Anything planned in NPR's apps or in CDS that the integration should anticipate.
+10. **Notifications (inbound, later).** Confirm a station's site can subscribe to document notifications, filtered to the documents we hold.
 
 ## 11. Plan
 
@@ -429,7 +498,7 @@ Send to Member Partnership, continuing case 03169050:
 
 **Phase 3: production for new stories.**
 - At launch: network sharing first.
-- The NPR app collections once NPR confirms eligibility.
+- The NPR app collection (319418027) with the editor's checklist; `500549367` once NPR says how it is used.
 
 **Phase 4: the archive**, per NPR's answers: record `cds.legacyId` for migrated stories, and update Grove-era documents only if needed and
 allowed.
@@ -439,11 +508,12 @@ collection documents, if partners would use them.
 
 ## 12. Assumptions still open
 
-- Grove's ID pattern for WUWF, and whether a new client may edit those documents (section 1, "What Grove does today").
+- Grove's ID pattern for WUWF (now corroborated by NPR's own example, not yet seen for WUWF), and whether a new client may edit those
+  documents (section 1, "What Grove does today").
 - Whether Grove assigns the NPR app collections.
-- NPR One's audio requirements.
+- NPR One's bitrate and loudness expectations (the formats are documented).
 - Whether NPR-hosted media outlives Grove.
 - Whether Houston's aggregation list is endorsed.
 - WUWF's service ID.
 - Whether a restricted asset is NPR's preferred way to withhold a third-party picture.
-- Whether NPR's prose docs say anything that changes the above (not read in this session).
+- One key or two (the FAQ and NPR's email differ).
