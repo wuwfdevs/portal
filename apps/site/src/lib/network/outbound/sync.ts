@@ -26,7 +26,8 @@ export type Delivery = {
 
 export type DeliveryUpdate = {
   documentId?: string | null
-  status: NonNullable<CdsState['status']>
+  /** Left out by a trial run over a real record: the status says what CDS may hold, and a trial changes nothing there. */
+  status?: NonNullable<CdsState['status']>
   lastSentAt?: string
   lastSentHash?: string | null
   message: string | null
@@ -57,6 +58,15 @@ export type OutboundResult =
 /** Thrown for an answer worth retrying (a server error, a timeout). The job's retries take it from there. */
 export class RetryableCdsError extends Error {}
 
+/** Statuses that record what really happened in CDS. A trial run never overwrites them (or the hash that goes with `sent`). */
+const REAL: ReadonlyArray<CdsState['status']> = ['sent', 'failed', 'pending', 'removed']
+
+/** What a trial run records: over a real record only its words and the document it would send; otherwise the trial's own status. */
+function trialUpdate(delivery: Delivery | null, update: DeliveryUpdate): DeliveryUpdate {
+  if (!delivery || !REAL.includes(delivery.status)) return update
+  return { message: update.message, ...(update.document !== undefined ? { document: update.document } : {}) }
+}
+
 const summarise = (items: string[], max = 5) => (items.length > max ? [...items.slice(0, max), `and ${items.length - max} more`] : items).join('; ')
 
 function refusal(status: number): string {
@@ -80,7 +90,7 @@ export async function syncOne(input: SyncInput, deps: OutboundDeps): Promise<Out
     if (!documentId) return { outcome: 'nothing', documentId: null }
     const delivery = await store.loadDelivery({ documentId })
     if (deps.mode === 'dryRun') {
-      await store.saveDelivery(null, delivery, { status: 'removed', message: 'Trial run: the story was deleted, so its document would be taken down.' })
+      await store.saveDelivery(null, delivery, trialUpdate(delivery, { status: 'removed', message: 'Trial run: the story was deleted, so its document would be taken down.' }))
       return { outcome: 'dry-run', documentId }
     }
     if (!deps.writer) return { outcome: 'no-key', documentId }
@@ -96,7 +106,7 @@ export async function syncOne(input: SyncInput, deps: OutboundDeps): Promise<Out
 
   if (!deps.config) return { outcome: 'not-configured', documentId: null }
   const config = deps.config
-  const delivery = await store.loadDelivery({ postId: input.postId })
+  let delivery = await store.loadDelivery({ postId: input.postId })
   const story = storyOf(post, { siteOrigin: config.siteOrigin, cdsId: delivery?.documentId ?? null })
   const state: CdsState = { status: delivery?.status ?? null, lastSentHash: delivery?.lastSentHash ?? null }
   const decision = desiredAction(story, state)
@@ -111,7 +121,7 @@ export async function syncOne(input: SyncInput, deps: OutboundDeps): Promise<Out
   if (decision.action === 'delete') {
     const documentId = delivery?.documentId ?? documentIdFor(story, config)
     if (deps.mode === 'dryRun') {
-      await store.saveDelivery(input.postId, delivery, { status: 'not-eligible', message: `Trial run: would take the document down. ${decision.reason}` })
+      await store.saveDelivery(input.postId, delivery, trialUpdate(delivery, { status: 'not-eligible', message: `Trial run: would take the document down. ${decision.reason}` }))
       return { outcome: 'dry-run', documentId }
     }
     if (!deps.writer) return { outcome: 'no-key', documentId }
@@ -158,12 +168,18 @@ export async function syncOne(input: SyncInput, deps: OutboundDeps): Promise<Out
   const message = notes.length ? notes.join(' ') : null
 
   if (deps.mode === 'dryRun') {
-    await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'dry-run', lastSentHash: hash, message, document: built.document })
+    await store.saveDelivery(input.postId, delivery, trialUpdate(delivery, { documentId: built.id, status: 'dry-run', lastSentHash: hash, message: message ? `Trial run. ${message}` : 'Trial run.', document: built.document }))
     return { outcome: 'dry-run', documentId: built.id }
   }
   if (!deps.writer) {
     await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'pending', message: 'Waiting for the site\'s NPR write key.', document: built.document })
     return { outcome: 'no-key', documentId: built.id }
+  }
+  // Record the attempt first: if NPR takes the document but the answer is lost (a timeout), the record still says CDS may hold it, so a
+  // later take-down or the sweep can find it. `pending` keeps the last hash, so an unchanged story is still recognised after a good answer.
+  if (delivery?.status !== 'sent' || delivery.documentId !== built.id) {
+    await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'pending', message: 'Sending to NPR.' })
+    delivery = (await store.loadDelivery({ postId: input.postId })) ?? delivery
   }
   const res = await deps.writer.put(built.id, built.document)
   if (res.ok) {
@@ -192,6 +208,7 @@ export function owesWork(post: unknown, delivery: Delivery | null, deps: Pick<Ou
     // A story that cannot be built is recorded as failed by the job; asking again daily is how a fixed story gets through.
     return true
   }
-  const settled = deps.mode === 'send' ? 'sent' : 'dry-run'
+  // A trial run leaves a real record alone (`trialUpdate`), so over one it is in step when the real record matches.
+  const settled = deps.mode === 'send' || (delivery && REAL.includes(delivery.status)) ? 'sent' : 'dry-run'
   return !(delivery?.status === settled && delivery.lastSentHash === hash)
 }

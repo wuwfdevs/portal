@@ -77,7 +77,7 @@ describe('keeping one story in step with CDS', () => {
     const h = harness()
     expect((await syncOne({ postId: '42', documentId: null }, h.deps)).outcome).toBe('sent')
     expect(h.calls).toEqual(['PUT wuwf-42'])
-    const hash = h.saved[0].update.lastSentHash ?? null
+    const hash = h.saved.at(-1)!.update.lastSentHash ?? null
     const again = harness({ delivery: { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash } })
     expect((await syncOne({ postId: '42', documentId: null }, again.deps)).outcome).toBe('unchanged')
     expect(again.calls).toEqual([])
@@ -102,8 +102,8 @@ describe('keeping one story in step with CDS', () => {
   it('records a refusal for staff, and retries a server error', async () => {
     const refused = harness({ status: 400 })
     expect((await syncOne({ postId: '42', documentId: null }, refused.deps)).outcome).toBe('refused')
-    expect(refused.saved[0].update).toMatchObject({ status: 'failed' })
-    expect(refused.saved[0].update.message).toContain('400')
+    expect(refused.saved.at(-1)!.update).toMatchObject({ status: 'failed' })
+    expect(refused.saved.at(-1)!.update.message).toContain('400')
     const down = harness({ status: 503 })
     await expect(syncOne({ postId: '42', documentId: null }, down.deps)).rejects.toBeInstanceOf(RetryableCdsError)
   })
@@ -129,11 +129,42 @@ describe('keeping one story in step with CDS', () => {
   })
 })
 
+describe('what the record says CDS may hold', () => {
+  it('records the attempt before the first send, so a lost answer still leaves a trace to take down', async () => {
+    const h = harness()
+    h.deps.writer = { ...h.deps.writer!, put: async () => { throw new Error('timeout') } }
+    await expect(syncOne({ postId: '42', documentId: null }, h.deps)).rejects.toThrow('timeout')
+    expect(h.saved).toEqual([{ postId: '42', update: { documentId: 'wuwf-42', status: 'pending', message: 'Sending to NPR.' } }])
+    // And pending is a status the take-down honours.
+    const later = harness({ post: post({ distribution: { share: false } }), delivery: { id: 1, documentId: 'wuwf-42', status: 'pending', lastSentHash: null } })
+    expect((await syncOne({ postId: '42', documentId: null }, later.deps)).outcome).toBe('removed')
+    expect(later.calls).toEqual(['DELETE wuwf-42'])
+  })
+
+  it('never lets a trial run overwrite a record of what was really sent', async () => {
+    const sent: Delivery = { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: 'real' }
+    const changed = harness({ mode: 'dryRun', post: post({ title: 'A new headline' }), delivery: sent })
+    expect((await syncOne({ postId: '42', documentId: null }, changed.deps)).outcome).toBe('dry-run')
+    expect(changed.saved[0].update.status).toBeUndefined()
+    expect(changed.saved[0].update.lastSentHash).toBeUndefined()
+    expect(changed.saved[0].update.message).toMatch(/^Trial run/)
+    const unpublished = harness({ mode: 'dryRun', post: post({ _status: 'draft' }), delivery: sent })
+    await syncOne({ postId: '42', documentId: null }, unpublished.deps)
+    expect(unpublished.saved[0].update.status).toBeUndefined()
+    const deleted = harness({ mode: 'dryRun', post: null, delivery: sent })
+    await syncOne({ postId: '42', documentId: 'wuwf-42' }, deleted.deps)
+    expect(deleted.saved[0].update.status).toBeUndefined()
+    // Back to sending, the real record still says CDS holds the document, so the take-down happens.
+    const back = harness({ post: post({ _status: 'draft' }), delivery: sent })
+    expect((await syncOne({ postId: '42', documentId: null }, back.deps)).outcome).toBe('removed')
+  })
+})
+
 describe('the daily sweep', () => {
   const sentHash = async () => {
     const h = harness()
     await syncOne({ postId: '42', documentId: null }, h.deps)
-    return h.saved[0].update.lastSentHash ?? null
+    return h.saved.at(-1)!.update.lastSentHash ?? null
   }
 
   it('says a story is in step only when what was last sent is what would be sent now', async () => {
@@ -142,8 +173,10 @@ describe('the daily sweep', () => {
     expect(owesWork(post(), null, h.deps)).toBe(true)
     expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, h.deps)).toBe(false)
     expect(owesWork(post({ title: 'County approves the bay plan, 4-1' }), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, h.deps)).toBe(true)
-    // In a trial run the record to match is the trial run's.
-    expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, harness({ mode: 'dryRun' }).deps)).toBe(true)
+    // In a trial run a real record is left alone, so it is matched as it stands; with no real record, the trial's own is matched.
+    expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, harness({ mode: 'dryRun' }).deps)).toBe(false)
+    expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'dry-run', lastSentHash: hash }, harness({ mode: 'dryRun' }).deps)).toBe(false)
+    expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'dry-run', lastSentHash: 'older' }, harness({ mode: 'dryRun' }).deps)).toBe(true)
     // Left the rules after it was sent: a take-down is owed. Never sent and not eligible: nothing.
     expect(owesWork(post({ membersOnly: true }), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, h.deps)).toBe(true)
     expect(owesWork(post({ membersOnly: true }), null, h.deps)).toBe(false)
