@@ -2603,14 +2603,18 @@ through a "network" tab in Grove's admin that filters by an ID. What that ID is 
 - Read-only enforcement for `source ≠ wuwf` (only headline, teaser and description editable) that `ARCHITECTURE.md` lists as not built: only meaningful once network posts exist.
 - Retention numbers as Site settings; a per-source "stale kept stories" flag; matching a station's `branding` link to a display name (Organization V4 lookup).
 
-**Outbound: sending WUWF's own stories to CDS (assessment 2026-12-10; nothing built, nothing written to CDS).** Grove writes WUWF's stories into CDS
+**Outbound: sending WUWF's own stories to CDS (assessment 2026-12-10; phase 1 built the same day, switched off; nothing written to CDS).** Built: the converter, NPR's
+schemas and a validator, the "Share with public radio" fields, `cds-deliveries`, the rights field and NPR's two crops, the `cdsSync` job with off / trial run / send, the
+inbound skip of our own documents, and **`/api/jobs/run`, which also makes scheduled publishing fire for the first time** (`CDS-DISTRIBUTION.md`, "What is built", lists
+what is not built yet). Migration `20261119_031424_cds_outbound_columns` (early, `IF NOT EXISTS`) and `20261210_170246_cds_outbound` (snapshot): **apply to staging** (the
+preview build does it). Grove writes WUWF's stories into CDS
 today, which is how they reach NPR.org, the NPR app, NPR One and other stations; the new site writes nothing, so leaving Grove without replacing it
 takes WUWF off those surfaces. NPR's answer of 2026-10-21 (Member Partnership, case 03169050): a custom CMS can have a key **with write access**
 (CMS name, a team email and a document prefix such as `wuwf`; about a week; stage and production), it can send news stories and audio, podcasts are
 registered through **Network Junction** as RSS, Concierge in NPR Studio shows what a station sends, and there is no bulk archive export. The design,
 the evidence, the questions for NPR, the read-only audit and the phased plan are `CDS-DISTRIBUTION.md`. **Owner decisions waiting:** outbound for
 launch or not; the Distribution defaults; the media rights rule; leaving Grove-era CDS documents as they are (option 1). Two findings outside CDS:
-nothing runs Payload's job queue, so **scheduled publishing does not fire in a deployment**; and the inbound poll neither skips WUWF's own documents
+nothing ran Payload's job queue, so **scheduled publishing did not fire in a deployment** (fixed by `/api/jobs/run`); and the inbound poll neither skips WUWF's own documents
 nor accepts a string collection ID (a station or statewide collection). **NPR's CDS docs, read 2026-12-10, settle the NPR app question:** collection
 319418027 puts a story in both the NPR app's listening mix (audio required, under a week old, `isStreamable` false) and **Local Headlines** on NPR.org and in
 the app (under 72 hours old, a teaser of 170 characters or less, a picture with separate wide and square crops, at least 200 words), so text stories qualify

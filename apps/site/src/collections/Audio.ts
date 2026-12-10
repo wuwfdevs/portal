@@ -4,6 +4,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { requirePermission } from '../access/permissions'
+import { republishRightsField } from '../fields/republishRights'
 import { membersOnlyField, privateFileHeaders, publicUnlessMembersOnly } from '../lib/members/access'
 
 const filename = fileURLToPath(import.meta.url)
@@ -51,8 +52,9 @@ export const Audio: CollectionConfig = {
       name: 'durationSeconds',
       type: 'number',
       min: 0,
-      admin: { description: 'Length in seconds. Optional; shown next to the player when set.' },
+      admin: { description: 'Length in seconds. Optional; shown next to the player when set. NPR\'s app needs it to play a shared story.' },
     },
+    republishRightsField('audio'),
     {
       name: 'legacy',
       type: 'group',

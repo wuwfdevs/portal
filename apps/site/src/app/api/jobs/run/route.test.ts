@@ -37,11 +37,11 @@ describe('the job runner route', () => {
     expect(ran).toEqual([])
   })
 
-  it('runs the default queue, where scheduled publishing waits, and answers with counts only', async () => {
+  it('runs the default queue (scheduled publishing) and the NPR network queue, and answers with counts only', async () => {
     const res = await call('Bearer a-cron-secret-of-enough-length-000')
     expect(res.status).toBe(200)
-    expect(ran).toEqual([{ queue: 'default', limit: JOBS_PER_RUN }])
-    expect(await res.json()).toEqual({ status: 'ran', queues: { default: { remaining: 2 } } })
+    expect(ran).toEqual([{ queue: 'default', limit: JOBS_PER_RUN }, { queue: 'cds', limit: JOBS_PER_RUN }])
+    expect(await res.json()).toEqual({ status: 'ran', queues: { default: { remaining: 2 }, cds: { remaining: 2 } } })
     expect(res.headers.get('cache-control')).toBe('no-store')
   })
 })

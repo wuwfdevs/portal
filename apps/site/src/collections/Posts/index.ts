@@ -13,6 +13,8 @@ import { episodeSeasonRules } from '../../hooks/seasonRules'
 import { membersOnlyField, readableUnlessMembersOnly } from '../../lib/members/access'
 import { legacyIdentityWriteOnce, pathBeforeChange, redirectOnPathChange } from '../../hooks/pathHooks'
 import { pathField } from '../../fields/path'
+import { distributionFields } from '../../fields/distribution'
+import { distributionDefaults, queueCdsDelete, queueCdsSync, stampEditorialModified } from '../../hooks/distribution'
 import { restrictedBlocksGuard } from '../../hooks/restrictedBlocksGuard'
 import { storyBodyMayBeEmpty } from '../../lib/story-body'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
@@ -439,6 +441,7 @@ export const Posts: CollectionConfig<'posts'> = {
         { name: 'yearEnd', type: 'number', label: 'To (year)', validate: validateYear, admin: { step: 1, width: '50%', description: 'The last year. The same as From for a single year. Drives the Explore time window.' } },
       ],
     },
+    ...distributionFields,
     slugField(),
   ],
   hooks: {
@@ -451,8 +454,11 @@ export const Posts: CollectionConfig<'posts'> = {
       membersAudioGuard,
       episodeSeasonRules,
       stampEnd,
+      distributionDefaults,
+      stampEditorialModified,
     ],
-    afterChange: [redirectOnPathChange, revalidatePost, embedStoryAfterChange],
+    afterChange: [redirectOnPathChange, revalidatePost, embedStoryAfterChange, queueCdsSync],
+    beforeDelete: [queueCdsDelete],
     afterDelete: [revalidateDelete],
   },
   versions: {

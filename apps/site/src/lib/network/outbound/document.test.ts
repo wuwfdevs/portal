@@ -70,6 +70,7 @@ const story = (over: Partial<OutboundStory> = {}): OutboundStory => ({
   status: 'published',
   source: 'wuwf',
   originalCdsId: null,
+  migrated: false,
   membersOnly: false,
   format: 'audio',
   partner: false,
@@ -221,6 +222,9 @@ describe('which stories go out', () => {
     expect(sendVerdict(story())).toEqual({ send: true })
     expect(sendVerdict(story({ source: 'npr' })).send).toBe(false)
     expect(sendVerdict(story({ originalCdsId: 'nprx-1' })).send).toBe(false)
+    // A Grove-migrated story is in the network already, as Grove's document: not again under a new id, only under the Grove-era id NPR hands over.
+    expect(sendVerdict(story({ migrated: true })).send).toBe(false)
+    expect(sendVerdict(story({ migrated: true, cdsId: 'g-s123-15973' })).send).toBe(true)
     expect(sendVerdict(story({ status: 'draft' })).send).toBe(false)
     expect(sendVerdict(story({ membersOnly: true })).send).toBe(false)
     expect(sendVerdict(story({ distribution: { ...story().distribution, appeal: true } })).send).toBe(false)

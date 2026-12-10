@@ -14,6 +14,7 @@ export type SendVerdict = { send: true } | { send: false; reason: string }
 export function sendVerdict(story: OutboundStory): SendVerdict {
   if (story.source !== 'wuwf') return { send: false, reason: 'Only WUWF\'s own stories go to NPR.' }
   if (story.originalCdsId) return { send: false, reason: 'This story came from NPR\'s network; it is never sent back.' }
+  if (story.migrated && !story.cdsId) return { send: false, reason: 'Migrated from Grove: its copy in NPR\'s network is the one Grove sent, so it is not sent again under a new id.' }
   if (story.status !== 'published') return { send: false, reason: 'Not published.' }
   if (story.membersOnly) return { send: false, reason: 'Members-only stories are not shared.' }
   if (story.distribution.appeal) return { send: false, reason: 'Appeals and announcements are not shared.' }
@@ -32,7 +33,7 @@ export function defaultDistribution(story: { partner: boolean; membersOnly: bool
   return { share, offerToNprApps: share, featureInNprApps: false }
 }
 
-export type CdsState = { status: 'not-sent' | 'sent' | 'removed' | 'failed' | 'pending' | 'not-eligible' | null; lastSentHash: string | null }
+export type CdsState = { status: 'sent' | 'removed' | 'failed' | 'pending' | 'not-eligible' | 'dry-run' | null; lastSentHash: string | null }
 
 /** What the job owes CDS for this story now: write it, take it down, or nothing. */
 export function desiredAction(story: OutboundStory, state: CdsState): { action: 'put' } | { action: 'delete'; reason: string } | { action: 'none'; reason: string } {

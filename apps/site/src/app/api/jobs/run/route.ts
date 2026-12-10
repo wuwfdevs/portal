@@ -3,14 +3,15 @@ import { getPayload } from 'payload'
 
 // Runs Payload's job queues that have no other runner. Until this existed nothing ran them in a deployment, so a story or page scheduled to
 // publish (or unpublish) at a time never changed: Payload queues `schedulePublish` with a `waitUntil` on its `default` queue and waits for
-// something to run it (`CDS-DISTRIBUTION.md`, section 2). The analytics rollup keeps its own route and queue.
+// something to run it (`CDS-DISTRIBUTION.md`, section 2). It also runs `cds`, the NPR network updates the story hooks queue
+// (`jobs/cdsSync.ts`). The analytics rollup keeps its own route and queue.
 //
 // Called by `vercel.json` every five minutes with `Authorization: Bearer $CRON_SECRET` (the secret every cron here uses); with no secret set
 // it answers 401 to everyone. A job whose time has not come is left for a later run. It answers with counts only.
 export const maxDuration = 300
 
 /** The queues this route drains, in order. A new queue that needs a regular runner is added here. */
-export const RUN_QUEUES = ['default'] as const
+export const RUN_QUEUES = ['default', 'cds'] as const
 
 /** Jobs run per queue per call: enough for a morning of scheduled stories, small enough to finish inside one request. */
 export const JOBS_PER_RUN = 25

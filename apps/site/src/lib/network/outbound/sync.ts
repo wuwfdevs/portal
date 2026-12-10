@@ -1,0 +1,172 @@
+import { buildDocument, documentIdFor, type BuildOptions } from './document'
+import { desiredAction, nprChecklist, type CdsState } from './eligibility'
+import { documentHash } from './hash'
+import type { OutboundMode } from './queue'
+import { storyOf } from './shape'
+import type { OutboundConfig } from './types'
+import { schemaProblems } from './validate'
+import type { CdsWriter } from './writer'
+
+/**
+ * Brings one story's CDS document in step with the story (`CDS-DISTRIBUTION.md`, sections 3 and 6). Orchestration only: the database and CDS
+ * are injected (`syncOne.test.ts` runs it with neither). The sending job calls it; so will the daily sweep.
+ *
+ * - Mode `off`: nothing is read or written.
+ * - Mode `dryRun`: the document is built and checked against NPR's schemas, and the delivery records what would be sent. Nothing reaches CDS.
+ * - Mode `send`: the same, then `PUT` or `DELETE`. An unchanged document is not sent again. A refusal (4xx) is recorded for staff; a server
+ *   error or a timeout throws, so the job retries it.
+ */
+
+export type Delivery = {
+  id?: number | string
+  documentId: string | null
+  status: CdsState['status']
+  lastSentHash: string | null
+}
+
+export type DeliveryUpdate = {
+  documentId?: string | null
+  status: NonNullable<CdsState['status']>
+  lastSentAt?: string
+  lastSentHash?: string | null
+  message: string | null
+  document?: unknown
+}
+
+export interface OutboundStore {
+  /** The story as stored, published state at depth 2, or null when it no longer exists. */
+  loadPost(postId: string): Promise<unknown | null>
+  loadDelivery(where: { postId: string } | { documentId: string }): Promise<Delivery | null>
+  saveDelivery(postId: string | null, existing: Delivery | null, update: DeliveryUpdate): Promise<void>
+}
+
+export type OutboundDeps = {
+  mode: OutboundMode
+  /** Null when the Site settings lack WUWF's service ID or the document prefix. */
+  config: OutboundConfig | null
+  /** Null when there is no write key; required only to send. */
+  writer: CdsWriter | null
+  store: OutboundStore
+  build: BuildOptions
+  now?: () => Date
+}
+
+export type OutboundResult =
+  | { outcome: 'off' | 'not-configured' | 'unchanged' | 'not-eligible' | 'dry-run' | 'sent' | 'removed' | 'refused' | 'invalid' | 'no-key' | 'nothing'; documentId: string | null }
+
+/** Thrown for an answer worth retrying (a server error, a timeout). The job's retries take it from there. */
+export class RetryableCdsError extends Error {}
+
+const summarise = (items: string[], max = 5) => (items.length > max ? [...items.slice(0, max), `and ${items.length - max} more`] : items).join('; ')
+
+function refusal(status: number): string {
+  if (status === 401 || status === 403) return `NPR refused the write key (${status}). Check the key and that its document prefix and services match the Site settings.`
+  return `NPR refused the document (${status}). Check the story; the trial-run document is kept below for comparison.`
+}
+
+export async function syncOne(input: { postId: string; documentId: string | null }, deps: OutboundDeps): Promise<OutboundResult> {
+  if (deps.mode === 'off') return { outcome: 'off', documentId: null }
+  const now = (deps.now ?? (() => new Date()))().toISOString()
+  const { store } = deps
+
+  const post = await store.loadPost(input.postId)
+
+  // The story is gone: take its document down, by the id the delete hook carried.
+  if (!post) {
+    const documentId = input.documentId
+    if (!documentId) return { outcome: 'nothing', documentId: null }
+    const delivery = await store.loadDelivery({ documentId })
+    if (deps.mode === 'dryRun') {
+      await store.saveDelivery(null, delivery, { status: 'removed', message: 'Trial run: the story was deleted, so its document would be taken down.' })
+      return { outcome: 'dry-run', documentId }
+    }
+    if (!deps.writer) return { outcome: 'no-key', documentId }
+    const res = await deps.writer.delete(documentId)
+    if (res.ok || res.status === 404) {
+      await store.saveDelivery(null, delivery, { status: 'removed', lastSentAt: now, message: 'The story was deleted; its document was taken down.' })
+      return { outcome: 'removed', documentId }
+    }
+    if (res.status >= 500 || res.status === 429) throw new RetryableCdsError(`NPR CDS answered ${res.status}.`)
+    await store.saveDelivery(null, delivery, { status: 'failed', message: refusal(res.status) })
+    return { outcome: 'refused', documentId }
+  }
+
+  if (!deps.config) return { outcome: 'not-configured', documentId: null }
+  const config = deps.config
+  const delivery = await store.loadDelivery({ postId: input.postId })
+  const story = storyOf(post, { siteOrigin: config.siteOrigin, cdsId: delivery?.documentId ?? null })
+  const state: CdsState = { status: delivery?.status ?? null, lastSentHash: delivery?.lastSentHash ?? null }
+  const decision = desiredAction(story, state)
+
+  if (decision.action === 'none') {
+    // Never sent and not to be sent. A non-WUWF story gets no row at all; a WUWF one is told why.
+    if (story.source !== 'wuwf' && !delivery) return { outcome: 'not-eligible', documentId: null }
+    if (delivery?.status !== 'not-eligible' || delivery === null) await store.saveDelivery(input.postId, delivery, { status: 'not-eligible', message: decision.reason })
+    return { outcome: 'not-eligible', documentId: delivery?.documentId ?? null }
+  }
+
+  if (decision.action === 'delete') {
+    const documentId = delivery?.documentId ?? documentIdFor(story, config)
+    if (deps.mode === 'dryRun') {
+      await store.saveDelivery(input.postId, delivery, { status: 'not-eligible', message: `Trial run: would take the document down. ${decision.reason}` })
+      return { outcome: 'dry-run', documentId }
+    }
+    if (!deps.writer) return { outcome: 'no-key', documentId }
+    const res = await deps.writer.delete(documentId)
+    if (res.ok || res.status === 404) {
+      await store.saveDelivery(input.postId, delivery, { status: 'removed', lastSentAt: now, lastSentHash: null, message: `Taken down. ${decision.reason}` })
+      return { outcome: 'removed', documentId }
+    }
+    if (res.status >= 500 || res.status === 429) throw new RetryableCdsError(`NPR CDS answered ${res.status}.`)
+    await store.saveDelivery(input.postId, delivery, { status: 'failed', message: refusal(res.status) })
+    return { outcome: 'refused', documentId }
+  }
+
+  // Write.
+  let built
+  try {
+    built = buildDocument(story, config, deps.build)
+  } catch (error) {
+    await store.saveDelivery(input.postId, delivery, { status: 'failed', message: error instanceof Error ? error.message : 'The document could not be built.' })
+    return { outcome: 'invalid', documentId: null }
+  }
+  const problems = schemaProblems(built.document)
+  if (problems.length) {
+    await store.saveDelivery(input.postId, delivery, {
+      documentId: built.id,
+      status: 'failed',
+      message: `Not sent: the document breaks NPR's schemas (${summarise(problems.map((p) => `${p.where} ${p.message}`))}).`,
+      document: built.document,
+    })
+    return { outcome: 'invalid', documentId: built.id }
+  }
+
+  const hash = documentHash(built.document)
+  if (deps.mode === 'send' && delivery?.status === 'sent' && delivery.lastSentHash === hash) return { outcome: 'unchanged', documentId: built.id }
+
+  const notes = [...built.notes]
+  if (story.distribution.offerToNprApps) {
+    const { headlines, listening } = nprChecklist(story, built.body.wordCount)
+    const missing = headlines.filter((c) => !c.ok).map((c) => c.label.toLowerCase())
+    if (missing.length) notes.push(`NPR's local headlines also want: ${missing.join('; ')}.`)
+    if (story.audio && listening.some((c) => !c.ok)) notes.push(`The NPR app's listening mix also wants: ${listening.filter((c) => !c.ok).map((c) => c.label.toLowerCase()).join('; ')}.`)
+  }
+  const message = notes.length ? notes.join(' ') : null
+
+  if (deps.mode === 'dryRun') {
+    await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'dry-run', lastSentHash: hash, message, document: built.document })
+    return { outcome: 'dry-run', documentId: built.id }
+  }
+  if (!deps.writer) {
+    await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'pending', message: 'Waiting for the site\'s NPR write key.', document: built.document })
+    return { outcome: 'no-key', documentId: built.id }
+  }
+  const res = await deps.writer.put(built.id, built.document)
+  if (res.ok) {
+    await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'sent', lastSentAt: now, lastSentHash: hash, message, document: built.document })
+    return { outcome: 'sent', documentId: built.id }
+  }
+  if (res.status >= 500 || res.status === 429) throw new RetryableCdsError(`NPR CDS answered ${res.status}.`)
+  await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'failed', message: refusal(res.status), document: built.document })
+  return { outcome: 'refused', documentId: built.id }
+}

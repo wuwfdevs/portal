@@ -57,7 +57,7 @@ const tpl = (set: TemplateSetId): NavItem => ({ kind: 'template', slug: 'pages',
 export const ADMIN_NAV: readonly NavGroup[] = [
   {
     label: 'Stories',
-    items: [c('posts'), c('clips'), c('network-items'), c('network-sources')],
+    items: [c('posts'), c('clips'), c('network-items'), c('network-sources'), c('cds-deliveries')],
   },
   {
     // The coded pages leave this list as they move into `pages` (PAGE-BLOCKS.md phases 4 to 7); the home page went 2026-11-21 and the three hubs on 2026-11-23: nothing is left.

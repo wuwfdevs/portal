@@ -67,6 +67,11 @@ export type OutboundStory = {
   source: 'wuwf' | 'npr' | 'wire'
   /** Set on a story that came from CDS: never sent back. */
   originalCdsId: string | null
+  /**
+   * Migrated from Grove (`legacy.groveId`). Its copy in CDS is the document Grove wrote, so it is not sent under a new id (that would put it
+   * in the network twice); it goes out only under the Grove-era id, once NPR lets the site take that document over (section 7).
+   */
+  migrated: boolean
   membersOnly: boolean
   format: 'web' | 'audio' | 'video' | 'live'
   /** A partner's reporting published under its own identity is theirs to send, not ours. */

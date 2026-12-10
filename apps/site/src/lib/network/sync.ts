@@ -1,6 +1,6 @@
 import { extractResources, parseDocumentsResponse } from './cds'
 import { buildNewStoriesQuery, buildRecheckQueries, CDS_MAX_WINDOW, classifyRecheck, nextCursor, type SourceFinder } from './poll'
-import type { NetworkCandidate } from './types'
+import type { NetworkCandidate, OwnIdentity } from './types'
 
 /**
  * One poll of one source. Pure orchestration: CDS and the database are injected, so it is tested without either (`sync.test.ts`).
@@ -53,6 +53,8 @@ export type SyncDeps = {
   maxPages?: number
   /** How many held stories one run re-checks. */
   recheckLimit?: number
+  /** WUWF's own service and prefixes: documents of ours are skipped, never stored. */
+  own?: OwnIdentity
 }
 
 export type SyncResult = {
@@ -62,6 +64,8 @@ export type SyncResult = {
   restricted: number
   malformed: number
   notStory: number
+  /** WUWF's own documents skipped. */
+  own: number
   gone: number
   takenDown: number
   cursor: Date
@@ -85,6 +89,7 @@ export async function syncSource(source: SourceToSync, deps: SyncDeps): Promise<
     restricted: 0,
     malformed: 0,
     notStory: 0,
+    own: 0,
     gone: 0,
     takenDown: 0,
     cursor: since,
@@ -100,7 +105,8 @@ export async function syncSource(source: SourceToSync, deps: SyncDeps): Promise<
     let reachedCeiling = false
     for (let page = 0; page < maxPages; page += 1) {
       const body = await deps.cds.get(buildNewStoriesQuery(source.finder, { since, offset: page * PAGE, limit: PAGE }))
-      const parsed = parseDocumentsResponse(body, now)
+      const parsed = parseDocumentsResponse(body, now, deps.own)
+      result.own += parsed.own
       result.restricted += parsed.restricted
       result.malformed += parsed.malformed
       result.notStory += parsed.notStory
@@ -129,7 +135,7 @@ export async function syncSource(source: SourceToSync, deps: SyncDeps): Promise<
     const held = (await deps.store.heldIds(source.id, deps.recheckLimit ?? 200)).filter((id) => !justFound.has(id))
     if (held.length > 0) {
       const answers = []
-      for (const query of buildRecheckQueries(held)) answers.push(parseDocumentsResponse(await deps.cds.get(query), now))
+      for (const query of buildRecheckQueries(held)) answers.push(parseDocumentsResponse(await deps.cds.get(query), now, deps.own))
       const outcome = classifyRecheck(held, answers)
       if (outcome.present.length > 0) {
         const refreshed = await deps.store.upsertCandidates(source.id, outcome.present, now)

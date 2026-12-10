@@ -1,4 +1,4 @@
-import type { AudioSkipReason, CandidateAudio, CandidateImage, NetworkCandidate, ParsedDocuments } from './types'
+import type { AudioSkipReason, CandidateAudio, CandidateImage, NetworkCandidate, OwnIdentity, ParsedDocuments } from './types'
 
 /**
  * Reads a CDS `GET /v1/documents` response into network candidates. Pure: no fetch, no Payload.
@@ -138,8 +138,24 @@ function isStoryDocument(doc: Rec): boolean {
   return doc.profiles.filter(isRecord).some((p) => /\/profiles\/story$/.test(str(p.href) ?? ''))
 }
 
-export function parseDocumentsResponse(body: unknown, now: Date = new Date()): ParsedDocuments {
-  const result: ParsedDocuments = { candidates: [], restricted: 0, notStory: 0, malformed: 0, seenIds: [], restrictedIds: [], newestPublishedAt: null }
+/**
+ * Whether a document is WUWF's own: owned by one of our services, or under our document prefix, or under the prefix Grove used for us
+ * (`g-<service>-`, NPR's highlight example `g-s1-g-s252-100-highlight`). A story the site sends to CDS must never come back in as a network
+ * story (`CDS-DISTRIBUTION.md`, section 2), whatever source finds it (a statewide collection we are filed in, a source misconfigured with our
+ * own service). A highlight of ours (`...-highlight`, owned by NPR) is NPR's curation of our story, and is skipped too.
+ */
+export function isOwnDocument(doc: Rec, own: OwnIdentity | undefined): boolean {
+  if (!own || (own.serviceIds.length === 0 && own.documentPrefixes.length === 0)) return false
+  const id = (str(doc.id) ?? '').toLowerCase()
+  const prefixes = [...own.documentPrefixes.map((p) => `${p.toLowerCase()}-`), ...own.serviceIds.map((s) => `g-${s.toLowerCase()}-`)]
+  if (prefixes.some((p) => id.startsWith(p))) return true
+  if (own.serviceIds.some((s) => id.startsWith(`g-s1-g-${s.toLowerCase()}-`))) return true
+  const owners = linkHrefs(doc.owners).map(serviceIdFromHref)
+  return owners.some((s) => s !== null && own.serviceIds.includes(s))
+}
+
+export function parseDocumentsResponse(body: unknown, now: Date = new Date(), own?: OwnIdentity): ParsedDocuments {
+  const result: ParsedDocuments = { candidates: [], restricted: 0, notStory: 0, malformed: 0, seenIds: [], restrictedIds: [], newestPublishedAt: null, own: 0 }
   for (const raw of extractResources(body)) {
     if (!isRecord(raw)) {
       result.malformed += 1
@@ -155,6 +171,10 @@ export function parseDocumentsResponse(body: unknown, now: Date = new Date()): P
     }
     if (!isStoryDocument(raw)) {
       result.notStory += 1
+      continue
+    }
+    if (isOwnDocument(raw, own)) {
+      result.own += 1
       continue
     }
     result.seenIds.push(cdsId)

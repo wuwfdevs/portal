@@ -66,4 +66,9 @@ export type ParsedDocuments = {
    * page of restricted stories still moves the cursor forward and cannot block the stories behind it.
    */
   newestPublishedAt: string | null
+  /** WUWF's own documents (owned by our service, or under our prefix or Grove's for us): skipped, so a story we send never comes back as a network story. */
+  own: number
 }
+
+/** Who "we" are in CDS, so the poll can skip our own documents. Empty means nothing is skipped (the settings are not filled in yet). */
+export type OwnIdentity = { serviceIds: string[]; documentPrefixes: string[] }

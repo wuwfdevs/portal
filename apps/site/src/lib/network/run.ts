@@ -3,7 +3,9 @@ import type { Payload } from 'payload'
 import { isServiceId, type SourceFinder } from './poll'
 import { deleteStaleNewItems, payloadSyncStore, SYSTEM_CONTEXT } from './payload-store'
 import { retentionCutoffs } from './retention'
+import { outboundSettingsOf } from './outbound/payload-store'
 import { syncSource, type CdsReader, type SourceToSync, type SyncResult } from './sync'
+import type { OwnIdentity } from './types'
 
 /**
  * Polls every active network source once, then clears out old waiting stories. What the scheduler calls (`app/api/network/poll`).
@@ -61,6 +63,9 @@ export async function runNetworkPoll(payload: Payload, cds: CdsReader | null, no
   const sources = (await payload.find({ collection: 'network-sources', where: { active: { equals: true } }, limit: 200, pagination: false, depth: 0, overrideAccess: true })).docs as unknown as SourceDoc[]
   const store = payloadSyncStore(payload)
   const summaries: SourceSummary[] = []
+  // Our own documents are never taken in as network stories (`CDS-DISTRIBUTION.md`, section 2).
+  const settings = outboundSettingsOf(await payload.findGlobal({ slug: 'site-settings', depth: 0, overrideAccess: true }))
+  const own: OwnIdentity = { serviceIds: settings.serviceId ? [settings.serviceId] : [], documentPrefixes: settings.documentPrefix ? [settings.documentPrefix] : [] }
 
   for (const source of sources) {
     const finder = finderOf(source)
@@ -69,7 +74,7 @@ export async function runNetworkPoll(payload: Payload, cds: CdsReader | null, no
       continue
     }
     const input: SourceToSync = { id: source.id, name: source.name, finder, mode: source.mode, cursor: source.poll?.cursor ? new Date(source.poll.cursor) : null }
-    const result = await syncSource(input, { cds, store, now: () => now })
+    const result = await syncSource(input, { cds, store, now: () => now, own })
     summaries.push(summarise(source.name, result))
     await payload.update({
       collection: 'network-sources',

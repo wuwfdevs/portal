@@ -1,6 +1,7 @@
 # Sending WUWF's journalism to NPR's CDS: architectural assessment
 
-**Status: discovery and design. Nothing here is built, and nothing has been written to CDS** (2026-12-10). This answers the design brief
+**Status: phase 1 is built, and nothing has been written to CDS** (2026-12-10; see "What is built" below). Sending is off in Site settings,
+the site has no write key, and the owner has not decided to send. This answers the design brief
 "NPR CDS Integration: Architectural Context and Design Brief" (owner, 2026-12-09). The inbound side, which is built, is `ROADMAP.md` →
 *Network content*; rules for it are in `CLAUDE.md`. This document is about the outbound side and about the continuity of what Grove sends today.
 
@@ -30,6 +31,37 @@ Each claim carries one of these labels:
 Everything about how Grove shapes WUWF's documents is therefore inference until the audit runs. NPR's prose docs were first read for this on
 2026-12-10, after the first draft. They confirmed the write rules, answered the NPR app questions and corrected one earlier belief: stations
 *can* get change notifications (below).
+
+## What is built (2026-12-10)
+
+Phase 1 of the plan (section 11), on branch `claude/optimistic-brown-un049l`. **Nothing reaches CDS** until three things are true: Site
+settings → "Sharing with public radio" says **Send to NPR**, the server has `NPR_CDS_WRITE_TOKEN` and `NPR_CDS_WRITE_BASE`, and the service ID
+and prefix are filled in. With the setting on **Trial run**, every document is built, checked against NPR's schemas and recorded, and nothing
+is sent.
+
+| Piece | Where |
+|---|---|
+| The job runner: drains Payload's `default` queue (scheduled publishing, which never fired before) and `cds` every five minutes | `app/api/jobs/run`, `vercel.json` |
+| The converter: story → CDS document, body from the Lexical tree, link-backs for what cannot travel | `lib/network/outbound/document.ts`, `body.ts`, `shape.ts` |
+| NPR's schemas, vendored, and a validator (Ajv) the tests and the trial run use | `lib/network/outbound/schemas/` (refresh: `node scripts/cds/fetch-schemas.mjs`), `validate.ts` |
+| Who goes out, the defaults, NPR's documented minimums | `lib/network/outbound/eligibility.ts` |
+| One story kept in step (off / trial run / send; skip unchanged; 4xx recorded; 5xx retried) | `lib/network/outbound/sync.ts`, `jobs/cdsSync.ts` |
+| The write client (its own key and address, no default address) | `lib/network/outbound/writer.ts` |
+| Story fields: "Share with public radio" group, "Last changed for readers" | `fields/distribution.ts`, `hooks/distribution.ts` |
+| What was sent, per story, in its own collection (so the job never saves a story over an editor's draft) | `collections/Network/CdsDeliveries.ts` (Stories → NPR network deliveries; a join on each story) |
+| "May other stations republish this?" on pictures and audio; NPR's wide (1200 × 675) and square (1080) crops | `fields/republishRights.ts`, `lib/network/outbound/rights.ts`, `collections/Media.ts` |
+| Site settings: sending mode, WUWF's service ID, the document prefix | `globals/SiteSettings.ts` (`cds`) |
+| The inbound poll skips WUWF's own documents (our service, our prefix, Grove's `g-<service>-`, a highlight of ours) | `lib/network/cds.ts` (`isOwnDocument`) |
+| Migration: `20261119_031424_cds_outbound_columns` (the DDL, sorted early, `IF NOT EXISTS`) and `20261210_170246_cds_outbound` (the snapshot) | `src/migrations` |
+
+**A story migrated from Grove is not sent** (`legacy.groveId` set and no `cds.legacyId`): its copy in the network is the document Grove
+wrote, and sending it under `wuwf-<id>` would put it there twice. It goes out only under its Grove-era ID, once NPR allows the site to take
+that document over and the audit has recorded the ID (section 7; phase 4, not built: recording `cds.legacyId` alone sends nothing).
+
+**Not built yet:** the editor's checklist beside the switch (the delivery's message lists what NPR's placements still want); the daily
+reconciliation sweep (section 3); string collection IDs for inbound sources; regenerating the two new crops for pictures already in the
+library (a picture uploaded before this has neither, so the checklist reports it); reading an audio file's length on upload; the Grove-era
+ID mapping (needs the audit). **Owner decisions are still open** (section 11, phase 0); building did not decide them.
 
 ## 1. What we know
 
@@ -482,12 +514,12 @@ Send to Member Partnership, continuing case 03169050:
   - the media rights rule
   - option 1 for the archive
 
-**Phase 1: built and tested, offline.**
-- Configuration: WUWF service ID and prefix as publisher-only Site settings; `NPR_CDS_WRITE_TOKEN` and `NPR_CDS_API_BASE` as environment
+**Phase 1: built and tested, offline** (built 2026-12-10 except where marked; see "What is built").
+- Configuration: WUWF service ID and prefix as Site settings (`settings.manage`); `NPR_CDS_WRITE_TOKEN` and `NPR_CDS_WRITE_BASE` as environment
   variables.
 - The serializer, tested against real documents and NPR's schemas.
 - The Distribution fields, `editorialModifiedAt` and the media rights field (one migration, applied to staging).
-- The circularity fixes to the inbound poll (skip our own service and prefixes; allow string collection IDs).
+- The circularity fixes to the inbound poll (skip our own service and prefixes: built; allow string collection IDs: not yet).
 - **The job runner**, a cron route that drains Payload's queue, which also makes scheduled publishing work.
 - A **dry-run mode** that builds and validates documents and records what it would send.
 
