@@ -8694,6 +8694,7 @@ export interface TaskCdsSync {
   input: {
     postId: string;
     documentId?: string | null;
+    force?: boolean | null;
   };
   output: {
     outcome: string;

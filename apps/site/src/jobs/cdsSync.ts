@@ -5,7 +5,7 @@ import { CDS_QUEUE, CDS_TASK } from '@/lib/network/outbound/queue'
 export { CDS_QUEUE }
 
 type Io = {
-  input: { postId: string; documentId?: string | null }
+  input: { postId: string; documentId?: string | null; force?: boolean | null }
   output: { outcome: string; documentId: string }
 }
 
@@ -23,6 +23,8 @@ export const cdsSyncTask: TaskConfig<Io> = {
   inputSchema: [
     { name: 'postId', type: 'text', required: true },
     { name: 'documentId', type: 'text' },
+    // Set by the daily sweep for a document NPR no longer holds: send it even though it has not changed.
+    { name: 'force', type: 'checkbox' },
   ],
   outputSchema: [
     { name: 'outcome', type: 'text', required: true },
@@ -32,7 +34,7 @@ export const cdsSyncTask: TaskConfig<Io> = {
     // Imported here, not at the top: the Payload CLI loads this file through the config.
     const { outboundDeps } = await import('@/lib/network/outbound/payload-store')
     const { syncOne } = await import('@/lib/network/outbound/sync')
-    const result = await syncOne({ postId: input.postId, documentId: input.documentId ?? null }, await outboundDeps(req.payload))
+    const result = await syncOne({ postId: input.postId, documentId: input.documentId ?? null, force: input.force === true }, await outboundDeps(req.payload))
     return { output: { outcome: result.outcome, documentId: result.documentId ?? '' } }
   },
 }

@@ -52,14 +52,15 @@ is sent.
 | "May other stations republish this?" on pictures and audio; NPR's wide (1200 × 675) and square (1080) crops | `fields/republishRights.ts`, `lib/network/outbound/rights.ts`, `collections/Media.ts` |
 | Site settings: sending mode, WUWF's service ID, the document prefix | `globals/SiteSettings.ts` (`cds`) |
 | The inbound poll skips WUWF's own documents (our service, our prefix, Grove's `g-<service>-`, a highlight of ours) | `lib/network/cds.ts` (`isOwnDocument`) |
+| The editor's checklist beside the switch: shared or not and why, NPR's conditions for Local Headlines and the listening mix, what travels as a link back, the last delivery | `components/admin/NprChecklist`, `collections/Posts/nprChecklistEndpoint.ts`, `lib/network/outbound/checklist.ts` |
+| The daily sweep: re-queues any story whose document is out of step (a changed picture, a bulk save, a failed job), takes down a deleted story's document, and, when sending, re-sends a document CDS no longer holds | `app/api/cds/sweep` (08:40 UTC), `lib/network/outbound/sweep.ts`, `payloadSweepStore` |
 | Migration: `20261119_031424_cds_outbound_columns` (the DDL, sorted early, `IF NOT EXISTS`) and `20261210_170246_cds_outbound` (the snapshot) | `src/migrations` |
 
 **A story migrated from Grove is not sent** (`legacy.groveId` set and no `cds.legacyId`): its copy in the network is the document Grove
 wrote, and sending it under `wuwf-<id>` would put it there twice. It goes out only under its Grove-era ID, once NPR allows the site to take
 that document over and the audit has recorded the ID (section 7; phase 4, not built: recording `cds.legacyId` alone sends nothing).
 
-**Not built yet:** the editor's checklist beside the switch (the delivery's message lists what NPR's placements still want); the daily
-reconciliation sweep (section 3); string collection IDs for inbound sources; regenerating the two new crops for pictures already in the
+**Not built yet:** string collection IDs for inbound sources; regenerating the two new crops for pictures already in the
 library (a picture uploaded before this has neither, so the checklist reports it); reading an audio file's length on upload; the Grove-era
 ID mapping (needs the audit).
 

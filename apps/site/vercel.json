@@ -20,6 +20,10 @@
     {
       "path": "/api/analytics/rollup",
       "schedule": "20 9 * * *"
+    },
+    {
+      "path": "/api/cds/sweep",
+      "schedule": "40 8 * * *"
     }
   ]
 }

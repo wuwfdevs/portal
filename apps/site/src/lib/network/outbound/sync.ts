@@ -64,7 +64,10 @@ function refusal(status: number): string {
   return `NPR refused the document (${status}). Check the story; the trial-run document is kept below for comparison.`
 }
 
-export async function syncOne(input: { postId: string; documentId: string | null }, deps: OutboundDeps): Promise<OutboundResult> {
+/** What the sweep (`sweep.ts`) and the job hand in: the story, the id a delete carried, and `force` to send an unchanged document again. */
+export type SyncInput = { postId: string; documentId: string | null; force?: boolean }
+
+export async function syncOne(input: SyncInput, deps: OutboundDeps): Promise<OutboundResult> {
   if (deps.mode === 'off') return { outcome: 'off', documentId: null }
   const now = (deps.now ?? (() => new Date()))().toISOString()
   const { store } = deps
@@ -142,7 +145,8 @@ export async function syncOne(input: { postId: string; documentId: string | null
   }
 
   const hash = documentHash(built.document)
-  if (deps.mode === 'send' && delivery?.status === 'sent' && delivery.lastSentHash === hash) return { outcome: 'unchanged', documentId: built.id }
+  // An unchanged document is not sent again, unless the sweep found it missing from CDS (`force`).
+  if (deps.mode === 'send' && !input.force && delivery?.status === 'sent' && delivery.lastSentHash === hash) return { outcome: 'unchanged', documentId: built.id }
 
   const notes = [...built.notes]
   if (story.distribution.offerToNprApps) {
@@ -169,4 +173,25 @@ export async function syncOne(input: { postId: string; documentId: string | null
   if (res.status >= 500 || res.status === 429) throw new RetryableCdsError(`NPR CDS answered ${res.status}.`)
   await store.saveDelivery(input.postId, delivery, { documentId: built.id, status: 'failed', message: refusal(res.status), document: built.document })
   return { outcome: 'refused', documentId: built.id }
+}
+
+/**
+ * Whether the story owes CDS anything now: the question the daily sweep asks of every candidate, answered without writing anything. True when
+ * `syncOne` would change what CDS holds or what the delivery records; false when they are in step (and always when sharing is off).
+ */
+export function owesWork(post: unknown, delivery: Delivery | null, deps: Pick<OutboundDeps, 'mode' | 'config' | 'build'>): boolean {
+  if (deps.mode === 'off' || !deps.config) return false
+  const story = storyOf(post, { siteOrigin: deps.config.siteOrigin, cdsId: delivery?.documentId ?? null })
+  const decision = desiredAction(story, { status: delivery?.status ?? null, lastSentHash: delivery?.lastSentHash ?? null })
+  if (decision.action === 'delete') return true
+  if (decision.action === 'none') return delivery !== null && delivery.status !== 'not-eligible' && delivery.status !== 'removed'
+  let hash: string
+  try {
+    hash = documentHash(buildDocument(story, deps.config, deps.build).document)
+  } catch {
+    // A story that cannot be built is recorded as failed by the job; asking again daily is how a fixed story gets through.
+    return true
+  }
+  const settled = deps.mode === 'send' ? 'sent' : 'dry-run'
+  return !(delivery?.status === settled && delivery.lastSentHash === hash)
 }

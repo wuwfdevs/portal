@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { RetryableCdsError, syncOne, type Delivery, type DeliveryUpdate, type OutboundDeps } from './sync'
+import { owesWork, RetryableCdsError, syncOne, type Delivery, type DeliveryUpdate, type OutboundDeps } from './sync'
+import { sweep, type SweepStore } from './sweep'
+import type { SyncInput } from './sync'
 import type { CdsWriter } from './writer'
 
 const config = { serviceId: 's123', documentPrefix: 'wuwf', siteOrigin: 'https://www.wuwf.org', organizationApi: 'https://stage-organization.api.npr.org' }
@@ -31,6 +33,10 @@ function harness(opts: { post?: unknown; delivery?: Delivery | null; status?: nu
     async delete(id) {
       calls.push(`DELETE ${id}`)
       return { ok: (opts.status ?? 204) < 300, status: opts.status ?? 204 }
+    },
+    async held(ids) {
+      calls.push(`GET ${ids.join(',')}`)
+      return { ok: true, status: 200, held: new Set(ids) }
     },
   }
   const deps: OutboundDeps = {
@@ -75,6 +81,9 @@ describe('keeping one story in step with CDS', () => {
     const again = harness({ delivery: { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash } })
     expect((await syncOne({ postId: '42', documentId: null }, again.deps)).outcome).toBe('unchanged')
     expect(again.calls).toEqual([])
+    // The sweep found it missing from CDS: send it again although it has not changed.
+    expect((await syncOne({ postId: '42', documentId: null, force: true }, again.deps)).outcome).toBe('sent')
+    expect(again.calls).toEqual(['PUT wuwf-42'])
   })
 
   it('takes a sent story down when it is unpublished or sharing is turned off', async () => {
@@ -117,5 +126,73 @@ describe('keeping one story in step with CDS', () => {
     const noConfig = harness()
     noConfig.deps.config = null
     expect((await syncOne({ postId: '42', documentId: null }, noConfig.deps)).outcome).toBe('not-configured')
+  })
+})
+
+describe('the daily sweep', () => {
+  const sentHash = async () => {
+    const h = harness()
+    await syncOne({ postId: '42', documentId: null }, h.deps)
+    return h.saved[0].update.lastSentHash ?? null
+  }
+
+  it('says a story is in step only when what was last sent is what would be sent now', async () => {
+    const h = harness()
+    const hash = await sentHash()
+    expect(owesWork(post(), null, h.deps)).toBe(true)
+    expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, h.deps)).toBe(false)
+    expect(owesWork(post({ title: 'County approves the bay plan, 4-1' }), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, h.deps)).toBe(true)
+    // In a trial run the record to match is the trial run's.
+    expect(owesWork(post(), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, harness({ mode: 'dryRun' }).deps)).toBe(true)
+    // Left the rules after it was sent: a take-down is owed. Never sent and not eligible: nothing.
+    expect(owesWork(post({ membersOnly: true }), { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash }, h.deps)).toBe(true)
+    expect(owesWork(post({ membersOnly: true }), null, h.deps)).toBe(false)
+    expect(owesWork(post(), null, harness({ mode: 'off' }).deps)).toBe(false)
+  })
+
+  function store(over: Partial<{ candidates: string[]; orphans: string[]; sent: { postId: string; documentId: string }[] }> = {}) {
+    const queued: SyncInput[] = []
+    const s: SweepStore = {
+      async *candidates() {
+        yield* over.candidates ?? []
+      },
+      orphans: async () => over.orphans ?? [],
+      async *sent() {
+        if (over.sent?.length) yield over.sent
+      },
+      queue: async (input) => {
+        queued.push(input)
+      },
+    }
+    return { s, queued }
+  }
+
+  it('queues what is owed, the take-down of a deleted story, and a document CDS no longer holds', async () => {
+    const hash = await sentHash()
+    const h = harness({ delivery: { id: 1, documentId: 'wuwf-42', status: 'sent', lastSentHash: hash } })
+    h.deps.writer = { ...h.deps.writer!, held: async (ids) => ({ ok: true, status: 200, held: new Set(ids.filter((id) => id !== 'wuwf-43')) }) }
+    const { s, queued } = store({ candidates: ['42'], orphans: ['wuwf-7'], sent: [{ postId: '42', documentId: 'wuwf-42' }, { postId: '43', documentId: 'wuwf-43' }] })
+    const result = await sweep(h.deps, s)
+    expect(queued).toEqual([
+      { postId: 'deleted:wuwf-7', documentId: 'wuwf-7' },
+      { postId: '43', documentId: null, force: true },
+    ])
+    expect(result).toEqual({ status: 'swept', checked: 1, queued: 2, orphans: 1, missing: 1, heldCheck: 'done' })
+  })
+
+  it('sends nothing again when CDS cannot say what it holds, and does nothing while sharing is off', async () => {
+    const h = harness()
+    h.deps.writer = { ...h.deps.writer!, held: async () => ({ ok: false, status: 503 }) }
+    const { s, queued } = store({ sent: [{ postId: '43', documentId: 'wuwf-43' }] })
+    expect(await sweep(h.deps, s)).toMatchObject({ heldCheck: 'failed', missing: 0 })
+    expect(queued).toEqual([])
+    expect(await sweep(harness({ mode: 'off' }).deps, store({ candidates: ['42'] }).s)).toEqual({ status: 'off' })
+  })
+
+  it('does not ask CDS anything in a trial run', async () => {
+    const h = harness({ mode: 'dryRun' })
+    const { s } = store({ sent: [{ postId: '43', documentId: 'wuwf-43' }] })
+    expect(await sweep(h.deps, s)).toMatchObject({ heldCheck: 'skipped' })
+    expect(h.calls).toEqual([])
   })
 })

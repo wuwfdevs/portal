@@ -137,4 +137,24 @@ describe('sharing a story with public radio', () => {
     expect(body.checklist.listening).toBeNull()
     expect(JSON.stringify(body)).not.toContain('"document"')
   })
+
+  it('the daily sweep queues what a bulk save left behind, and nothing for a story in step', async () => {
+    const { outboundDeps, payloadSweepStore } = await import('@/lib/network/outbound/payload-store')
+    const { sweep } = await import('@/lib/network/outbound/sweep')
+    const doc = await story({ title: `Sweep ${run}` })
+    await runFor(doc.id)
+    expect(await delivery(doc.id)).toMatchObject({ status: 'dry-run' })
+
+    const before = await sweep(await outboundDeps(payload), payloadSweepStore(payload))
+    expect(before.status).toBe('swept')
+    expect(await waiting(doc.id)).toHaveLength(0)
+
+    // A bulk save (the importer, a repair) queues nothing; the sweep finds the change.
+    await payload.update({ collection: 'posts', id: doc.id, overrideAccess: true, context: { ...ctx, disableEmbedding: true }, data: { dek: 'Changed in bulk.' } as never })
+    expect(await waiting(doc.id)).toHaveLength(0)
+    await sweep(await outboundDeps(payload), payloadSweepStore(payload))
+    expect(await waiting(doc.id)).toHaveLength(1)
+    await runFor(doc.id)
+    expect(((await delivery(doc.id))!.document as Record<string, unknown>).teaser).toBe('Changed in bulk.')
+  })
 })
