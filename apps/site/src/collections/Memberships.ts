@@ -54,7 +54,7 @@ const claimOnSave: CollectionBeforeChangeHook = async ({ data, originalDoc, req 
  */
 export const Memberships: CollectionConfig = {
   slug: 'memberships',
-  labels: { singular: "Members' listening", plural: "Members' listening" },
+  labels: { singular: 'Membership', plural: 'Memberships' },
   access: { read: staff, create: staff, update: staff, delete: staff },
   admin: {
     useAsTitle: 'name',

@@ -11,12 +11,15 @@ import { fileURLToPath } from 'url'
 import { anyone } from '../access/anyone'
 import { requireAnyPermission, requirePermission } from '../access/permissions'
 import { republishRightsField } from '../fields/republishRights'
+import { legacyBox } from '../fields/legacy'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  // Staff call the library's images pictures (the Audio and Video libraries sit beside it).
+  labels: { singular: 'Picture', plural: 'Pictures' },
   folders: true,
   access: {
     // Corporate support may add pictures (a sponsor's artwork for a placement); changing or deleting what is in the library stays with editorial staff.
@@ -58,12 +61,7 @@ export const Media: CollectionConfig = {
         },
       }),
     },
-    {
-      name: 'legacy',
-      type: 'group',
-      label: 'From Grove',
-      admin: { position: 'sidebar', description: 'Set by the migration. Leave empty for new work.' },
-      fields: [
+    legacyBox([
         {
           name: 'sourceUrl',
           type: 'text',
@@ -75,8 +73,7 @@ export const Media: CollectionConfig = {
               'The address this file was copied from. The import matches on it, so a picture used in many stories is stored once and a re-run cannot duplicate it. Cannot be changed once set.',
           },
         },
-      ],
-    },
+      ]),
   ],
   upload: {
     // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload

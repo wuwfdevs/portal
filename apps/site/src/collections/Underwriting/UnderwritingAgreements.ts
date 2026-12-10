@@ -44,6 +44,15 @@ export const UnderwritingAgreements: CollectionConfig = {
       ],
     },
     {
+      // The term decides which work carries the line, so it sits with the kind, not in the sidebar.
+      type: 'row',
+      fields: [
+        { name: 'startsOn', type: 'date', required: true, admin: { ...dateOnly, width: '35%' } },
+        { name: 'endsOn', type: 'date', admin: { ...dateOnly, width: '35%', description: 'Leave empty for an open-ended term.' } },
+        { name: 'active', type: 'checkbox', defaultValue: true, admin: { width: '30%' } },
+      ],
+    },
+    {
       name: 'text',
       type: 'textarea',
       required: true,
@@ -61,13 +70,6 @@ export const UnderwritingAgreements: CollectionConfig = {
       access: { update: () => false, create: () => false },
       admin: { readOnly: true, position: 'sidebar', description: 'Increases each time the wording changes.' },
     },
-    { name: 'startsOn', type: 'date', required: true, admin: { ...dateOnly, position: 'sidebar' } },
-    {
-      name: 'endsOn',
-      type: 'date',
-      admin: { ...dateOnly, position: 'sidebar', description: 'Leave empty for an open-ended term.' },
-    },
-    { name: 'active', type: 'checkbox', defaultValue: true, admin: { position: 'sidebar' } },
     {
       name: 'formats',
       type: 'select',

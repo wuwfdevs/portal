@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { bannerFor, bannerOf } from './index'
+import { bannerFor, bannerOf, bannerState } from './index'
 
 const on = { active: true, headline: 'Shelters open at noon' }
 
@@ -44,5 +44,15 @@ describe('bannerFor: a banner is drawn in one place only', () => {
   it('draws nothing when there is no banner', () => {
     expect(bannerFor(null, 'layout')).toBeNull()
     expect(bannerFor(null, 'home-page')).toBeNull()
+  })
+})
+
+describe('bannerState', () => {
+  it('reads off unless the banner would be drawn, and says where it shows', () => {
+    expect(bannerState(null)).toEqual({ on: false, text: 'Off' })
+    expect(bannerState({ active: true, headline: '  ' })).toEqual({ on: false, text: 'Off' })
+    expect(bannerState({ active: false, headline: 'Storm' })).toEqual({ on: false, text: 'Off' })
+    expect(bannerState({ active: true, headline: 'Storm', scope: 'all' })).toEqual({ on: true, text: 'On: every page' })
+    expect(bannerState({ active: true, headline: 'Storm', scope: 'home' })).toEqual({ on: true, text: 'On: home page' })
   })
 })

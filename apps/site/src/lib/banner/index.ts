@@ -67,3 +67,13 @@ export function bannerFor(banner: BannerData | null, place: 'home-page' | 'layou
   if (!banner) return null
   return place === 'layout' ? (banner.scope === 'all' ? banner : null) : banner.scope === 'home' ? banner : null
 }
+
+/**
+ * The banner's state in a few words, for the admin's pinned sidebar link: whether readers see it and where. "On" only when `bannerOf` would draw
+ * it, so a banner switched on with no headline reads "Off", which is what readers see.
+ */
+export function bannerState(fields: BannerFields | null | undefined): { on: boolean; text: string } {
+  const banner = bannerOf(fields)
+  if (!banner) return { on: false, text: 'Off' }
+  return { on: true, text: banner.scope === 'all' ? 'On: every page' : 'On: home page' }
+}

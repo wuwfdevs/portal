@@ -4,6 +4,7 @@ import { requirePermission, userCan } from '../../access/permissions'
 import { bodyEditor } from '../../fields/bodyEditor'
 import { restrictedBlocksGuard } from '../../hooks/restrictedBlocksGuard'
 import { ensureAnchor, markEdited, revalidateUpdate, revalidateUpdateDelete } from './hooks'
+import { legacyBox } from '../../fields/legacy'
 
 /**
  * The public sees an update only while its blog is published; staff who can write content see every one. (A relationship
@@ -57,13 +58,7 @@ export const LiveUpdates: CollectionConfig = {
       index: true,
       admin: { position: 'sidebar', description: 'The part of the address after # that links straight to this update. Made from the headline; it never changes by itself.' },
     },
-    {
-      name: 'legacy',
-      type: 'group',
-      label: 'From Grove',
-      admin: { position: 'sidebar', description: 'Set by the migration. Leave empty for new work.' },
-      fields: [{ name: 'postId', type: 'text', unique: true, index: true, access: { update: () => false }, admin: { description: 'Grove\'s id for this update. Fixed once set; a re-run matches on it.' } }],
-    },
+    legacyBox([{ name: 'postId', type: 'text', unique: true, index: true, access: { update: () => false }, admin: { description: 'Grove\'s id for this update. Fixed once set; a re-run matches on it.' } }]),
   ],
   hooks: {
     beforeValidate: [ensureAnchor],

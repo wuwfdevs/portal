@@ -1,6 +1,6 @@
 import type { TemplateSetId } from '@/lib/page-sets/registry'
 import { recordPageField } from '@/fields/recordPage'
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionConfig, Field } from 'payload'
+import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionConfig, Field, Tab } from 'payload'
 import { slugField } from 'payload'
 
 import { anyone } from '../../access/anyone'
@@ -21,13 +21,21 @@ export function fundableCollection(opts: {
   singular: string
   plural: string
   description: string
+  /** Right under the title: the fields that decide the rest of the form (a show's kind) or say what the record is at a glance (a fellowship's fellow and term). */
+  leadFields?: Field[]
   extraFields?: Field[]
+  /** Tabs for a long form. The first tab starts with the summary and hero image; `extraFields` then follow the tabs. */
+  tabs?: Tab[]
   /** The template set whose pages draw this collection's records: adds the "Page" box and column (`fields/recordPage.ts`). */
   pageSet?: TemplateSetId
   beforeChange?: CollectionBeforeChangeHook[]
   afterChange?: CollectionAfterChangeHook[]
   afterDelete?: CollectionAfterDeleteHook[]
 }): CollectionConfig {
+  const basics: Field[] = [
+    { name: 'summary', type: 'textarea', admin: { description: 'One or two sentences, shown on cards and hubs.' } },
+    { name: 'heroImage', type: 'upload', relationTo: 'media' },
+  ]
   return {
     slug: opts.slug,
     labels: { singular: opts.singular, plural: opts.plural },
@@ -40,9 +48,11 @@ export function fundableCollection(opts: {
     admin: { useAsTitle: 'title', description: opts.description, defaultColumns: ['title', 'slug', ...(opts.pageSet ? ['recordPage'] : []), 'updatedAt'] },
     fields: [
       { name: 'title', type: 'text', required: true },
+      ...(opts.leadFields ?? []),
       slugField(),
-      { name: 'summary', type: 'textarea', admin: { description: 'One or two sentences, shown on cards and hubs.' } },
-      { name: 'heroImage', type: 'upload', relationTo: 'media' },
+      ...(opts.tabs?.length
+        ? [{ type: 'tabs', tabs: [{ ...opts.tabs[0], fields: [...basics, ...opts.tabs[0].fields] }, ...opts.tabs.slice(1)] } as Field]
+        : basics),
       ...(opts.extraFields ?? []),
       ...(opts.pageSet ? [recordPageField(opts.pageSet)] : []),
       {

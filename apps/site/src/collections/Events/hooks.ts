@@ -88,7 +88,7 @@ export const revalidateEventDelete: CollectionAfterDeleteHook = ({ doc, req: { c
   return doc
 }
 
-// ---- review (an event sent in through the public form) ------------------------------------------------------------------------
+// ---- publishing, and an event sent in through the public form ------------------------------------------------------------------------
 
 /** The words of an editor's rich text, for the advisory checks (the number of links, say). */
 function plainOf(node: unknown): string {
@@ -99,7 +99,7 @@ function plainOf(node: unknown): string {
   return kids.map(plainOf).join(n.type === 'paragraph' ? '\n\n' : ' ')
 }
 
-/** A stored event, with the submitter and review, as the typed value the rules in `lib/events` work with. Categories stay as ids. */
+/** A stored event, with the submitter, as the typed value the rules in `lib/events` work with. Categories stay as ids. */
 function valueOf(doc: Loose): SubmissionValue {
   const g = (o: unknown): Loose => (o && typeof o === 'object' ? (o as Loose) : {})
   const v = g(doc.venue)
@@ -120,29 +120,35 @@ function valueOf(doc: Loose): SubmissionValue {
   }
 }
 
+/** Whether an event came through the public form: the form always records the sender's email, and nothing else sets it. */
+export const fromForm = (data: unknown): boolean => {
+  const s = (data as Loose | null | undefined)?.submitter as Loose | undefined
+  return typeof s?.email === 'string' && s.email.trim() !== ''
+}
+
 /**
- * The review rules for an event that has a review status (one sent in through the form), in one place. Events staff made and
- * Grove's are not touched.
- *  - concerns (advisory notes from the station's guidelines) are recomputed on every save;
- *  - changing the status records who and when;
- *  - "Approved" cannot be chosen: publishing is approving. Only a publisher can publish (the publish guard), so approval
- *    needs that permission, and it needs a title, a category and dates that could be read;
- *  - publishing marks the review approved.
+ * The rules about publishing an event, in one place.
+ *  - Who first published it and when are recorded when a person first publishes it (an importer, with no person, records
+ *    nothing), and are never changed after: whatever a save sends for them is replaced by what is stored.
+ *  - For an event sent in through the form: the advisory checks (the station's guidelines) are worked out again on every
+ *    save, and first publishing it needs a title, a category and dates that could be read. Only a publisher can publish
+ *    (the publish guard). There is no status: a sent-in draft is published or deleted.
  */
 export const eventReviewBeforeChange: CollectionBeforeChangeHook = async ({ data, originalDoc, req, operation }) => {
   if (operation !== 'create' && operation !== 'update') return data
-  const before = (originalDoc?.review as Loose | undefined)?.status as string | undefined
-  const review = { ...((originalDoc?.review as Loose | undefined) ?? {}), ...((data.review as Loose | undefined) ?? {}) }
-  const next = review.status as string | undefined
-  if (!next) return data // not an event from the form
-
   const nowPublished = (data._status ?? originalDoc?._status) === 'published'
   const wasPublished = originalDoc?._status === 'published'
-  if (next === 'approved' && !nowPublished) {
-    throw new APIError('An event is approved by publishing it. Choose another status, or publish the event (publishers only).', 400, undefined, true)
+
+  data.publishedBy = idOf(originalDoc?.publishedBy) ?? null
+  data.publishedAt = originalDoc?.publishedAt ?? null
+  if (nowPublished && !wasPublished && !data.publishedAt && req.user) {
+    data.publishedBy = req.user.id
+    data.publishedAt = new Date().toISOString()
   }
 
   const merged = { ...(originalDoc ?? {}), ...data } as Loose
+  if (!fromForm(merged)) return data
+
   const value = valueOf(merged)
   const first = boundsOfStored(merged.schedule as StoredSchedule)?.first
   let duplicate = false
@@ -155,7 +161,7 @@ export const eventReviewBeforeChange: CollectionBeforeChangeHook = async ({ data
     })
     duplicate = others.totalDocs > 0
   }
-  review.concerns = reviewConcerns(value, { duplicate }).join('\n') || null
+  data.review = { concerns: reviewConcerns(value, { duplicate }).join('\n') || null }
 
   if (nowPublished && !wasPublished) {
     const problems: string[] = []
@@ -163,15 +169,23 @@ export const eventReviewBeforeChange: CollectionBeforeChangeHook = async ({ data
     if (!value.title) problems.push('It needs a title.')
     if (!value.categories.length) problems.push('Choose at least one category.')
     if (problems.length) throw new ValidationError({ collection: 'events', errors: problems.map((message) => ({ message, path: 'schedule' })), req }, req.t)
-    review.status = 'approved'
-    review.reviewedBy = req.user?.id ?? null
-    review.reviewedAt = new Date().toISOString()
-  } else if (next !== (before ?? 'pending') && next !== 'approved') {
-    review.reviewedBy = req.user?.id ?? null
-    review.reviewedAt = new Date().toISOString()
   }
-  data.review = review
   return data
+}
+
+/**
+ * Deleting an event for good (from the trash) deletes the private picture that was sent with it, which nothing else uses.
+ * Moving it to the trash keeps the picture, so a restored event still has it. A failure is logged and never fails the delete.
+ */
+export const deleteSubmittedImage: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  const id = idOf(doc?.submittedImage)
+  if (id === null) return doc
+  try {
+    await req.payload.delete({ collection: 'event-submission-images', id, overrideAccess: true, req })
+  } catch (err) {
+    req.payload.logger.error({ msg: 'Could not delete a submitted event picture', id, err: err instanceof Error ? err.message : String(err) })
+  }
+  return doc
 }
 
 export { EVENT_PATH_PREFIX }

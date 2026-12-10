@@ -15,7 +15,7 @@ import { revalidateTag } from '../lib/revalidate'
  */
 export const Sites: CollectionConfig = {
   slug: 'sites',
-  labels: { singular: 'Archaeological site', plural: 'Archaeological sites' },
+  labels: { singular: 'Place', plural: 'Places' },
   access: {
     read: anyone,
     create: requirePermission('content.write'),

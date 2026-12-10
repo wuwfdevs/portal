@@ -113,42 +113,42 @@ export interface Config {
   };
   collections: {
     posts: Post;
-    clips: Clip;
     'network-items': NetworkItem;
-    'network-sources': NetworkSource;
-    'cds-deliveries': CdsDelivery;
-    pages: Page;
-    productions: Production;
-    series: Series;
-    fellowships: Fellowship;
-    seasons: Season;
-    'archive-items': ArchiveItem;
-    sites: Site;
-    events: Event;
-    'event-categories': EventCategory;
-    performances: Performance;
-    artists: Artist;
-    sections: Section;
-    categories: Category;
-    contributors: Contributor;
-    'publishing-identities': PublishingIdentity;
+    clips: Clip;
     media: Media;
     audio: Audio;
     video: Video;
     visualizations: Visualization;
     datasets: Dataset;
     'dataset-versions': DatasetVersion;
-    sponsors: Sponsor;
-    'placement-items': PlacementItem;
-    'underwriting-agreements': UnderwritingAgreement;
-    'audience-profiles': AudienceProfile;
-    memberships: Membership;
-    'member-feeds': MemberFeed;
-    users: User;
-    redirects: Redirect;
+    events: Event;
+    'event-categories': EventCategory;
+    performances: Performance;
+    artists: Artist;
+    pages: Page;
     forms: Form;
     'form-submissions': FormSubmission;
+    productions: Production;
+    sites: Site;
+    seasons: Season;
+    'archive-items': ArchiveItem;
+    'placement-items': PlacementItem;
+    sponsors: Sponsor;
+    'underwriting-agreements': UnderwritingAgreement;
+    memberships: Membership;
+    'audience-profiles': AudienceProfile;
+    'member-feeds': MemberFeed;
+    categories: Category;
+    sections: Section;
+    contributors: Contributor;
+    series: Series;
+    fellowships: Fellowship;
+    'publishing-identities': PublishingIdentity;
+    redirects: Redirect;
+    users: User;
     search: Search;
+    'network-sources': NetworkSource;
+    'cds-deliveries': CdsDelivery;
     'live-updates': LiveUpdate;
     'submission-rate-limits': SubmissionRateLimit;
     'event-submission-images': EventSubmissionImage;
@@ -169,48 +169,54 @@ export interface Config {
       versions: 'dataset-versions';
       visualizations: 'visualizations';
     };
+    forms: {
+      responses: 'form-submissions';
+    };
+    productions: {
+      episodes: 'posts';
+    };
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'media';
     };
   };
   collectionsSelect: {
     posts: PostsSelect<false> | PostsSelect<true>;
-    clips: ClipsSelect<false> | ClipsSelect<true>;
     'network-items': NetworkItemsSelect<false> | NetworkItemsSelect<true>;
-    'network-sources': NetworkSourcesSelect<false> | NetworkSourcesSelect<true>;
-    'cds-deliveries': CdsDeliveriesSelect<false> | CdsDeliveriesSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
-    productions: ProductionsSelect<false> | ProductionsSelect<true>;
-    series: SeriesSelect<false> | SeriesSelect<true>;
-    fellowships: FellowshipsSelect<false> | FellowshipsSelect<true>;
-    seasons: SeasonsSelect<false> | SeasonsSelect<true>;
-    'archive-items': ArchiveItemsSelect<false> | ArchiveItemsSelect<true>;
-    sites: SitesSelect<false> | SitesSelect<true>;
-    events: EventsSelect<false> | EventsSelect<true>;
-    'event-categories': EventCategoriesSelect<false> | EventCategoriesSelect<true>;
-    performances: PerformancesSelect<false> | PerformancesSelect<true>;
-    artists: ArtistsSelect<false> | ArtistsSelect<true>;
-    sections: SectionsSelect<false> | SectionsSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
-    contributors: ContributorsSelect<false> | ContributorsSelect<true>;
-    'publishing-identities': PublishingIdentitiesSelect<false> | PublishingIdentitiesSelect<true>;
+    clips: ClipsSelect<false> | ClipsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     audio: AudioSelect<false> | AudioSelect<true>;
     video: VideoSelect<false> | VideoSelect<true>;
     visualizations: VisualizationsSelect<false> | VisualizationsSelect<true>;
     datasets: DatasetsSelect<false> | DatasetsSelect<true>;
     'dataset-versions': DatasetVersionsSelect<false> | DatasetVersionsSelect<true>;
-    sponsors: SponsorsSelect<false> | SponsorsSelect<true>;
-    'placement-items': PlacementItemsSelect<false> | PlacementItemsSelect<true>;
-    'underwriting-agreements': UnderwritingAgreementsSelect<false> | UnderwritingAgreementsSelect<true>;
-    'audience-profiles': AudienceProfilesSelect<false> | AudienceProfilesSelect<true>;
-    memberships: MembershipsSelect<false> | MembershipsSelect<true>;
-    'member-feeds': MemberFeedsSelect<false> | MemberFeedsSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
-    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    'event-categories': EventCategoriesSelect<false> | EventCategoriesSelect<true>;
+    performances: PerformancesSelect<false> | PerformancesSelect<true>;
+    artists: ArtistsSelect<false> | ArtistsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    productions: ProductionsSelect<false> | ProductionsSelect<true>;
+    sites: SitesSelect<false> | SitesSelect<true>;
+    seasons: SeasonsSelect<false> | SeasonsSelect<true>;
+    'archive-items': ArchiveItemsSelect<false> | ArchiveItemsSelect<true>;
+    'placement-items': PlacementItemsSelect<false> | PlacementItemsSelect<true>;
+    sponsors: SponsorsSelect<false> | SponsorsSelect<true>;
+    'underwriting-agreements': UnderwritingAgreementsSelect<false> | UnderwritingAgreementsSelect<true>;
+    memberships: MembershipsSelect<false> | MembershipsSelect<true>;
+    'audience-profiles': AudienceProfilesSelect<false> | AudienceProfilesSelect<true>;
+    'member-feeds': MemberFeedsSelect<false> | MemberFeedsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    sections: SectionsSelect<false> | SectionsSelect<true>;
+    contributors: ContributorsSelect<false> | ContributorsSelect<true>;
+    series: SeriesSelect<false> | SeriesSelect<true>;
+    fellowships: FellowshipsSelect<false> | FellowshipsSelect<true>;
+    'publishing-identities': PublishingIdentitiesSelect<false> | PublishingIdentitiesSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     search: SearchSelect<false> | SearchSelect<true>;
+    'network-sources': NetworkSourcesSelect<false> | NetworkSourcesSelect<true>;
+    'cds-deliveries': CdsDeliveriesSelect<false> | CdsDeliveriesSelect<true>;
     'live-updates': LiveUpdatesSelect<false> | LiveUpdatesSelect<true>;
     'submission-rate-limits': SubmissionRateLimitsSelect<false> | SubmissionRateLimitsSelect<true>;
     'event-submission-images': EventSubmissionImagesSelect<false> | EventSubmissionImagesSelect<true>;
@@ -229,22 +235,22 @@ export interface Config {
   globals: {
     'sponsorship-settings': SponsorshipSetting;
     'giving-settings': GivingSetting;
+    'site-banner': SiteBanner;
+    'listen-live': ListenLive;
+    'shared-text': SharedText;
     header: Header;
     footer: Footer;
-    'site-banner': SiteBanner;
     'site-settings': SiteSetting;
-    'shared-text': SharedText;
-    'listen-live': ListenLive;
   };
   globalsSelect: {
     'sponsorship-settings': SponsorshipSettingsSelect<false> | SponsorshipSettingsSelect<true>;
     'giving-settings': GivingSettingsSelect<false> | GivingSettingsSelect<true>;
+    'site-banner': SiteBannerSelect<false> | SiteBannerSelect<true>;
+    'listen-live': ListenLiveSelect<false> | ListenLiveSelect<true>;
+    'shared-text': SharedTextSelect<false> | SharedTextSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
-    'site-banner': SiteBannerSelect<false> | SiteBannerSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
-    'shared-text': SharedTextSelect<false> | SharedTextSelect<true>;
-    'listen-live': ListenLiveSelect<false> | ListenLiveSelect<true>;
   };
   locale: null;
   widgets: {
@@ -726,6 +732,10 @@ export interface Post {
   id: number;
   title: string;
   /**
+   * The sentence or two under the headline.
+   */
+  dek?: string | null;
+  /**
    * The picture, gallery or video that opens the story. Add one.
    */
   featuredMedia?: (MediaBlock | GalleryBlock | VideoPlayerBlock | EmbedBlock)[] | null;
@@ -748,86 +758,8 @@ export interface Post {
     };
     [k: string]: unknown;
   };
-  relatedPosts?: (number | Post)[] | null;
-  categories?: (number | Category)[] | null;
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-    description?: string | null;
-  };
-  publishedAt?: string | null;
   /**
-   * Local News, Commentary... The first part of the story's address, made at first publish and then fixed.
-   */
-  section?: (number | null) | Section;
-  /**
-   * The address this is served at, e.g. /local-news/2026-10-16/a-story. Made for you at first publish and then fixed. Only a publisher can change it; changing a live address adds a redirect from the old one.
-   */
-  path?: string | null;
-  /**
-   * NPR and wire stories are not WUWF's to archive separately: they are re-pulled from NPR, not migrated as our own. Editors may edit them like any other story.
-   */
-  source: 'wuwf' | 'npr' | 'wire';
-  /**
-   * Where the original lives and who gets the credit. The story's canonical link points here, so search engines know it is a copy.
-   */
-  original?: {
-    /**
-     * The publisher's own address for this story (https).
-     */
-    url?: string | null;
-    /**
-     * The station or outlet that wrote it, as it should read: "WLRN", "Florida News Exchange".
-     */
-    credit?: string | null;
-    /**
-     * Set when the story is published from the Network queue. A re-pull matches on it, so the story cannot be duplicated.
-     */
-    cdsId?: string | null;
-  };
-  /**
-   * Set by the migration. Leave empty for new work.
-   */
-  legacy?: {
-    /**
-     * The Grove path this came from, e.g. /local-news/2026-10-16/a-story. Set by the migration and then fixed; the live address is the address field above.
-     */
-    legacyPath?: string | null;
-    /**
-     * Grove's contentId for this page (a UUID). Set by the migration and then fixed; a re-run matches on it, so it cannot duplicate.
-     */
-    groveId?: string | null;
-    /**
-     * When Grove last modified this page (its dateModifiedISO). Kept apart from the date this record was last saved here.
-     */
-    modifiedAt?: string | null;
-    /**
-     * NPR's identifier for this item, when it has one.
-     */
-    nprId?: string | null;
-  };
-  /**
-   * The byline.
-   */
-  contributors?: (number | Contributor)[] | null;
-  format: 'web' | 'audio' | 'video' | 'live';
-  /**
-   * The sentence or two under the headline.
-   */
-  dek?: string | null;
-  /**
-   * The brand this appears under (WUWF News, The Voyager…).
-   */
-  publishingIdentity?: (number | null) | PublishingIdentity;
-  /**
-   * Attach, don't paste: funder acknowledgments follow from this.
-   */
-  fellowship?: (number | null) | Fellowship;
-  /**
-   * For a live blog (format: Live blog). The words above the updates go in Content; post the updates themselves under "Updates" below.
+   * The words above the updates go in the Story tab; post the updates themselves under "Updates" below.
    */
   live?: {
     /**
@@ -851,13 +783,40 @@ export interface Post {
       totalDocs?: number;
     };
   };
-  series?: (number | null) | Series;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+  };
+  publishedAt?: string | null;
   /**
-   * The WUWF production this episode belongs to. A syndicated program has no episodes here.
+   * The address this is served at, e.g. /local-news/2026-10-16/a-story. Made for you at first publish and then fixed. Only a publisher can change it; changing a live address adds a redirect from the old one.
+   */
+  path?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * Local News, Commentary... The first part of the story's address, made at first publish and then fixed.
+   */
+  section?: (number | null) | Section;
+  /**
+   * Who wrote or produced it, in byline order.
+   */
+  contributors?: (number | Contributor)[] | null;
+  categories?: (number | Category)[] | null;
+  format: 'web' | 'audio' | 'video' | 'live';
+  /**
+   * The WUWF show this episode or Field Note belongs to. A syndicated program has no episodes here.
    */
   production?: (number | null) | Production;
   /**
-   * The show's season this episode belongs to (pick the show first).
+   * The show's season this episode belongs to.
    */
   season?: (number | null) | Season;
   /**
@@ -870,39 +829,9 @@ export interface Post {
    */
   fieldNoteKind?: ('essay' | 'primary-source' | 'analysis' | 'interview' | 'deep-dive') | null;
   /**
-   * For WUWF members only (a members' episode or Field Note). The title, teaser and picture stay public and the story is listed with a "Members" label; its body and audio are not shown to the public. Its featured audio must be a members-only file.
+   * A run of stories on one subject, e.g. "After Isaias".
    */
-  membersOnly?: boolean | null;
-  /**
-   * Tick for a story where a sponsor message would be wrong beside it (a death, a disaster, a sensitive investigation). The story page then draws no sponsor tiles. Live blogs and members-only stories never carry them whether or not this is ticked.
-   */
-  noPlacements?: boolean | null;
-  /**
-   * Unearthing Florida: the place this episode is about. Shown on the hub's map.
-   */
-  site?: (number | null) | Site;
-  /**
-   * Unearthing Florida: where this episode falls on the timeline. Used for the years below when they are empty.
-   */
-  period?:
-    | (
-        | 'paleoindian-archaic'
-        | 'woodland-mississippian'
-        | 'first-spanish'
-        | 'british-west-florida'
-        | 'second-spanish'
-        | 'territory-statehood'
-        | 'civil-war'
-      )
-    | null;
-  /**
-   * Unearthing Florida: the first year the episode is about. Negative for BCE (-1000 is 1000 BCE); there is no year 0.
-   */
-  yearStart?: number | null;
-  /**
-   * The last year. The same as From for a single year. Drives the Explore time window.
-   */
-  yearEnd?: number | null;
+  series?: (number | null) | Series;
   /**
    * Other public radio stations and NPR find WUWF's stories through NPR's network. Nothing is sent until the station turns sharing on.
    */
@@ -929,6 +858,94 @@ export interface Post {
     appeal?: boolean | null;
   };
   /**
+   * Chosen by hand. Stories like this one are also found for readers without this.
+   */
+  relatedPosts?: (number | Post)[] | null;
+  /**
+   * For WUWF members only (a members' episode or Field Note). The title, teaser and picture stay public and the story is listed with a "Members" label; its body and audio are not shown to the public. Its featured audio must be a members-only file.
+   */
+  membersOnly?: boolean | null;
+  /**
+   * Attach, don't paste: funder acknowledgments follow from this.
+   */
+  fellowship?: (number | null) | Fellowship;
+  /**
+   * Tick for a story where a sponsor message would be wrong beside it (a death, a disaster, a sensitive investigation). The story page then draws no sponsor tiles. Live blogs and members-only stories never carry them whether or not this is ticked.
+   */
+  noPlacements?: boolean | null;
+  /**
+   * NPR and wire stories are not WUWF's to archive separately: they are re-pulled from NPR, not migrated as our own. Editors may edit them like any other story.
+   */
+  source: 'wuwf' | 'npr' | 'wire';
+  /**
+   * Where the original lives and who gets the credit. The story's canonical link points here, so search engines know it is a copy.
+   */
+  original?: {
+    /**
+     * The publisher's own address for this story (https).
+     */
+    url?: string | null;
+    /**
+     * The station or outlet that wrote it, as it should read: "WLRN", "Florida News Exchange".
+     */
+    credit?: string | null;
+    /**
+     * Set when the story is published from the Network queue. A re-pull matches on it, so the story cannot be duplicated.
+     */
+    cdsId?: string | null;
+  };
+  /**
+   * The brand this appears under (WUWF News, The Voyager…). Empty: WUWF News.
+   */
+  publishingIdentity?: (number | null) | PublishingIdentity;
+  /**
+   * The place this episode is about. Shown on the hub's map.
+   */
+  site?: (number | null) | Site;
+  /**
+   * Where this episode falls on the timeline. Used for the years below when they are empty.
+   */
+  period?:
+    | (
+        | 'paleoindian-archaic'
+        | 'woodland-mississippian'
+        | 'first-spanish'
+        | 'british-west-florida'
+        | 'second-spanish'
+        | 'territory-statehood'
+        | 'civil-war'
+      )
+    | null;
+  /**
+   * The first year the episode is about. Negative for BCE (-1000 is 1000 BCE); there is no year 0.
+   */
+  yearStart?: number | null;
+  /**
+   * The last year. The same as From for a single year. Drives the Explore time window.
+   */
+  yearEnd?: number | null;
+  /**
+   * Set by the migration. Leave empty for new work.
+   */
+  legacy?: {
+    /**
+     * The Grove path this came from, e.g. /local-news/2026-10-16/a-story. Set by the migration and then fixed; the live address is the address field above.
+     */
+    legacyPath?: string | null;
+    /**
+     * Grove's contentId for this page (a UUID). Set by the migration and then fixed; a re-run matches on it, so it cannot duplicate.
+     */
+    groveId?: string | null;
+    /**
+     * When Grove last modified this page (its dateModifiedISO). Kept apart from the date this record was last saved here.
+     */
+    modifiedAt?: string | null;
+    /**
+     * NPR's identifier for this item, when it has one.
+     */
+    nprId?: string | null;
+  };
+  /**
    * When something a reader sees last changed (headline, dek, body, lead media, audio, byline). Other saves leave it alone.
    */
   editorialModifiedAt?: string | null;
@@ -937,11 +954,6 @@ export interface Post {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1053,53 +1065,55 @@ export interface EmbedBlock {
   blockType: 'embed';
 }
 /**
+ * Post an update to a live blog. It is live as soon as you save.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
+ * via the `definition` "live-updates".
  */
-export interface Category {
+export interface LiveUpdate {
   id: number;
-  title: string;
+  livePost: number | Post;
+  headline: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
   /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   * When this happened or was posted. Defaults to now.
    */
-  generateSlug?: boolean | null;
-  slug: string;
+  postedAt: string;
   /**
-   * Optional. A WUWF Listens query to ask at the head of this topic’s page: choose one from the Portal or write a new one here. Shows nothing once the query closes.
+   * Set automatically when the words are changed after posting; readers see "Updated".
    */
-  listeningQuestion?: string | null;
-  parent?: (number | null) | Category;
-  breadcrumbs?:
-    | {
-        doc?: (number | null) | Category;
-        url?: string | null;
-        label?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sections".
- */
-export interface Section {
-  id: number;
-  title: string;
+  editedAt?: string | null;
   /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   * Optional. Leave empty and the update carries no byline.
    */
-  generateSlug?: boolean | null;
-  slug: string;
+  authors?: (number | Contributor)[] | null;
   /**
-   * For the section page, when there is one.
+   * The part of the address after # that links straight to this update. Made from the headline; it never changes by itself.
    */
-  description?: string | null;
+  anchor?: string | null;
   /**
-   * The colour family of this section's name where the site draws it as a chip, a small label or a heading highlight. Looks only: it changes no address and no story.
+   * Set by the migration. Leave empty for new work.
    */
-  swatch?: ('blue' | 'lime' | 'amber' | 'teal' | 'slate') | null;
+  legacy?: {
+    /**
+     * Grove's id for this update. Fixed once set; a re-run matches on it.
+     */
+    postId?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1174,46 +1188,9 @@ export interface Contributor {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "publishing-identities".
+ * via the `definition` "sections".
  */
-export interface PublishingIdentity {
-  id: number;
-  name: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  kind: 'newsroom' | 'partner' | 'production' | 'show';
-  tagline?: string | null;
-  description?: string | null;
-  /**
-   * Where a partner identity's cards link. Empty for WUWF-run identities.
-   */
-  homeUrl?: string | null;
-  logo?: (number | null) | Media;
-  /**
-   * Color token overrides for this identity, e.g. {"surface-dark": "#000000"}. Applied through @wuwf/design-tokens.
-   */
-  themeColors?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * A year of reporting on one subject, usually funded. Its hub page lists everything made through it.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "fellowships".
- */
-export interface Fellowship {
+export interface Section {
   id: number;
   title: string;
   /**
@@ -1222,192 +1199,41 @@ export interface Fellowship {
   generateSlug?: boolean | null;
   slug: string;
   /**
-   * One or two sentences, shown on cards and hubs.
+   * For the section page, when there is one.
    */
-  summary?: string | null;
-  heroImage?: (number | null) | Media;
+  description?: string | null;
   /**
-   * The small label above the title on the hub page.
+   * The colour family of this section's name where the site draws it as a chip, a small label or a heading highlight. Looks only: it changes no address and no story.
    */
-  eyebrow?: string | null;
+  swatch?: ('blue' | 'lime' | 'amber' | 'teal' | 'slate') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  title: string;
   /**
-   * One sentence that says what the fellowship is for. Shown large above the mission.
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
-  missionHeadline?: string | null;
+  generateSlug?: boolean | null;
+  slug: string;
   /**
-   * A paragraph under the headline.
+   * Optional. A WUWF Listens query to ask at the head of this topic’s page: choose one from the Portal or write a new one here. Shows nothing once the query closes.
    */
-  mission?: string | null;
-  /**
-   * The two or three subjects the fellowship covers, shown under the mission.
-   */
-  focusAreas?:
+  listeningQuestion?: string | null;
+  parent?: (number | null) | Category;
+  breadcrumbs?:
     | {
-        title: string;
-        /**
-         * A few words, e.g. "What it costs to stay".
-         */
-        blurb?: string | null;
+        doc?: (number | null) | Category;
+        url?: string | null;
+        label?: string | null;
         id?: string | null;
       }[]
     | null;
-  fellow?: (number | null) | Contributor;
-  termStartsOn?: string | null;
-  termEndsOn?: string | null;
-  /**
-   * Underwriting agreements acknowledged on everything in this collection. Managed by the sponsorship team.
-   */
-  agreements?: (number | UnderwritingAgreement)[] | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Changing the wording here changes every page the agreement reaches.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "underwriting-agreements".
- */
-export interface UnderwritingAgreement {
-  id: number;
-  /**
-   * For staff, e.g. "Example Foundation — Coastal Futures, 2026–27".
-   */
-  label: string;
-  sponsor: number | Sponsor;
-  kind: 'recognition' | 'campaign';
-  /**
-   * The approved acknowledgment, exactly as it should appear.
-   */
-  text: string;
-  /**
-   * Optional short form for promo cards. If empty: "Supported in part by <sponsor>".
-   */
-  shortText?: string | null;
-  /**
-   * Increases each time the wording changes.
-   */
-  textVersion?: number | null;
-  startsOn: string;
-  /**
-   * Leave empty for an open-ended term.
-   */
-  endsOn?: string | null;
-  active?: boolean | null;
-  /**
-   * Empty means every format.
-   */
-  formats?: ('web' | 'audio' | 'video')[] | null;
-  /**
-   * Empty means every placement.
-   */
-  placements?: ('article' | 'card' | 'episode' | 'video' | 'hub')[] | null;
-  /**
-   * Internal. The editorial-independence terms agreed with the funder.
-   */
-  independenceTerms?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sponsors".
- */
-export interface Sponsor {
-  id: number;
-  name: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  /**
-   * The sponsor's website, if it may be linked.
-   */
-  url?: string | null;
-  logo?: (number | null) | Media;
-  /**
-   * Internal. Never shown to the public.
-   */
-  notes?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Post an update to a live blog. It is live as soon as you save.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "live-updates".
- */
-export interface LiveUpdate {
-  id: number;
-  livePost: number | Post;
-  headline: string;
-  body: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  /**
-   * When this happened or was posted. Defaults to now.
-   */
-  postedAt: string;
-  /**
-   * Set automatically when the words are changed after posting; readers see "Updated".
-   */
-  editedAt?: string | null;
-  /**
-   * Optional. Leave empty and the update carries no byline.
-   */
-  authors?: (number | Contributor)[] | null;
-  /**
-   * The part of the address after # that links straight to this update. Made from the headline; it never changes by itself.
-   */
-  anchor?: string | null;
-  /**
-   * Set by the migration. Leave empty for new work.
-   */
-  legacy?: {
-    /**
-     * Grove's id for this update. Fixed once set; a re-run matches on it.
-     */
-    postId?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * An editorial series such as "After Isaias". May carry an agreement; many do not.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "series".
- */
-export interface Series {
-  id: number;
-  title: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  /**
-   * One or two sentences, shown on cards and hubs.
-   */
-  summary?: string | null;
-  heroImage?: (number | null) | Media;
-  /**
-   * Underwriting agreements acknowledged on everything in this collection. Managed by the sponsorship team.
-   */
-  agreements?: (number | UnderwritingAgreement)[] | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1421,6 +1247,10 @@ export interface Production {
   id: number;
   title: string;
   /**
+   * A syndicated program has a page with its airtime and a link to its maker. It has no episodes, cannot carry an underwriting agreement, and is not in the podcast directory.
+   */
+  kind: 'original' | 'syndicated';
+  /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
   generateSlug?: boolean | null;
@@ -1430,10 +1260,6 @@ export interface Production {
    */
   summary?: string | null;
   heroImage?: (number | null) | Media;
-  /**
-   * The address this is served at, e.g. /local-news/2026-10-16/a-story. Made for you at first publish and then fixed. Only a publisher can change it; changing a live address adds a redirect from the old one.
-   */
-  path?: string | null;
   /**
    * The line under the name, e.g. "A Coastal Futures podcast · WUWF".
    */
@@ -1461,14 +1287,6 @@ export interface Production {
     };
     [k: string]: unknown;
   } | null;
-  /**
-   * Show this in the podcast directory. A syndicated program is never listed there.
-   */
-  listed?: boolean | null;
-  /**
-   * A syndicated program has a page with its airtime and a link to its maker. It has no episodes, cannot carry an underwriting agreement, and is not in the podcast directory.
-   */
-  kind: 'original' | 'syndicated';
   /**
    * The program's own page, for example on npr.org. Shown as a link on this page.
    */
@@ -1631,6 +1449,22 @@ export interface Production {
     type?: ('episodic' | 'serial') | null;
   };
   /**
+   * Every story that names this show, newest first. A new episode is a story: make it under Stories and choose this show.
+   */
+  episodes?: {
+    docs?: (number | Post)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * The address this is served at, e.g. /local-news/2026-10-16/a-story. Made for you at first publish and then fixed. Only a publisher can change it; changing a live address adds a redirect from the old one.
+   */
+  path?: string | null;
+  /**
+   * Show this in the podcast directory. A syndicated program is never listed there.
+   */
+  listed?: boolean | null;
+  /**
    * Set by the migration. Leave empty for new shows.
    */
   legacy?: {
@@ -1641,6 +1475,77 @@ export interface Production {
    * Underwriting agreements acknowledged on everything in this collection. Managed by the sponsorship team.
    */
   agreements?: (number | UnderwritingAgreement)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Changing the wording here changes every page the agreement reaches.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "underwriting-agreements".
+ */
+export interface UnderwritingAgreement {
+  id: number;
+  /**
+   * For staff, e.g. "Example Foundation — Coastal Futures, 2026–27".
+   */
+  label: string;
+  sponsor: number | Sponsor;
+  kind: 'recognition' | 'campaign';
+  startsOn: string;
+  /**
+   * Leave empty for an open-ended term.
+   */
+  endsOn?: string | null;
+  active?: boolean | null;
+  /**
+   * The approved acknowledgment, exactly as it should appear.
+   */
+  text: string;
+  /**
+   * Optional short form for promo cards. If empty: "Supported in part by <sponsor>".
+   */
+  shortText?: string | null;
+  /**
+   * Increases each time the wording changes.
+   */
+  textVersion?: number | null;
+  /**
+   * Empty means every format.
+   */
+  formats?: ('web' | 'audio' | 'video')[] | null;
+  /**
+   * Empty means every placement.
+   */
+  placements?: ('article' | 'card' | 'episode' | 'video' | 'hub')[] | null;
+  /**
+   * Internal. The editorial-independence terms agreed with the funder.
+   */
+  independenceTerms?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sponsors".
+ */
+export interface Sponsor {
+  id: number;
+  name: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * The sponsor's website, if it may be linked.
+   */
+  url?: string | null;
+  logo?: (number | null) | Media;
+  /**
+   * Internal. Never shown to the public.
+   */
+  notes?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1673,6 +1578,121 @@ export interface Season {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * An editorial series such as "After Isaias". May carry an agreement; many do not.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series".
+ */
+export interface Series {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * One or two sentences, shown on cards and hubs.
+   */
+  summary?: string | null;
+  heroImage?: (number | null) | Media;
+  /**
+   * Underwriting agreements acknowledged on everything in this collection. Managed by the sponsorship team.
+   */
+  agreements?: (number | UnderwritingAgreement)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A year of reporting on one subject, usually funded. Its hub page lists everything made through it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fellowships".
+ */
+export interface Fellowship {
+  id: number;
+  title: string;
+  fellow?: (number | null) | Contributor;
+  termStartsOn?: string | null;
+  termEndsOn?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * One or two sentences, shown on cards and hubs.
+   */
+  summary?: string | null;
+  heroImage?: (number | null) | Media;
+  /**
+   * The small label above the title on the hub page.
+   */
+  eyebrow?: string | null;
+  /**
+   * One sentence that says what the fellowship is for. Shown large above the mission.
+   */
+  missionHeadline?: string | null;
+  /**
+   * A paragraph under the headline.
+   */
+  mission?: string | null;
+  /**
+   * The two or three subjects the fellowship covers, shown under the mission.
+   */
+  focusAreas?:
+    | {
+        title: string;
+        /**
+         * A few words, e.g. "What it costs to stay".
+         */
+        blurb?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Underwriting agreements acknowledged on everything in this collection. Managed by the sponsorship team.
+   */
+  agreements?: (number | UnderwritingAgreement)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publishing-identities".
+ */
+export interface PublishingIdentity {
+  id: number;
+  name: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  kind: 'newsroom' | 'partner' | 'production' | 'show';
+  tagline?: string | null;
+  description?: string | null;
+  /**
+   * Where a partner identity's cards link. Empty for WUWF-run identities.
+   */
+  homeUrl?: string | null;
+  logo?: (number | null) | Media;
+  /**
+   * Color token overrides for this identity, e.g. {"surface-dark": "#000000"}. Applied through @wuwf/design-tokens.
+   */
+  themeColors?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Places Unearthing Florida episodes are about. Each with a latitude and longitude appears on the Explore map.
@@ -4470,56 +4490,6 @@ export interface SectionListeningOutcomes {
   blockType: 'sectionListeningOutcomes';
 }
 /**
- * Short vertical video. Needs captions to publish.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "clips".
- */
-export interface Clip {
-  id: number;
-  title: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  /**
-   * One or two sentences under the title.
-   */
-  description?: string | null;
-  /**
-   * The clip, from the video library. Vertical (9:16) video fits best. Its poster picture is used before it plays.
-   */
-  video: number | Video;
-  /**
-   * Required. Paste the WebVTT file: it starts with the word WEBVTT, then timed lines. Shown by default.
-   */
-  captionsVtt: string;
-  /**
-   * The row it appears in, e.g. "After Isaias". Its funder line, if it has one, shows with the clip.
-   */
-  series?: (number | null) | Series;
-  /**
-   * The story or episode this clip came from. Gives the clip its "Read the story" button.
-   */
-  story?: (number | null) | Post;
-  /**
-   * The button's words. Default: "Read the story". For an episode: "Hear the episode".
-   */
-  ctaLabel?: string | null;
-  /**
-   * Who made it. If empty, the video file's credit is shown.
-   */
-  contributors?: (number | Contributor)[] | null;
-  /**
-   * Set when published, if empty.
-   */
-  publishedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
  * Stories waiting for an editor, and a record of what was found.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4626,6 +4596,404 @@ export interface NetworkSource {
     skippedRestricted?: number | null;
     error?: string | null;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Short vertical video. Needs captions to publish.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "clips".
+ */
+export interface Clip {
+  id: number;
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * One or two sentences under the title.
+   */
+  description?: string | null;
+  /**
+   * The clip, from the video library. Vertical (9:16) video fits best. Its poster picture is used before it plays.
+   */
+  video: number | Video;
+  /**
+   * Required. Paste the WebVTT file: it starts with the word WEBVTT, then timed lines. Shown by default.
+   */
+  captionsVtt: string;
+  /**
+   * The row it appears in, e.g. "After Isaias". Its funder line, if it has one, shows with the clip.
+   */
+  series?: (number | null) | Series;
+  /**
+   * The story or episode this clip came from. Gives the clip its "Read the story" button.
+   */
+  story?: (number | null) | Post;
+  /**
+   * The button's words. Default: "Read the story". For an episode: "Hear the episode".
+   */
+  ctaLabel?: string | null;
+  /**
+   * Who made it. If empty, the video file's credit is shown.
+   */
+  contributors?: (number | Contributor)[] | null;
+  /**
+   * Set when published, if empty.
+   */
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Events on the community calendar. Those sent in through the public form arrive as drafts: publish one to put it on the calendar, or delete it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  review?: {
+    /**
+     * From the station's guidelines. Advisory; worked out again on every save.
+     */
+    concerns?: string | null;
+  };
+  /**
+   * For questions about the event only. Never shown on the site or in the public API.
+   */
+  submitter?: {
+    name?: string | null;
+    email?: string | null;
+    role?: ('listener' | 'venue' | 'artist' | 'promoter') | null;
+  };
+  /**
+   * Private. To use it, add it to the media library with alt text and choose it as the event's picture below.
+   */
+  submittedImage?: (number | null) | EventSubmissionImage;
+  title: string;
+  /**
+   * One or two sentences for the calendar list. Made from the description when empty.
+   */
+  teaser?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  categories?: (number | EventCategory)[] | null;
+  schedule: {
+    kind: 'once' | 'daily' | 'weekly' | 'monthly' | 'listed';
+    /**
+     * YYYY-MM-DD.
+     */
+    date?: string | null;
+    /**
+     * YYYY-MM-DD.
+     */
+    startDate?: string | null;
+    /**
+     * YYYY-MM-DD.
+     */
+    endDate?: string | null;
+    /**
+     * 24-hour HH:MM, station time (Central), for example 19:30.
+     */
+    start?: string | null;
+    /**
+     * 24-hour HH:MM. Optional for a one-time event.
+     */
+    end?: string | null;
+    /**
+     * Counted from the week of the first date. 1 is every week.
+     */
+    everyWeeks?: number | null;
+    slots?:
+      | {
+          day: '0' | '1' | '2' | '3' | '4' | '5' | '6';
+          /**
+           * 24-hour HH:MM, station time (Central), for example 19:30.
+           */
+          start?: string | null;
+          /**
+           * 24-hour HH:MM, station time (Central), for example 19:30.
+           */
+          end?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    everyMonths?: number | null;
+    nth?: ('1' | '2' | '3' | '4' | 'last') | null;
+    weekday?: ('0' | '1' | '2' | '3' | '4' | '5' | '6') | null;
+    /**
+     * The date text exactly as Grove showed it. When this is set the event page shows it instead of the sentence made from the fields above.
+     */
+    displayText?: string | null;
+    /**
+     * Grove did not give a start date for this run; the date it was submitted was used. Check it, then clear this.
+     */
+    startEstimated?: boolean | null;
+  };
+  venue?: {
+    name?: string | null;
+    street?: string | null;
+    city?: string | null;
+    /**
+     * Two-letter code, for example FL.
+     */
+    state?: string | null;
+    zip?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+  };
+  organization?: {
+    name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    designation?: ('n-a' | 'not-for-profit' | 'for-profit') | null;
+  };
+  artist?: {
+    name?: string | null;
+    email?: string | null;
+    website?: string | null;
+  };
+  /**
+   * As written, for example $25-40.
+   */
+  price?: string | null;
+  free?: boolean | null;
+  priceNotes?: string | null;
+  ticketUrl?: string | null;
+  /**
+   * Optional. Give it alt text in the media library.
+   */
+  image?: (number | null) | Media;
+  /**
+   * The address this is served at, e.g. /local-news/2026-10-16/a-story. Made for you at first publish and then fixed. Only a publisher can change it; changing a live address adds a redirect from the old one.
+   */
+  path?: string | null;
+  /**
+   * Who first published it. Set when a person publishes; never changed after.
+   */
+  publishedBy?: (number | null) | User;
+  publishedAt?: string | null;
+  /**
+   * Set from "When". The calendar lists an event until its last date has passed.
+   */
+  firstDate?: string | null;
+  lastDate?: string | null;
+  /**
+   * The submission this event was made from, if it came through the public form.
+   */
+  submissionId?: string | null;
+  /**
+   * Set by the migration. Leave empty for new events.
+   */
+  legacy?: {
+    /**
+     * The Grove path this came from. Set by the migration and then fixed.
+     */
+    legacyPath?: string | null;
+    /**
+     * Grove's contentId. Set by the migration and then fixed; a re-run matches on it.
+     */
+    groveId?: string | null;
+    modifiedAt?: string | null;
+    /**
+     * The migration could not read something on this page. See the notes, fix it, then clear this.
+     */
+    needsAttention?: boolean | null;
+    /**
+     * What the migration noted about this page.
+     */
+    notes?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-submission-images".
+ */
+export interface EventSubmissionImage {
+  id: number;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {};
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-categories".
+ */
+export interface EventCategory {
+  id: number;
+  title: string;
+  slug: string;
+  /**
+   * Set by the migration. Leave empty for new categories.
+   */
+  legacy?: {
+    /**
+     * Grove's id for this category (used in its filter addresses).
+     */
+    groveId?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name?: string | null;
+  /**
+   * Set by the Portal when this person opens the website tool.
+   */
+  roles?: ('editor' | 'publisher' | 'administrator' | 'sponsorship' | 'membership')[] | null;
+  /**
+   * Portal sign-ins issued before this moment are dead. Set automatically on logout; set it to now to sign someone out everywhere.
+   */
+  sessionsValidAfter?: string | null;
+  /**
+   * The Portal profile this account was made from. Empty for the break-glass administrator and any account made by hand: it keeps the roles it was given and cannot write listening queries. A Portal account takes its roles from the Portal on every sign-in.
+   */
+  portalUserId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * A RadioLive night. Add the lineup before it, the recording after.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "performances".
+ */
+export interface Performance {
+  id: number;
+  /**
+   * Usually the lineup, e.g. "Nicholas Edward Williams, Pat Byrn & Julie Patcouli".
+   */
+  title: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * When the show starts, in Central time.
+   */
+  startsAt: string;
+  venue?: string | null;
+  /**
+   * The artists, in the order they play.
+   */
+  lineup?: (number | Artist)[] | null;
+  /**
+   * One or two sentences about the night.
+   */
+  description?: string | null;
+  /**
+   * A picture from the night, or of the lineup. Give it alt text in the media library.
+   */
+  photo?: (number | null) | Media;
+  ticketsStatus?: ('soon' | 'onSale' | 'soldOut' | 'free') | null;
+  /**
+   * Where tickets are sold (the ticketing site's address, https://). WUWF sells nothing here.
+   */
+  ticketsUrl?: string | null;
+  /**
+   * A ticket page for the virtual (online) show, if there is one. https://. Shown as a second button.
+   */
+  virtualTicketsUrl?: string | null;
+  /**
+   * The address of the recorded set on YouTube or Vimeo, once it is edited (one video, not a playlist). Turn captions on in the video there; the site cannot check. If you also upload a file below, the file is shown.
+   */
+  recordingUrl?: string | null;
+  /**
+   * Or a recording uploaded to the video library. An uploaded recording needs captions to publish.
+   */
+  video?: (number | null) | Video;
+  /**
+   * Required when there is a recording. Paste the WebVTT file.
+   */
+  captionsVtt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Musicians who play RadioLive. Add one here, then put them in a show's lineup.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists".
+ */
+export interface Artist {
+  id: number;
+  name: string;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  /**
+   * A portrait, ideally 4:5. Give it alt text in the media library.
+   */
+  photo?: (number | null) | Media;
+  /**
+   * A few sentences. Only what the artist has approved.
+   */
+  bio?: string | null;
+  /**
+   * The artist's own site. A secure https:// address.
+   */
+  link?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4896,588 +5264,6 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * A show's Archive: documents, maps, photographs and recordings behind its episodes. The catalogue is public; a members-only item's file is not.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "archive-items".
- */
-export interface ArchiveItem {
-  id: number;
-  title: string;
-  production: number | Production;
-  kind: 'document' | 'image' | 'map' | 'audio' | 'transcript';
-  /**
-   * Only members may open the file. Its title, description and source stay public in the catalogue.
-   */
-  membersOnly?: boolean | null;
-  /**
-   * Where it came from and when, e.g. "U.S. Army Corps of Engineers, 1903" or "Recorded 1996".
-   */
-  source?: string | null;
-  description?: string | null;
-  /**
-   * The episode it is cited in, if any.
-   */
-  episode?: (number | null) | Post;
-  /**
-   * Orders the catalogue, newest first. Defaults to when it was added.
-   */
-  sortDate?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * Events on the community calendar, including those sent in through the public form (they arrive as drafts marked "Pending review"). Saving a draft is private; publishing approves it and makes it public.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "events".
- */
-export interface Event {
-  id: number;
-  title: string;
-  /**
-   * One or two sentences for the calendar list. Made from the description when empty.
-   */
-  teaser?: string | null;
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  categories?: (number | EventCategory)[] | null;
-  schedule: {
-    kind: 'once' | 'daily' | 'weekly' | 'monthly' | 'listed';
-    /**
-     * YYYY-MM-DD.
-     */
-    date?: string | null;
-    /**
-     * YYYY-MM-DD.
-     */
-    startDate?: string | null;
-    /**
-     * YYYY-MM-DD.
-     */
-    endDate?: string | null;
-    /**
-     * 24-hour HH:MM, station time (Central), for example 19:30.
-     */
-    start?: string | null;
-    /**
-     * 24-hour HH:MM. Optional for a one-time event.
-     */
-    end?: string | null;
-    /**
-     * Counted from the week of the first date. 1 is every week.
-     */
-    everyWeeks?: number | null;
-    slots?:
-      | {
-          day: '0' | '1' | '2' | '3' | '4' | '5' | '6';
-          /**
-           * 24-hour HH:MM, station time (Central), for example 19:30.
-           */
-          start?: string | null;
-          /**
-           * 24-hour HH:MM, station time (Central), for example 19:30.
-           */
-          end?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-    everyMonths?: number | null;
-    nth?: ('1' | '2' | '3' | '4' | 'last') | null;
-    weekday?: ('0' | '1' | '2' | '3' | '4' | '5' | '6') | null;
-    /**
-     * The date text exactly as Grove showed it. When this is set the event page shows it instead of the sentence made from the fields above.
-     */
-    displayText?: string | null;
-    /**
-     * Grove did not give a start date for this run; the date it was submitted was used. Check it, then clear this.
-     */
-    startEstimated?: boolean | null;
-  };
-  venue?: {
-    name?: string | null;
-    street?: string | null;
-    city?: string | null;
-    /**
-     * Two-letter code, for example FL.
-     */
-    state?: string | null;
-    zip?: string | null;
-    email?: string | null;
-    phone?: string | null;
-    website?: string | null;
-  };
-  organization?: {
-    name?: string | null;
-    email?: string | null;
-    phone?: string | null;
-    website?: string | null;
-    designation?: ('n-a' | 'not-for-profit' | 'for-profit') | null;
-  };
-  artist?: {
-    name?: string | null;
-    email?: string | null;
-    website?: string | null;
-  };
-  /**
-   * As written, for example $25-40.
-   */
-  price?: string | null;
-  free?: boolean | null;
-  priceNotes?: string | null;
-  ticketUrl?: string | null;
-  /**
-   * Optional. Give it alt text in the media library.
-   */
-  image?: (number | null) | Media;
-  /**
-   * The address this is served at, e.g. /local-news/2026-10-16/a-story. Made for you at first publish and then fixed. Only a publisher can change it; changing a live address adds a redirect from the old one.
-   */
-  path?: string | null;
-  /**
-   * Set from "When". The calendar lists an event until its last date has passed.
-   */
-  firstDate?: string | null;
-  lastDate?: string | null;
-  /**
-   * The submission this event was made from, if it came through the public form.
-   */
-  submissionId?: string | null;
-  /**
-   * For events sent in through the public form. Staff only. Publishing the event approves it.
-   */
-  review?: {
-    /**
-     * Empty for an event staff made. "Approved" is set by publishing, which only a publisher can do; it cannot be chosen here.
-     */
-    status?: ('pending' | 'needs-info' | 'rejected' | 'approved') | null;
-    /**
-     * Things the station's guidelines ask a reviewer to check. Advisory; recomputed on every save.
-     */
-    concerns?: string | null;
-    /**
-     * For staff only. Nothing is sent to the submitter.
-     */
-    note?: string | null;
-    reviewedBy?: (number | null) | User;
-    reviewedAt?: string | null;
-  };
-  /**
-   * For questions about the event only. Staff only: never shown on the site, never in the public API.
-   */
-  submitter?: {
-    name?: string | null;
-    email?: string | null;
-    role?: ('listener' | 'venue' | 'artist' | 'promoter') | null;
-  };
-  /**
-   * The picture that came with the submission. It is private. To use it, add it to the media library with alt text and choose it as the event's picture.
-   */
-  submittedImage?: (number | null) | EventSubmissionImage;
-  /**
-   * Set by the migration. Leave empty for new events.
-   */
-  legacy?: {
-    /**
-     * The Grove path this came from. Set by the migration and then fixed.
-     */
-    legacyPath?: string | null;
-    /**
-     * Grove's contentId. Set by the migration and then fixed; a re-run matches on it.
-     */
-    groveId?: string | null;
-    modifiedAt?: string | null;
-    /**
-     * The migration could not read something on this page. See the notes, fix it, then clear this.
-     */
-    needsAttention?: boolean | null;
-    /**
-     * What the migration noted about this page.
-     */
-    notes?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "event-categories".
- */
-export interface EventCategory {
-  id: number;
-  title: string;
-  slug: string;
-  /**
-   * Set by the migration. Leave empty for new categories.
-   */
-  legacy?: {
-    /**
-     * Grove's id for this category (used in its filter addresses).
-     */
-    groveId?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name?: string | null;
-  /**
-   * Set by the Portal when this person opens the website tool.
-   */
-  roles?: ('editor' | 'publisher' | 'administrator' | 'sponsorship' | 'membership')[] | null;
-  /**
-   * Portal sign-ins issued before this moment are dead. Set automatically on logout; set it to now to sign someone out everywhere.
-   */
-  sessionsValidAfter?: string | null;
-  /**
-   * The Portal profile this account was made from. Empty for the break-glass administrator and any account made by hand: it keeps the roles it was given and cannot write listening queries. A Portal account takes its roles from the Portal on every sign-in.
-   */
-  portalUserId?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "event-submission-images".
- */
-export interface EventSubmissionImage {
-  id: number;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {};
-}
-/**
- * A RadioLive night. Add the lineup before it, the recording after.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "performances".
- */
-export interface Performance {
-  id: number;
-  /**
-   * Usually the lineup, e.g. "Nicholas Edward Williams, Pat Byrn & Julie Patcouli".
-   */
-  title: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  /**
-   * When the show starts, in Central time.
-   */
-  startsAt: string;
-  venue?: string | null;
-  /**
-   * The artists, in the order they play.
-   */
-  lineup?: (number | Artist)[] | null;
-  /**
-   * One or two sentences about the night.
-   */
-  description?: string | null;
-  /**
-   * A picture from the night, or of the lineup. Give it alt text in the media library.
-   */
-  photo?: (number | null) | Media;
-  ticketsStatus?: ('soon' | 'onSale' | 'soldOut' | 'free') | null;
-  /**
-   * Where tickets are sold (the ticketing site's address, https://). WUWF sells nothing here.
-   */
-  ticketsUrl?: string | null;
-  /**
-   * A ticket page for the virtual (online) show, if there is one. https://. Shown as a second button.
-   */
-  virtualTicketsUrl?: string | null;
-  /**
-   * The address of the recorded set on YouTube or Vimeo, once it is edited (one video, not a playlist). Turn captions on in the video there; the site cannot check. If you also upload a file below, the file is shown.
-   */
-  recordingUrl?: string | null;
-  /**
-   * Or a recording uploaded to the video library. An uploaded recording needs captions to publish.
-   */
-  video?: (number | null) | Video;
-  /**
-   * Required when there is a recording. Paste the WebVTT file.
-   */
-  captionsVtt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Musicians who play RadioLive. Add one here, then put them in a show's lineup.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "artists".
- */
-export interface Artist {
-  id: number;
-  name: string;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  /**
-   * A portrait, ideally 4:5. Give it alt text in the media library.
-   */
-  photo?: (number | null) | Media;
-  /**
-   * A few sentences. Only what the artist has approved.
-   */
-  bio?: string | null;
-  /**
-   * The artist's own site. A secure https:// address.
-   */
-  link?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Sponsor messages and WUWF promotions, each in a fixed place on the site. Make, change, aim and retire them here: no deploy needed.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "placement-items".
- */
-export interface PlacementItem {
-  id: number;
-  /**
-   * For staff only, to find it again, e.g. "Alphastar: home rail, December".
-   */
-  name: string;
-  /**
-   * Anything paid or sponsored is a Sponsor. Choose House promotion only for WUWF's own pages, apps and campaigns.
-   */
-  kind: 'sponsor' | 'house';
-  /**
-   * Who it is for. Add them under Commercial → Sponsors first if they are not listed.
-   */
-  sponsor?: (number | null) | Sponsor;
-  /**
-   * The place on the site. Each place has a fixed shape and holds a fixed number; those that can be aimed at particular pages offer the choice below.
-   */
-  zone: 'home.top' | 'home.rail' | 'list.top' | 'list.rail' | 'story.inline';
-  /**
-   * The artwork. A rail tile is 880 × 704 pixels; a story band is 1200 × 200 pixels; a top unit is 1600 × 200 pixels. The words in the picture are read by people who cannot see it, so say what it says below.
-   */
-  image: number | Media;
-  /**
-   * Optional, 800 × 400 pixels (a top unit: 640 × 200 pixels). Without it, phones get the wide picture, scaled down.
-   */
-  phoneImage?: (number | null) | Media;
-  /**
-   * Read aloud for the link, e.g. "Emerald Coast Theatre: tickets for the winter season".
-   */
-  alt: string;
-  /**
-   * A page on this site (/weather) or a secure https:// address. Sponsor links are marked as sponsored and send no referrer.
-   */
-  href: string;
-  /**
-   * A placement never shows everywhere unless you say so.
-   */
-  scope?: ('chosen' | 'all') | null;
-  /**
-   * Appears on each of these sections' pages (Local News, Music & Arts...).
-   */
-  sections?: (number | Section)[] | null;
-  /**
-   * Appears on each of these topics' pages.
-   */
-  topics?: (number | Category)[] | null;
-  /**
-   * Appears on each of these reporters' pages.
-   */
-  people?: (number | Contributor)[] | null;
-  /**
-   * Also appears on /latest, the list of every story. (Not for a story page: it is aimed at the sections, topics and reporters a story is filed under.)
-   */
-  includeLatest?: boolean | null;
-  /**
-   * Lower runs first when a place holds several. Ties go to the one made first.
-   */
-  order?: number | null;
-  /**
-   * Empty: already running.
-   */
-  runFrom?: string | null;
-  /**
-   * Empty: runs until switched off. The whole of this day counts.
-   */
-  runUntil?: string | null;
-  /**
-   * Switch off to hold it without deleting it.
-   */
-  enabled?: boolean | null;
-  /**
-   * Optional. On the home page every sponsor tile that is running always shows. The tiles sit in rows of three between the news sections. When the last row is short, WUWF promotions marked here complete it (up to two), so no row is left half empty. They never take a place from a sponsor and do not count toward the rail's capacity. With none marked, the short row's tiles are centered instead.
-   */
-  fillsGaps?: boolean | null;
-  /**
-   * Where this runs, in short.
-   */
-  where?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Readers who have signed in to wuwf.org. Email addresses stay in the sign-in service, not here.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audience-profiles".
- */
-export interface AudienceProfile {
-  id: number;
-  supabaseUserId: string;
-  firstSignInAt?: string | null;
-  lastSignInAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Sustaining members at the station's qualifying level, with members' listening on wuwf.org. Add one, tick "Send the claim email", and the member gets a link that connects the membership to their wuwf.org account. Access ends 14 days after the end date.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "memberships".
- */
-export interface Membership {
-  id: number;
-  /**
-   * As on the membership. Used to greet them in the claim email.
-   */
-  name: string;
-  /**
-   * The address on the membership. The claim link goes here; it is never used to connect an account by itself.
-   */
-  email: string;
-  /**
-   * The last day the membership is paid through. Move it forward when it renews.
-   */
-  endsOn: string;
-  source: 'manual' | 'sync';
-  /**
-   * For Member Services only.
-   */
-  note?: string | null;
-  /**
-   * Emails a single-use link (good for 14 days) to the address above. Sending again replaces any earlier link.
-   */
-  sendClaimEmail?: boolean | null;
-  /**
-   * Set when the member opens the claim link. Clear it to disconnect the account.
-   */
-  account?: (number | null) | AudienceProfile;
-  claimStatus?: string | null;
-  claim?: {
-    sentAt?: string | null;
-    expiresAt?: string | null;
-    claimedAt?: string | null;
-    tokenHash?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Members who have reset a private feed. Each reset stops every earlier address for that show.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "member-feeds".
- */
-export interface MemberFeed {
-  id: number;
-  account: number | AudienceProfile;
-  production: number | Production;
-  version: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "redirects".
- */
-export interface Redirect {
-  id: number;
-  /**
-   * You will need to rebuild the website when changing this field.
-   */
-  from: string;
-  to?: {
-    type?: ('reference' | 'custom') | null;
-    reference?:
-      | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null)
-      | ({
-          relationTo: 'posts';
-          value: number | Post;
-        } | null);
-    url?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "forms".
  */
@@ -5639,6 +5425,14 @@ export interface Form {
         id?: string | null;
       }[]
     | null;
+  /**
+   * What people sent through this form, newest first.
+   */
+  responses?: {
+    docs?: (number | FormSubmission)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -5656,6 +5450,233 @@ export interface FormSubmission {
         id?: string | null;
       }[]
     | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A show's Archive: documents, maps, photographs and recordings behind its episodes. The catalogue is public; a members-only item's file is not.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archive-items".
+ */
+export interface ArchiveItem {
+  id: number;
+  title: string;
+  production: number | Production;
+  kind: 'document' | 'image' | 'map' | 'audio' | 'transcript';
+  /**
+   * Only members may open the file. Its title, description and source stay public in the catalogue.
+   */
+  membersOnly?: boolean | null;
+  /**
+   * Where it came from and when, e.g. "U.S. Army Corps of Engineers, 1903" or "Recorded 1996".
+   */
+  source?: string | null;
+  description?: string | null;
+  /**
+   * The episode it is cited in, if any.
+   */
+  episode?: (number | null) | Post;
+  /**
+   * Orders the catalogue, newest first. Defaults to when it was added.
+   */
+  sortDate?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Sponsor messages and WUWF promotions, each in a fixed place on the site. Make, change, aim and retire them here: no deploy needed.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "placement-items".
+ */
+export interface PlacementItem {
+  id: number;
+  /**
+   * For staff only, to find it again, e.g. "Alphastar: home rail, December".
+   */
+  name: string;
+  /**
+   * Anything paid or sponsored is a Sponsor. Choose House promotion only for WUWF's own pages, apps and campaigns.
+   */
+  kind: 'sponsor' | 'house';
+  /**
+   * Who it is for. Add them under Sponsorship → Sponsors first if they are not listed.
+   */
+  sponsor?: (number | null) | Sponsor;
+  /**
+   * Lower runs first when a place holds several. Ties go to the one made first.
+   */
+  order?: number | null;
+  /**
+   * Empty: already running.
+   */
+  runFrom?: string | null;
+  /**
+   * Empty: runs until switched off. The whole of this day counts.
+   */
+  runUntil?: string | null;
+  /**
+   * Switch off to hold it without deleting it.
+   */
+  enabled?: boolean | null;
+  /**
+   * The place on the site. Each place has a fixed shape and holds a fixed number; those that can be aimed at particular pages offer the choice below.
+   */
+  zone: 'home.top' | 'home.rail' | 'list.top' | 'list.rail' | 'story.inline';
+  /**
+   * The artwork. A rail tile is 880 × 704 pixels; a story band is 1200 × 200 pixels; a top unit is 1600 × 200 pixels. The words in the picture are read by people who cannot see it, so say what it says below.
+   */
+  image: number | Media;
+  /**
+   * Optional, 800 × 400 pixels (a top unit: 640 × 200 pixels). Without it, phones get the wide picture, scaled down.
+   */
+  phoneImage?: (number | null) | Media;
+  /**
+   * Read aloud for the link, e.g. "Emerald Coast Theatre: tickets for the winter season".
+   */
+  alt: string;
+  /**
+   * A page on this site (/weather) or a secure https:// address. Sponsor links are marked as sponsored and send no referrer.
+   */
+  href: string;
+  /**
+   * A placement never shows everywhere unless you say so.
+   */
+  scope?: ('chosen' | 'all') | null;
+  /**
+   * Appears on each of these sections' pages (Local News, Music & Arts...).
+   */
+  sections?: (number | Section)[] | null;
+  /**
+   * Appears on each of these topics' pages.
+   */
+  topics?: (number | Category)[] | null;
+  /**
+   * Appears on each of these reporters' pages.
+   */
+  people?: (number | Contributor)[] | null;
+  /**
+   * Also appears on /latest, the list of every story. (Not for a story page: it is aimed at the sections, topics and reporters a story is filed under.)
+   */
+  includeLatest?: boolean | null;
+  /**
+   * Optional. On the home page every sponsor tile that is running always shows. The tiles sit in rows of three between the news sections. When the last row is short, WUWF promotions marked here complete it (up to two), so no row is left half empty. They never take a place from a sponsor and do not count toward the rail's capacity. With none marked, the short row's tiles are centered instead.
+   */
+  fillsGaps?: boolean | null;
+  /**
+   * Where this runs, in short.
+   */
+  where?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Sustaining members at the station's qualifying level, with members' listening on wuwf.org. Add one, tick "Send the claim email", and the member gets a link that connects the membership to their wuwf.org account. Access ends 14 days after the end date.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships".
+ */
+export interface Membership {
+  id: number;
+  /**
+   * As on the membership. Used to greet them in the claim email.
+   */
+  name: string;
+  /**
+   * The address on the membership. The claim link goes here; it is never used to connect an account by itself.
+   */
+  email: string;
+  /**
+   * The last day the membership is paid through. Move it forward when it renews.
+   */
+  endsOn: string;
+  source: 'manual' | 'sync';
+  /**
+   * For Member Services only.
+   */
+  note?: string | null;
+  /**
+   * Emails a single-use link (good for 14 days) to the address above. Sending again replaces any earlier link.
+   */
+  sendClaimEmail?: boolean | null;
+  /**
+   * Set when the member opens the claim link. Clear it to disconnect the account.
+   */
+  account?: (number | null) | AudienceProfile;
+  claimStatus?: string | null;
+  claim?: {
+    sentAt?: string | null;
+    expiresAt?: string | null;
+    claimedAt?: string | null;
+    tokenHash?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Readers who have signed in to wuwf.org. Email addresses stay in the sign-in service, not here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audience-profiles".
+ */
+export interface AudienceProfile {
+  id: number;
+  supabaseUserId: string;
+  firstSignInAt?: string | null;
+  lastSignInAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Members who have reset a private feed. Each reset stops every earlier address for that show.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "member-feeds".
+ */
+export interface MemberFeed {
+  id: number;
+  account: number | AudienceProfile;
+  production: number | Production;
+  version: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  /**
+   * You will need to rebuild the website when changing this field.
+   */
+  from: string;
+  to?: {
+    type?: ('reference' | 'custom') | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null);
+    url?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -5849,80 +5870,12 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
-        relationTo: 'clips';
-        value: number | Clip;
-      } | null)
-    | ({
         relationTo: 'network-items';
         value: number | NetworkItem;
       } | null)
     | ({
-        relationTo: 'network-sources';
-        value: number | NetworkSource;
-      } | null)
-    | ({
-        relationTo: 'cds-deliveries';
-        value: number | CdsDelivery;
-      } | null)
-    | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
-        relationTo: 'productions';
-        value: number | Production;
-      } | null)
-    | ({
-        relationTo: 'series';
-        value: number | Series;
-      } | null)
-    | ({
-        relationTo: 'fellowships';
-        value: number | Fellowship;
-      } | null)
-    | ({
-        relationTo: 'seasons';
-        value: number | Season;
-      } | null)
-    | ({
-        relationTo: 'archive-items';
-        value: number | ArchiveItem;
-      } | null)
-    | ({
-        relationTo: 'sites';
-        value: number | Site;
-      } | null)
-    | ({
-        relationTo: 'events';
-        value: number | Event;
-      } | null)
-    | ({
-        relationTo: 'event-categories';
-        value: number | EventCategory;
-      } | null)
-    | ({
-        relationTo: 'performances';
-        value: number | Performance;
-      } | null)
-    | ({
-        relationTo: 'artists';
-        value: number | Artist;
-      } | null)
-    | ({
-        relationTo: 'sections';
-        value: number | Section;
-      } | null)
-    | ({
-        relationTo: 'categories';
-        value: number | Category;
-      } | null)
-    | ({
-        relationTo: 'contributors';
-        value: number | Contributor;
-      } | null)
-    | ({
-        relationTo: 'publishing-identities';
-        value: number | PublishingIdentity;
+        relationTo: 'clips';
+        value: number | Clip;
       } | null)
     | ({
         relationTo: 'media';
@@ -5949,36 +5902,24 @@ export interface PayloadLockedDocument {
         value: number | DatasetVersion;
       } | null)
     | ({
-        relationTo: 'sponsors';
-        value: number | Sponsor;
+        relationTo: 'events';
+        value: number | Event;
       } | null)
     | ({
-        relationTo: 'placement-items';
-        value: number | PlacementItem;
+        relationTo: 'event-categories';
+        value: number | EventCategory;
       } | null)
     | ({
-        relationTo: 'underwriting-agreements';
-        value: number | UnderwritingAgreement;
+        relationTo: 'performances';
+        value: number | Performance;
       } | null)
     | ({
-        relationTo: 'audience-profiles';
-        value: number | AudienceProfile;
+        relationTo: 'artists';
+        value: number | Artist;
       } | null)
     | ({
-        relationTo: 'memberships';
-        value: number | Membership;
-      } | null)
-    | ({
-        relationTo: 'member-feeds';
-        value: number | MemberFeed;
-      } | null)
-    | ({
-        relationTo: 'users';
-        value: number | User;
-      } | null)
-    | ({
-        relationTo: 'redirects';
-        value: number | Redirect;
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
         relationTo: 'forms';
@@ -5989,8 +5930,88 @@ export interface PayloadLockedDocument {
         value: number | FormSubmission;
       } | null)
     | ({
+        relationTo: 'productions';
+        value: number | Production;
+      } | null)
+    | ({
+        relationTo: 'sites';
+        value: number | Site;
+      } | null)
+    | ({
+        relationTo: 'seasons';
+        value: number | Season;
+      } | null)
+    | ({
+        relationTo: 'archive-items';
+        value: number | ArchiveItem;
+      } | null)
+    | ({
+        relationTo: 'placement-items';
+        value: number | PlacementItem;
+      } | null)
+    | ({
+        relationTo: 'sponsors';
+        value: number | Sponsor;
+      } | null)
+    | ({
+        relationTo: 'underwriting-agreements';
+        value: number | UnderwritingAgreement;
+      } | null)
+    | ({
+        relationTo: 'memberships';
+        value: number | Membership;
+      } | null)
+    | ({
+        relationTo: 'audience-profiles';
+        value: number | AudienceProfile;
+      } | null)
+    | ({
+        relationTo: 'member-feeds';
+        value: number | MemberFeed;
+      } | null)
+    | ({
+        relationTo: 'categories';
+        value: number | Category;
+      } | null)
+    | ({
+        relationTo: 'sections';
+        value: number | Section;
+      } | null)
+    | ({
+        relationTo: 'contributors';
+        value: number | Contributor;
+      } | null)
+    | ({
+        relationTo: 'series';
+        value: number | Series;
+      } | null)
+    | ({
+        relationTo: 'fellowships';
+        value: number | Fellowship;
+      } | null)
+    | ({
+        relationTo: 'publishing-identities';
+        value: number | PublishingIdentity;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
         relationTo: 'search';
         value: number | Search;
+      } | null)
+    | ({
+        relationTo: 'network-sources';
+        value: number | NetworkSource;
+      } | null)
+    | ({
+        relationTo: 'cds-deliveries';
+        value: number | CdsDelivery;
       } | null)
     | ({
         relationTo: 'live-updates';
@@ -6060,6 +6081,7 @@ export interface PayloadMigration {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
+  dek?: T;
   featuredMedia?:
     | T
     | {
@@ -6070,39 +6092,6 @@ export interface PostsSelect<T extends boolean = true> {
       };
   featuredAudio?: T;
   content?: T;
-  relatedPosts?: T;
-  categories?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        image?: T;
-        description?: T;
-      };
-  publishedAt?: T;
-  section?: T;
-  path?: T;
-  source?: T;
-  original?:
-    | T
-    | {
-        url?: T;
-        credit?: T;
-        cdsId?: T;
-      };
-  legacy?:
-    | T
-    | {
-        legacyPath?: T;
-        groveId?: T;
-        modifiedAt?: T;
-        nprId?: T;
-      };
-  contributors?: T;
-  format?: T;
-  dek?: T;
-  publishingIdentity?: T;
-  fellowship?: T;
   live?:
     | T
     | {
@@ -6111,18 +6100,27 @@ export interface PostsSelect<T extends boolean = true> {
         pinned?: T;
         updates?: T;
       };
-  series?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+      };
+  publishedAt?: T;
+  path?: T;
+  generateSlug?: T;
+  slug?: T;
+  section?: T;
+  contributors?: T;
+  categories?: T;
+  format?: T;
   production?: T;
   season?: T;
   episodeNumber?: T;
   episodeType?: T;
   fieldNoteKind?: T;
-  membersOnly?: T;
-  noPlacements?: T;
-  site?: T;
-  period?: T;
-  yearStart?: T;
-  yearEnd?: T;
+  series?: T;
   distribution?:
     | T
     | {
@@ -6132,10 +6130,33 @@ export interface PostsSelect<T extends boolean = true> {
         recommendUntil?: T;
         appeal?: T;
       };
+  relatedPosts?: T;
+  membersOnly?: T;
+  fellowship?: T;
+  noPlacements?: T;
+  source?: T;
+  original?:
+    | T
+    | {
+        url?: T;
+        credit?: T;
+        cdsId?: T;
+      };
+  publishingIdentity?: T;
+  site?: T;
+  period?: T;
+  yearStart?: T;
+  yearEnd?: T;
+  legacy?:
+    | T
+    | {
+        legacyPath?: T;
+        groveId?: T;
+        modifiedAt?: T;
+        nprId?: T;
+      };
   editorialModifiedAt?: T;
   nprNetwork?: T;
-  generateSlug?: T;
-  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -6201,26 +6222,6 @@ export interface EmbedBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "clips_select".
- */
-export interface ClipsSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  description?: T;
-  video?: T;
-  captionsVtt?: T;
-  series?: T;
-  story?: T;
-  ctaLabel?: T;
-  contributors?: T;
-  publishedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "network-items_select".
  */
 export interface NetworkItemsSelect<T extends boolean = true> {
@@ -6263,482 +6264,23 @@ export interface NetworkItemsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "network-sources_select".
+ * via the `definition` "clips_select".
  */
-export interface NetworkSourcesSelect<T extends boolean = true> {
-  name?: T;
-  findBy?: T;
-  serviceId?: T;
-  collectionId?: T;
-  mode?: T;
-  section?: T;
-  active?: T;
-  notes?: T;
-  poll?:
-    | T
-    | {
-        lastPolledAt?: T;
-        cursor?: T;
-        foundNew?: T;
-        skippedRestricted?: T;
-        error?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cds-deliveries_select".
- */
-export interface CdsDeliveriesSelect<T extends boolean = true> {
-  post?: T;
-  documentId?: T;
-  legacyId?: T;
-  status?: T;
-  lastSentAt?: T;
-  lastSentHash?: T;
-  message?: T;
-  document?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
- */
-export interface PagesSelect<T extends boolean = true> {
-  title?: T;
-  template?: T;
-  pageSet?: T;
-  theme?: T;
-  show?: T;
-  section?: T;
-  topic?: T;
-  person?: T;
-  fellowship?: T;
-  previewSection?: T;
-  previewTopic?: T;
-  previewPerson?: T;
-  previewShow?: T;
-  previewFellowship?: T;
-  isShowHome?: T;
-  navLabel?: T;
-  navOrder?: T;
-  navHidden?: T;
-  noindex?: T;
-  noReferrer?: T;
-  sections?: T | {};
-  sectionsBelow?: T | {};
-  summary?: T;
-  body?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        image?: T;
-        description?: T;
-      };
-  publishedAt?: T;
-  legacy?:
-    | T
-    | {
-        legacyPath?: T;
-        groveId?: T;
-        modifiedAt?: T;
-        nprId?: T;
-      };
-  path?: T;
-  generateSlug?: T;
-  slug?: T;
-  isHome?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "productions_select".
- */
-export interface ProductionsSelect<T extends boolean = true> {
+export interface ClipsSelect<T extends boolean = true> {
   title?: T;
   generateSlug?: T;
   slug?: T;
-  summary?: T;
-  heroImage?: T;
-  path?: T;
-  tagline?: T;
-  schedule?: T;
-  hosts?: T;
   description?: T;
-  listed?: T;
-  kind?: T;
-  programUrl?: T;
-  theme?: T;
-  showSupport?:
-    | T
-    | {
-        eyebrow?: T;
-        heading?: T;
-        intro?: T;
-        donateUrl?: T;
-        donateLabel?: T;
-        questions?:
-          | T
-          | {
-              question?: T;
-              answer?: T;
-              id?: T;
-            };
-      };
-  podcastFeed?:
-    | T
-    | {
-        category?: T;
-        explicit?: T;
-        type?: T;
-      };
-  legacy?:
-    | T
-    | {
-        legacyPath?: T;
-        groveId?: T;
-      };
-  agreements?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "series_select".
- */
-export interface SeriesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  summary?: T;
-  heroImage?: T;
-  agreements?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "fellowships_select".
- */
-export interface FellowshipsSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  summary?: T;
-  heroImage?: T;
-  eyebrow?: T;
-  missionHeadline?: T;
-  mission?: T;
-  focusAreas?:
-    | T
-    | {
-        title?: T;
-        blurb?: T;
-        id?: T;
-      };
-  fellow?: T;
-  termStartsOn?: T;
-  termEndsOn?: T;
-  agreements?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "seasons_select".
- */
-export interface SeasonsSelect<T extends boolean = true> {
-  production?: T;
-  number?: T;
-  title?: T;
-  summary?: T;
-  image?: T;
-  label?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "archive-items_select".
- */
-export interface ArchiveItemsSelect<T extends boolean = true> {
-  title?: T;
-  production?: T;
-  kind?: T;
-  membersOnly?: T;
-  source?: T;
-  description?: T;
-  episode?: T;
-  sortDate?: T;
-  prefix?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sites_select".
- */
-export interface SitesSelect<T extends boolean = true> {
-  name?: T;
-  generateSlug?: T;
-  slug?: T;
-  short?: T;
-  place?: T;
-  era?: T;
-  description?: T;
-  latitude?: T;
-  longitude?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "events_select".
- */
-export interface EventsSelect<T extends boolean = true> {
-  title?: T;
-  teaser?: T;
-  description?: T;
-  categories?: T;
-  schedule?:
-    | T
-    | {
-        kind?: T;
-        date?: T;
-        startDate?: T;
-        endDate?: T;
-        start?: T;
-        end?: T;
-        everyWeeks?: T;
-        slots?:
-          | T
-          | {
-              day?: T;
-              start?: T;
-              end?: T;
-              id?: T;
-            };
-        everyMonths?: T;
-        nth?: T;
-        weekday?: T;
-        displayText?: T;
-        startEstimated?: T;
-      };
-  venue?:
-    | T
-    | {
-        name?: T;
-        street?: T;
-        city?: T;
-        state?: T;
-        zip?: T;
-        email?: T;
-        phone?: T;
-        website?: T;
-      };
-  organization?:
-    | T
-    | {
-        name?: T;
-        email?: T;
-        phone?: T;
-        website?: T;
-        designation?: T;
-      };
-  artist?:
-    | T
-    | {
-        name?: T;
-        email?: T;
-        website?: T;
-      };
-  price?: T;
-  free?: T;
-  priceNotes?: T;
-  ticketUrl?: T;
-  image?: T;
-  path?: T;
-  firstDate?: T;
-  lastDate?: T;
-  submissionId?: T;
-  review?:
-    | T
-    | {
-        status?: T;
-        concerns?: T;
-        note?: T;
-        reviewedBy?: T;
-        reviewedAt?: T;
-      };
-  submitter?:
-    | T
-    | {
-        name?: T;
-        email?: T;
-        role?: T;
-      };
-  submittedImage?: T;
-  legacy?:
-    | T
-    | {
-        legacyPath?: T;
-        groveId?: T;
-        modifiedAt?: T;
-        needsAttention?: T;
-        notes?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "event-categories_select".
- */
-export interface EventCategoriesSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  legacy?:
-    | T
-    | {
-        groveId?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "performances_select".
- */
-export interface PerformancesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  startsAt?: T;
-  venue?: T;
-  lineup?: T;
-  description?: T;
-  photo?: T;
-  ticketsStatus?: T;
-  ticketsUrl?: T;
-  virtualTicketsUrl?: T;
-  recordingUrl?: T;
   video?: T;
   captionsVtt?: T;
+  series?: T;
+  story?: T;
+  ctaLabel?: T;
+  contributors?: T;
+  publishedAt?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "artists_select".
- */
-export interface ArtistsSelect<T extends boolean = true> {
-  name?: T;
-  generateSlug?: T;
-  slug?: T;
-  photo?: T;
-  bio?: T;
-  link?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sections_select".
- */
-export interface SectionsSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  description?: T;
-  swatch?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  title?: T;
-  generateSlug?: T;
-  slug?: T;
-  listeningQuestion?: T;
-  parent?: T;
-  breadcrumbs?:
-    | T
-    | {
-        doc?: T;
-        url?: T;
-        label?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "contributors_select".
- */
-export interface ContributorsSelect<T extends boolean = true> {
-  name?: T;
-  generateSlug?: T;
-  slug?: T;
-  title?: T;
-  bio?: T;
-  biography?: T;
-  links?:
-    | T
-    | {
-        label?: T;
-        url?: T;
-        id?: T;
-      };
-  photo?: T;
-  initials?: T;
-  legacy?:
-    | T
-    | {
-        legacyPath?: T;
-        groveId?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "publishing-identities_select".
- */
-export interface PublishingIdentitiesSelect<T extends boolean = true> {
-  name?: T;
-  generateSlug?: T;
-  slug?: T;
-  kind?: T;
-  tagline?: T;
-  description?: T;
-  homeUrl?: T;
-  logo?: T;
-  themeColors?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -7071,153 +6613,207 @@ export interface DatasetVersionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sponsors_select".
+ * via the `definition` "events_select".
  */
-export interface SponsorsSelect<T extends boolean = true> {
+export interface EventsSelect<T extends boolean = true> {
+  review?:
+    | T
+    | {
+        concerns?: T;
+      };
+  submitter?:
+    | T
+    | {
+        name?: T;
+        email?: T;
+        role?: T;
+      };
+  submittedImage?: T;
+  title?: T;
+  teaser?: T;
+  description?: T;
+  categories?: T;
+  schedule?:
+    | T
+    | {
+        kind?: T;
+        date?: T;
+        startDate?: T;
+        endDate?: T;
+        start?: T;
+        end?: T;
+        everyWeeks?: T;
+        slots?:
+          | T
+          | {
+              day?: T;
+              start?: T;
+              end?: T;
+              id?: T;
+            };
+        everyMonths?: T;
+        nth?: T;
+        weekday?: T;
+        displayText?: T;
+        startEstimated?: T;
+      };
+  venue?:
+    | T
+    | {
+        name?: T;
+        street?: T;
+        city?: T;
+        state?: T;
+        zip?: T;
+        email?: T;
+        phone?: T;
+        website?: T;
+      };
+  organization?:
+    | T
+    | {
+        name?: T;
+        email?: T;
+        phone?: T;
+        website?: T;
+        designation?: T;
+      };
+  artist?:
+    | T
+    | {
+        name?: T;
+        email?: T;
+        website?: T;
+      };
+  price?: T;
+  free?: T;
+  priceNotes?: T;
+  ticketUrl?: T;
+  image?: T;
+  path?: T;
+  publishedBy?: T;
+  publishedAt?: T;
+  firstDate?: T;
+  lastDate?: T;
+  submissionId?: T;
+  legacy?:
+    | T
+    | {
+        legacyPath?: T;
+        groveId?: T;
+        modifiedAt?: T;
+        needsAttention?: T;
+        notes?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "event-categories_select".
+ */
+export interface EventCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  legacy?:
+    | T
+    | {
+        groveId?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "performances_select".
+ */
+export interface PerformancesSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  startsAt?: T;
+  venue?: T;
+  lineup?: T;
+  description?: T;
+  photo?: T;
+  ticketsStatus?: T;
+  ticketsUrl?: T;
+  virtualTicketsUrl?: T;
+  recordingUrl?: T;
+  video?: T;
+  captionsVtt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists_select".
+ */
+export interface ArtistsSelect<T extends boolean = true> {
   name?: T;
   generateSlug?: T;
   slug?: T;
-  url?: T;
-  logo?: T;
-  notes?: T;
+  photo?: T;
+  bio?: T;
+  link?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "placement-items_select".
+ * via the `definition` "pages_select".
  */
-export interface PlacementItemsSelect<T extends boolean = true> {
-  name?: T;
-  kind?: T;
-  sponsor?: T;
-  zone?: T;
-  image?: T;
-  phoneImage?: T;
-  alt?: T;
-  href?: T;
-  scope?: T;
-  sections?: T;
-  topics?: T;
-  people?: T;
-  includeLatest?: T;
-  order?: T;
-  runFrom?: T;
-  runUntil?: T;
-  enabled?: T;
-  fillsGaps?: T;
-  where?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "underwriting-agreements_select".
- */
-export interface UnderwritingAgreementsSelect<T extends boolean = true> {
-  label?: T;
-  sponsor?: T;
-  kind?: T;
-  text?: T;
-  shortText?: T;
-  textVersion?: T;
-  startsOn?: T;
-  endsOn?: T;
-  active?: T;
-  formats?: T;
-  placements?: T;
-  independenceTerms?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audience-profiles_select".
- */
-export interface AudienceProfilesSelect<T extends boolean = true> {
-  supabaseUserId?: T;
-  firstSignInAt?: T;
-  lastSignInAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "memberships_select".
- */
-export interface MembershipsSelect<T extends boolean = true> {
-  name?: T;
-  email?: T;
-  endsOn?: T;
-  source?: T;
-  note?: T;
-  sendClaimEmail?: T;
-  account?: T;
-  claimStatus?: T;
-  claim?:
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  template?: T;
+  pageSet?: T;
+  theme?: T;
+  show?: T;
+  section?: T;
+  topic?: T;
+  person?: T;
+  fellowship?: T;
+  previewSection?: T;
+  previewTopic?: T;
+  previewPerson?: T;
+  previewShow?: T;
+  previewFellowship?: T;
+  isShowHome?: T;
+  navLabel?: T;
+  navOrder?: T;
+  navHidden?: T;
+  noindex?: T;
+  noReferrer?: T;
+  sections?: T | {};
+  sectionsBelow?: T | {};
+  summary?: T;
+  body?: T;
+  meta?:
     | T
     | {
-        sentAt?: T;
-        expiresAt?: T;
-        claimedAt?: T;
-        tokenHash?: T;
+        title?: T;
+        image?: T;
+        description?: T;
       };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "member-feeds_select".
- */
-export interface MemberFeedsSelect<T extends boolean = true> {
-  account?: T;
-  production?: T;
-  version?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  name?: T;
-  roles?: T;
-  sessionsValidAfter?: T;
-  portalUserId?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
+  publishedAt?: T;
+  legacy?:
     | T
     | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
+        legacyPath?: T;
+        groveId?: T;
+        modifiedAt?: T;
+        nprId?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "redirects_select".
- */
-export interface RedirectsSelect<T extends boolean = true> {
-  from?: T;
-  to?:
-    | T
-    | {
-        type?: T;
-        reference?: T;
-        url?: T;
-      };
+  path?: T;
+  generateSlug?: T;
+  slug?: T;
+  isHome?: T;
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -7349,6 +6945,7 @@ export interface FormsSelect<T extends boolean = true> {
         message?: T;
         id?: T;
       };
+  responses?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -7367,6 +6964,390 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productions_select".
+ */
+export interface ProductionsSelect<T extends boolean = true> {
+  title?: T;
+  kind?: T;
+  generateSlug?: T;
+  slug?: T;
+  summary?: T;
+  heroImage?: T;
+  tagline?: T;
+  schedule?: T;
+  hosts?: T;
+  description?: T;
+  programUrl?: T;
+  theme?: T;
+  showSupport?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        intro?: T;
+        donateUrl?: T;
+        donateLabel?: T;
+        questions?:
+          | T
+          | {
+              question?: T;
+              answer?: T;
+              id?: T;
+            };
+      };
+  podcastFeed?:
+    | T
+    | {
+        category?: T;
+        explicit?: T;
+        type?: T;
+      };
+  episodes?: T;
+  path?: T;
+  listed?: T;
+  legacy?:
+    | T
+    | {
+        legacyPath?: T;
+        groveId?: T;
+      };
+  agreements?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sites_select".
+ */
+export interface SitesSelect<T extends boolean = true> {
+  name?: T;
+  generateSlug?: T;
+  slug?: T;
+  short?: T;
+  place?: T;
+  era?: T;
+  description?: T;
+  latitude?: T;
+  longitude?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seasons_select".
+ */
+export interface SeasonsSelect<T extends boolean = true> {
+  production?: T;
+  number?: T;
+  title?: T;
+  summary?: T;
+  image?: T;
+  label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archive-items_select".
+ */
+export interface ArchiveItemsSelect<T extends boolean = true> {
+  title?: T;
+  production?: T;
+  kind?: T;
+  membersOnly?: T;
+  source?: T;
+  description?: T;
+  episode?: T;
+  sortDate?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "placement-items_select".
+ */
+export interface PlacementItemsSelect<T extends boolean = true> {
+  name?: T;
+  kind?: T;
+  sponsor?: T;
+  order?: T;
+  runFrom?: T;
+  runUntil?: T;
+  enabled?: T;
+  zone?: T;
+  image?: T;
+  phoneImage?: T;
+  alt?: T;
+  href?: T;
+  scope?: T;
+  sections?: T;
+  topics?: T;
+  people?: T;
+  includeLatest?: T;
+  fillsGaps?: T;
+  where?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sponsors_select".
+ */
+export interface SponsorsSelect<T extends boolean = true> {
+  name?: T;
+  generateSlug?: T;
+  slug?: T;
+  url?: T;
+  logo?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "underwriting-agreements_select".
+ */
+export interface UnderwritingAgreementsSelect<T extends boolean = true> {
+  label?: T;
+  sponsor?: T;
+  kind?: T;
+  startsOn?: T;
+  endsOn?: T;
+  active?: T;
+  text?: T;
+  shortText?: T;
+  textVersion?: T;
+  formats?: T;
+  placements?: T;
+  independenceTerms?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships_select".
+ */
+export interface MembershipsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  endsOn?: T;
+  source?: T;
+  note?: T;
+  sendClaimEmail?: T;
+  account?: T;
+  claimStatus?: T;
+  claim?:
+    | T
+    | {
+        sentAt?: T;
+        expiresAt?: T;
+        claimedAt?: T;
+        tokenHash?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audience-profiles_select".
+ */
+export interface AudienceProfilesSelect<T extends boolean = true> {
+  supabaseUserId?: T;
+  firstSignInAt?: T;
+  lastSignInAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "member-feeds_select".
+ */
+export interface MemberFeedsSelect<T extends boolean = true> {
+  account?: T;
+  production?: T;
+  version?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  listeningQuestion?: T;
+  parent?: T;
+  breadcrumbs?:
+    | T
+    | {
+        doc?: T;
+        url?: T;
+        label?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sections_select".
+ */
+export interface SectionsSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  description?: T;
+  swatch?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contributors_select".
+ */
+export interface ContributorsSelect<T extends boolean = true> {
+  name?: T;
+  generateSlug?: T;
+  slug?: T;
+  title?: T;
+  bio?: T;
+  biography?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  photo?: T;
+  initials?: T;
+  legacy?:
+    | T
+    | {
+        legacyPath?: T;
+        groveId?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series_select".
+ */
+export interface SeriesSelect<T extends boolean = true> {
+  title?: T;
+  generateSlug?: T;
+  slug?: T;
+  summary?: T;
+  heroImage?: T;
+  agreements?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fellowships_select".
+ */
+export interface FellowshipsSelect<T extends boolean = true> {
+  title?: T;
+  fellow?: T;
+  termStartsOn?: T;
+  termEndsOn?: T;
+  generateSlug?: T;
+  slug?: T;
+  summary?: T;
+  heroImage?: T;
+  eyebrow?: T;
+  missionHeadline?: T;
+  mission?: T;
+  focusAreas?:
+    | T
+    | {
+        title?: T;
+        blurb?: T;
+        id?: T;
+      };
+  agreements?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "publishing-identities_select".
+ */
+export interface PublishingIdentitiesSelect<T extends boolean = true> {
+  name?: T;
+  generateSlug?: T;
+  slug?: T;
+  kind?: T;
+  tagline?: T;
+  description?: T;
+  homeUrl?: T;
+  logo?: T;
+  themeColors?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  roles?: T;
+  sessionsValidAfter?: T;
+  portalUserId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -7395,6 +7376,47 @@ export interface SearchSelect<T extends boolean = true> {
         title?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "network-sources_select".
+ */
+export interface NetworkSourcesSelect<T extends boolean = true> {
+  name?: T;
+  findBy?: T;
+  serviceId?: T;
+  collectionId?: T;
+  mode?: T;
+  section?: T;
+  active?: T;
+  notes?: T;
+  poll?:
+    | T
+    | {
+        lastPolledAt?: T;
+        cursor?: T;
+        foundNew?: T;
+        skippedRestricted?: T;
+        error?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cds-deliveries_select".
+ */
+export interface CdsDeliveriesSelect<T extends boolean = true> {
+  post?: T;
+  documentId?: T;
+  legacyId?: T;
+  status?: T;
+  lastSentAt?: T;
+  lastSentHash?: T;
+  message?: T;
+  document?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -7873,6 +7895,142 @@ export interface GivingSetting {
   createdAt?: string | null;
 }
 /**
+ * One message across the top of the site: an emergency, or a notice that matters but is not urgent. Choose whether it appears on the home page only or on every page. Switch it off to remove it. Saving refreshes the pages straight away.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-banner".
+ */
+export interface SiteBanner {
+  id: number;
+  active?: boolean | null;
+  scope?: ('home' | 'all') | null;
+  style?: ('emergency' | 'notice') | null;
+  /**
+   * The small label above the headline. Leave empty for "Emergency coverage" or "Notice", by the style.
+   */
+  label?: string | null;
+  headline?: string | null;
+  /**
+   * A sentence or two. Plain text.
+   */
+  body?: string | null;
+  /**
+   * e.g. "Live updates"
+   */
+  linkLabel?: string | null;
+  /**
+   * A page on this site (/live-updates/storm), a secure https:// address, or mailto:. Leave empty for no link.
+   */
+  linkHref?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "listen-live".
+ */
+export interface ListenLive {
+  id: number;
+  /**
+   * The live streams, in the order listeners see them. The first is the default. With no channels, the player, the Listen live button and the /listen page are hidden.
+   */
+  channels?:
+    | {
+        /**
+         * e.g. "WUWF 88.1".
+         */
+        name: string;
+        /**
+         * For the player bar, e.g. "88.1". Empty uses the name.
+         */
+        short?: string | null;
+        /**
+         * The stream’s https address from StreamGuys, e.g. https://wuwf.streamguys1.com/WUWFFM.mp3.
+         */
+        streamUrl: string;
+        /**
+         * Where "On now" and "Up next" come from: the channel’s ID in NPR Cadence (it appears in the address of Cadence’s schedule widget, after channelId=). Empty shows no schedule for this channel.
+         */
+        cadenceChannelId?: string | null;
+        /**
+         * One line, e.g. "News and information from NPR and WUWF."
+         */
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * The community calendar’s guidelines, the membership appeal and the fellowship explanation: words that appear on more than one page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shared-text".
+ */
+export interface SharedText {
+  id: number;
+  /**
+   * Shown on the event submission page, closed until a visitor opens it. With no paragraphs the panel is not drawn.
+   */
+  calendarGuidelines?: {
+    /**
+     * The panel’s heading on the event submission page.
+     */
+    title?: string | null;
+    paragraphs?:
+      | {
+          /**
+           * Optional bold opening words, such as “Deadlines.”
+           */
+          lead?: string | null;
+          /**
+           * An email address typed here becomes a link.
+           */
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * The band under every story and on the home page.
+   */
+  membershipAppeal?: {
+    /**
+     * One sentence. Empty hides the appeal.
+     */
+    text?: string | null;
+    buttonLabel?: string | null;
+    /**
+     * A page on this site (/support), a secure https:// address, or mailto:. Leave empty for no link.
+     */
+    buttonHref?: string | null;
+  };
+  /**
+   * On every fellowship’s page, under its work. With no items the section is not drawn.
+   */
+  fellowshipPolicy?: {
+    title?: string | null;
+    items?:
+      | {
+          term: string;
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * The link to the editorial independence policy (chosen in Site settings).
+     */
+    linkLabel?: string | null;
+  };
+  /**
+   * Who publishes The Voyager and how the students and WUWF work together. Printed under every page of The Voyager, beside “Published with WUWF Public Media”. Empty: only that line is drawn.
+   */
+  voyagerFootnote?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header".
  */
@@ -8061,37 +8219,6 @@ export interface Footer {
   createdAt?: string | null;
 }
 /**
- * One message across the top of the site: an emergency, or a notice that matters but is not urgent. Choose whether it appears on the home page only or on every page. Switch it off to remove it. Saving refreshes the pages straight away.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-banner".
- */
-export interface SiteBanner {
-  id: number;
-  active?: boolean | null;
-  scope?: ('home' | 'all') | null;
-  style?: ('emergency' | 'notice') | null;
-  /**
-   * The small label above the headline. Leave empty for "Emergency coverage" or "Notice", by the style.
-   */
-  label?: string | null;
-  headline?: string | null;
-  /**
-   * A sentence or two. Plain text.
-   */
-  body?: string | null;
-  /**
-   * e.g. "Live updates"
-   */
-  linkLabel?: string | null;
-  /**
-   * A page on this site (/live-updates/storm), a secure https:// address, or mailto:. Leave empty for no link.
-   */
-  linkHref?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
@@ -8147,111 +8274,6 @@ export interface SiteSetting {
    * The editorial independence policy. Underwriting acknowledgments link to it. If empty, no link is shown.
    */
   independencePolicy?: (number | null) | Page;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * The community calendar’s guidelines, the membership appeal and the fellowship explanation: words that appear on more than one page.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "shared-text".
- */
-export interface SharedText {
-  id: number;
-  /**
-   * Shown on the event submission page, closed until a visitor opens it. With no paragraphs the panel is not drawn.
-   */
-  calendarGuidelines?: {
-    /**
-     * The panel’s heading on the event submission page.
-     */
-    title?: string | null;
-    paragraphs?:
-      | {
-          /**
-           * Optional bold opening words, such as “Deadlines.”
-           */
-          lead?: string | null;
-          /**
-           * An email address typed here becomes a link.
-           */
-          text: string;
-          id?: string | null;
-        }[]
-      | null;
-  };
-  /**
-   * The band under every story and on the home page.
-   */
-  membershipAppeal?: {
-    /**
-     * One sentence. Empty hides the appeal.
-     */
-    text?: string | null;
-    buttonLabel?: string | null;
-    /**
-     * A page on this site (/support), a secure https:// address, or mailto:. Leave empty for no link.
-     */
-    buttonHref?: string | null;
-  };
-  /**
-   * On every fellowship’s page, under its work. With no items the section is not drawn.
-   */
-  fellowshipPolicy?: {
-    title?: string | null;
-    items?:
-      | {
-          term: string;
-          text: string;
-          id?: string | null;
-        }[]
-      | null;
-    /**
-     * The link to the editorial independence policy (chosen in Site settings).
-     */
-    linkLabel?: string | null;
-  };
-  /**
-   * Who publishes The Voyager and how the students and WUWF work together. Printed under every page of The Voyager, beside “Published with WUWF Public Media”. Empty: only that line is drawn.
-   */
-  voyagerFootnote?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "listen-live".
- */
-export interface ListenLive {
-  id: number;
-  /**
-   * The live streams, in the order listeners see them. The first is the default. With no channels, the player, the Listen live button and the /listen page are hidden.
-   */
-  channels?:
-    | {
-        /**
-         * e.g. "WUWF 88.1".
-         */
-        name: string;
-        /**
-         * For the player bar, e.g. "88.1". Empty uses the name.
-         */
-        short?: string | null;
-        /**
-         * The stream’s https address from StreamGuys, e.g. https://wuwf.streamguys1.com/WUWFFM.mp3.
-         */
-        streamUrl: string;
-        /**
-         * Where "On now" and "Up next" come from: the channel’s ID in NPR Cadence (it appears in the address of Cadence’s schedule widget, after channelId=). Empty shows no schedule for this channel.
-         */
-        cadenceChannelId?: string | null;
-        /**
-         * One line, e.g. "News and information from NPR and WUWF."
-         */
-        description?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -8421,6 +8443,84 @@ export interface GivingSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-banner_select".
+ */
+export interface SiteBannerSelect<T extends boolean = true> {
+  active?: T;
+  scope?: T;
+  style?: T;
+  label?: T;
+  headline?: T;
+  body?: T;
+  linkLabel?: T;
+  linkHref?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "listen-live_select".
+ */
+export interface ListenLiveSelect<T extends boolean = true> {
+  channels?:
+    | T
+    | {
+        name?: T;
+        short?: T;
+        streamUrl?: T;
+        cadenceChannelId?: T;
+        description?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shared-text_select".
+ */
+export interface SharedTextSelect<T extends boolean = true> {
+  calendarGuidelines?:
+    | T
+    | {
+        title?: T;
+        paragraphs?:
+          | T
+          | {
+              lead?: T;
+              text?: T;
+              id?: T;
+            };
+      };
+  membershipAppeal?:
+    | T
+    | {
+        text?: T;
+        buttonLabel?: T;
+        buttonHref?: T;
+      };
+  fellowshipPolicy?:
+    | T
+    | {
+        title?: T;
+        items?:
+          | T
+          | {
+              term?: T;
+              text?: T;
+              id?: T;
+            };
+        linkLabel?: T;
+      };
+  voyagerFootnote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -8555,23 +8655,6 @@ export interface FooterSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-banner_select".
- */
-export interface SiteBannerSelect<T extends boolean = true> {
-  active?: T;
-  scope?: T;
-  style?: T;
-  label?: T;
-  headline?: T;
-  body?: T;
-  linkLabel?: T;
-  linkHref?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
@@ -8594,67 +8677,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         documentPrefix?: T;
       };
   independencePolicy?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "shared-text_select".
- */
-export interface SharedTextSelect<T extends boolean = true> {
-  calendarGuidelines?:
-    | T
-    | {
-        title?: T;
-        paragraphs?:
-          | T
-          | {
-              lead?: T;
-              text?: T;
-              id?: T;
-            };
-      };
-  membershipAppeal?:
-    | T
-    | {
-        text?: T;
-        buttonLabel?: T;
-        buttonHref?: T;
-      };
-  fellowshipPolicy?:
-    | T
-    | {
-        title?: T;
-        items?:
-          | T
-          | {
-              term?: T;
-              text?: T;
-              id?: T;
-            };
-        linkLabel?: T;
-      };
-  voyagerFootnote?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "listen-live_select".
- */
-export interface ListenLiveSelect<T extends boolean = true> {
-  channels?:
-    | T
-    | {
-        name?: T;
-        short?: T;
-        streamUrl?: T;
-        cadenceChannelId?: T;
-        description?: T;
-        id?: T;
-      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

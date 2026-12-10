@@ -46,9 +46,7 @@ describe('the admin sidebar tree', () => {
     if (firstGlobalOnly !== -1) expect(hasCollection.slice(firstGlobalOnly).every((x) => !x), 'a global-only heading sits above a collection heading').toBe(true)
   })
 
-  it('puts Analytics right after Pages, as custom views (no entity, no dashboard card)', () => {
-    const labels = ADMIN_NAV.map((g) => g.label)
-    expect(labels.indexOf('Analytics')).toBe(labels.indexOf('Pages') + 1)
+  it('keeps Analytics as custom views (no entity, no dashboard card)', () => {
     const analytics = ADMIN_NAV.find((g) => g.label === 'Analytics')!
     expect(analytics.items).toEqual([
       { kind: 'view', slug: 'analytics', label: 'Content', path: '/analytics' },
@@ -61,6 +59,9 @@ describe('the admin sidebar tree', () => {
     expect(topGroupOf('collection', 'performances')).toBe('Events')
     expect(topGroupOf('collection', 'events')).toBe('Events')
     expect(topGroupOf('collection', 'users')).toBe('System')
+    expect(topGroupOf('collection', 'cds-deliveries')).toBe('System')
+    expect(topGroupOf('collection', 'series')).toBe('Organize')
+    expect(topGroupOf('collection', 'datasets')).toBe('Media library')
     expect(topGroupOf('global', 'sponsorship-settings')).toBe('Sponsorship')
     expect(topGroupOf('global', 'giving-settings')).toBe('Audience')
     expect(topGroupOf('collection', 'nope')).toBeNull()
@@ -141,8 +142,8 @@ describe('a filtered list (Pages > Templates)', () => {
     const items = templates && isNavGroup(templates) ? templates.items : []
     expect(items.map((i) => ('label' in i ? i.label : ''))).toEqual(['Section', 'Topic', 'Person', 'Show', 'Fellowship'])
     expect(items.every((i) => !isNavGroup(i) && i.kind === 'template')).toBe(true)
-    // A template link is no entity of its own: Pages is still the one collection under the heading, labelled "All pages".
-    expect(navEntries().filter((e) => e.group === 'Pages').map((e) => e.slug)).toEqual(['pages'])
+    // A template link is no entity of its own: the heading's entities are pages ("All pages", first) and the forms built with them.
+    expect(navEntries().filter((e) => e.group === 'Pages').map((e) => e.slug)).toEqual(['pages', 'forms', 'form-submissions'])
     expect(pages.items[0]).toMatchObject({ kind: 'collection', slug: 'pages', label: 'All pages' })
   })
 })
