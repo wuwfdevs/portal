@@ -625,7 +625,7 @@ export interface Audio {
    */
   credit?: string | null;
   /**
-   * Length in seconds. Optional; shown next to the player when set. NPR's app needs it to play a shared story.
+   * Length in seconds, read from the file when it is uploaded (MP3 and MP4); type it for any other kind. Shown next to the player. NPR's app needs it to play a shared story.
    */
   durationSeconds?: number | null;
   /**

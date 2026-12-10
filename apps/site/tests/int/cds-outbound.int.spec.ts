@@ -157,4 +157,18 @@ describe('sharing a story with public radio', () => {
     await runFor(doc.id)
     expect(((await delivery(doc.id))!.document as Record<string, unknown>).teaser).toBe('Changed in bulk.')
   })
+
+  it('reads an uploaded MP3\'s length, and keeps a length the editor typed', async () => {
+    // 100 silent frames of MPEG-1 Layer III, 128 kbps, 44.1 kHz: 2.6 seconds.
+    const frame = Buffer.alloc(417)
+    frame.set([0xff, 0xfb, 0x90, 0x00])
+    const data = Buffer.concat(Array.from({ length: 100 }, () => frame))
+    const file = { data, mimetype: 'audio/mpeg', name: `length-${run}.mp3`, size: data.length }
+    const read = (await payload.create({ collection: 'audio', overrideAccess: true, file, data: { title: `Length ${run}` } as never })) as unknown as Doc
+    cleanup.push({ collection: 'audio', id: read.id })
+    expect(read.durationSeconds).toBe(2.6)
+    const typed = (await payload.create({ collection: 'audio', overrideAccess: true, file: { ...file, name: `typed-${run}.mp3` }, data: { title: `Typed ${run}`, durationSeconds: 3 } as never })) as unknown as Doc
+    cleanup.push({ collection: 'audio', id: typed.id })
+    expect(typed.durationSeconds).toBe(3)
+  })
 })
