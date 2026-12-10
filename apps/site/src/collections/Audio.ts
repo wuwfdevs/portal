@@ -7,6 +7,7 @@ import { requirePermission } from '../access/permissions'
 import { republishRightsField } from '../fields/republishRights'
 import { fillAudioDuration } from '../hooks/audioDuration'
 import { membersOnlyField, privateFileHeaders, publicUnlessMembersOnly } from '../lib/members/access'
+import { legacyBox } from '../fields/legacy'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -56,12 +57,7 @@ export const Audio: CollectionConfig = {
       admin: { description: 'Length in seconds, read from the file when it is uploaded (MP3 and MP4); type it for any other kind. Shown next to the player. NPR\'s app needs it to play a shared story.' },
     },
     republishRightsField('audio'),
-    {
-      name: 'legacy',
-      type: 'group',
-      label: 'From Grove',
-      admin: { position: 'sidebar', description: 'Set by the migration. Leave empty for new work.' },
-      fields: [
+    legacyBox([
         {
           name: 'sourceUrl',
           type: 'text',
@@ -73,8 +69,7 @@ export const Audio: CollectionConfig = {
               'The address this file was copied from. The import matches on it, so a file used in many stories is stored once. Cannot be changed once set.',
           },
         },
-      ],
-    },
+      ]),
   ],
   hooks: { beforeChange: [fillAudioDuration] },
   upload: {

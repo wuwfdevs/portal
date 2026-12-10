@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url'
 
 import { anyone } from '../access/anyone'
 import { requirePermission } from '../access/permissions'
+import { legacyBox } from '../fields/legacy'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -55,12 +56,7 @@ export const Video: CollectionConfig = {
       relationTo: 'media',
       admin: { description: 'The picture shown before the video plays. Optional; a story can choose a different one.' },
     },
-    {
-      name: 'legacy',
-      type: 'group',
-      label: 'From Grove',
-      admin: { position: 'sidebar', description: 'Set by the migration. Leave empty for new work.' },
-      fields: [
+    legacyBox([
         {
           name: 'sourceUrl',
           type: 'text',
@@ -72,8 +68,7 @@ export const Video: CollectionConfig = {
               'The address this file was copied from. The import matches on it, so a file used in many stories is stored once. Cannot be changed once set.',
           },
         },
-      ],
-    },
+      ]),
   ],
   upload: {
     staticDir: path.resolve(dirname, '../../public/video'),

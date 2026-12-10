@@ -10,6 +10,7 @@ import { legacyIdentityWriteOnce } from '../hooks/pathHooks'
 import { restrictedBlocksGuard } from '../hooks/restrictedBlocksGuard'
 import { listHref } from '../lib/lists/route'
 import { revalidatePath, revalidateTag } from '../lib/revalidate'
+import { legacyBox } from '../fields/legacy'
 
 /**
  * A byline: reporters, hosts, fellows, student journalists. Public by design. This is deliberately not
@@ -18,7 +19,7 @@ import { revalidatePath, revalidateTag } from '../lib/revalidate'
  */
 export const Contributors: CollectionConfig = {
   slug: 'contributors',
-  labels: { singular: 'Contributor', plural: 'Contributors' },
+  labels: { singular: 'Person', plural: 'People' },
   access: {
     read: anyone,
     create: requirePermission('content.write'),
@@ -89,15 +90,9 @@ export const Contributors: CollectionConfig = {
         ],
       },
     },
-    {
-      name: 'legacy',
-      type: 'group',
-      label: 'From Grove',
-      admin: { position: 'sidebar', description: 'Set by the migration. Leave empty for new work.' },
-      fields: [
+    legacyBox([
         { name: 'legacyPath', type: 'text', unique: true, index: true, admin: { description: 'The Grove path this came from, e.g. /people/rachel-cramer. Set by the migration and then fixed.' } },
         { name: 'groveId', type: 'text', unique: true, index: true, admin: { description: 'Grove\'s contentId for this person. Set by the migration and then fixed; a re-run matches on it.' } },
-      ],
-    },
+      ]),
   ],
 }

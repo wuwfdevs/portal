@@ -2,8 +2,9 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-// The community calendar: a public submission is a draft event marked pending review, staff review and edit it, only a publisher
-// can approve (approving is publishing it), and what the public can see of it is only the event. These tests walk that path and
+// The community calendar: a public submission is a draft event with the sender's details, staff edit it, only a publisher can
+// publish it (or delete it: there is no review status), the event records who first published it, and what the public can see
+// of it is only the event. These tests walk that path and
 // the rules around it, in the one events collection.
 
 const run = Date.now().toString(36)
@@ -25,7 +26,7 @@ async function make<T extends Doc>(collection: string, data: Record<string, unkn
   return doc
 }
 // The first user in an empty table is the break-glass administrator and gets every role (Users collection), so the acting
-// users are built with explicit roles, as the other suites do; the ids are real so `reviewedBy` has a row to point at.
+// users are built with explicit roles, as the other suites do; the ids are real so `publishedBy` has a row to point at.
 const asUser = (u: Doc) => ({ id: u.id, collection: 'users', email: u.email, roles: u.testRoles }) as never
 
 async function rejectsWith(promise: Promise<unknown>, reason: RegExp): Promise<void> {
@@ -40,13 +41,12 @@ async function rejectsWith(promise: Promise<unknown>, reason: RegExp): Promise<v
 const para = (t: string) => ({ type: 'paragraph', version: 1, direction: 'ltr', format: '', indent: 0, children: [{ type: 'text', version: 1, text: t, format: 0, mode: 'normal', style: '', detail: 0 }] })
 const lexical = (...paras: string[]) => ({ root: { type: 'root', version: 1, direction: 'ltr', format: '', indent: 0, children: paras.map(para) } })
 
-/** What the form's server action writes: a DRAFT event marked "pending review", through the Local API with access control bypassed. */
+/** What the form's server action writes: a DRAFT event with the sender's details, through the Local API with access control bypassed. */
 const submit = (extra: Record<string, unknown> = {}) =>
   make<Doc>(
     'events',
     {
       _status: 'draft',
-      review: { status: 'pending' },
       title: `Fall Plant Sale ${run}`,
       categories: [outdoors.id],
       teaser: 'Plants.',
@@ -79,10 +79,9 @@ describe('community calendar', () => {
     for (const { collection, id } of [...created].reverse()) await payload.delete({ collection: collection as never, id, overrideAccess: true, context: ctx }).catch(() => undefined)
   })
 
-  describe('an event waiting for review is private', () => {
-    it('is a draft marked pending, and the public cannot find, read or create one', async () => {
+  describe('a sent-in event is private', () => {
+    it('is a draft, and the public cannot find, read or create one', async () => {
       const s = await submit()
-      expect(s.review.status).toBe('pending')
       expect(s._status).toBe('draft')
       expect((await payload.find(forPublic({ collection: 'events', where: { title: { equals: `Fall Plant Sale ${run}` } } }))).docs).toEqual([])
       await rejectsWith(payload.findByID(forPublic({ collection: 'events', id: s.id })), /not found|not allowed/i)
@@ -99,7 +98,7 @@ describe('community calendar', () => {
       expect(read.submitter.email).toBe(`pat-${run}@example.org`)
       const edited = await asDraft(editor, s.id, { title: `Edited ${run}` })
       expect(edited.title).toBe(`Edited ${run}`)
-      expect(edited.review.status).toBe('pending')
+      expect(edited._status).toBe('draft')
     })
 
     it('records the likely problems for a reviewer, from the station\'s guidelines', async () => {
@@ -111,27 +110,45 @@ describe('community calendar', () => {
     })
   })
 
-  describe('approval is publishing', () => {
-    it('an editor can reject or ask for information, but cannot publish or choose "approved"', async () => {
+  describe('a publisher publishes it or deletes it', () => {
+    it('an editor cannot publish it, delete it, or set who published it', async () => {
       const s = await submit()
       await rejectsWith(publish(editor, s.id), /only a publisher can publish/i)
-      await rejectsWith(asDraft(editor, s.id, { review: { status: 'approved' } }), /approved by publishing/i)
-      const stillPending = (await payload.findByID({ collection: 'events', id: s.id, draft: true, overrideAccess: true })) as Doc
-      expect(stillPending.review.status).toBe('pending')
-      expect(stillPending._status).toBe('draft')
-      const asked = await asDraft(editor, s.id, { review: { status: 'needs-info' } })
-      expect(asked.review.status).toBe('needs-info')
-      expect(asked.review.reviewedAt).toBeTruthy()
-      const rejected = await asDraft(editor, s.id, { review: { status: 'rejected' } })
-      expect(rejected.review.status).toBe('rejected')
+      await rejectsWith(payload.delete({ collection: 'events', id: s.id, user: asUser(editor), overrideAccess: false, context: ctx }), /not allowed/i)
+      const forged = await asDraft(editor, s.id, { publishedBy: editor.id, publishedAt: '2020-01-01T00:00:00.000Z' })
+      expect(forged.publishedBy ?? null).toBeNull()
+      expect(forged.publishedAt ?? null).toBeNull()
+      const still = (await payload.findByID({ collection: 'events', id: s.id, draft: true, overrideAccess: true })) as Doc
+      expect(still._status).toBe('draft')
     })
 
-    it('a publisher publishes: the event is live at its address, marked approved, and the public sees nothing about who sent it', async () => {
+    it('a publisher deletes it to the trash, where it can be restored; deleting it for good removes it', async () => {
+      const s = await submit({ title: `Discard Me ${run}` })
+      await payload.update({ collection: 'events', id: s.id, data: { deletedAt: new Date().toISOString() } as never, user: asUser(publisher), overrideAccess: false, context: ctx })
+      const listed = await payload.find({ collection: 'events', draft: true, where: { title: { equals: `Discard Me ${run}` } }, overrideAccess: true })
+      expect(listed.docs).toEqual([])
+      const trashed = await payload.find({ collection: 'events', draft: true, trash: true, where: { and: [{ title: { equals: `Discard Me ${run}` } }, { deletedAt: { exists: true } }] }, overrideAccess: true })
+      expect(trashed.docs).toHaveLength(1)
+      await payload.delete({ collection: 'events', id: s.id, trash: true, user: asUser(publisher), overrideAccess: false, context: ctx })
+      const gone = await payload.find({ collection: 'events', draft: true, trash: true, where: { title: { equals: `Discard Me ${run}` } }, overrideAccess: true })
+      expect(gone.docs).toEqual([])
+    })
+
+    it('a trashed event keeps its address, so a second event with the same title and date gets the next one', async () => {
+      const first = await submit({ title: `Same Name ${run}` })
+      const live = await publish(publisher, first.id)
+      await payload.update({ collection: 'events', id: first.id, data: { deletedAt: new Date().toISOString() } as never, user: asUser(publisher), overrideAccess: false, context: ctx })
+      const second = await submit({ title: `Same Name ${run}` })
+      const next = await publish(publisher, second.id)
+      expect(next.path).toBe(`${live.path}-2`)
+    })
+
+    it('a publisher publishes: the event is live at its address, records who published it, and the public sees nothing about who sent it', async () => {
       const s = await submit({ title: `Approve Me ${run}` })
       const approved = await publish(publisher, s.id)
       expect(approved._status).toBe('published')
-      expect(approved.review.status).toBe('approved')
-      expect(approved.review.reviewedBy).toBeTruthy()
+      expect(approved.publishedBy?.id ?? approved.publishedBy).toBe(publisher.id)
+      expect(approved.publishedAt).toBeTruthy()
 
       // The public reads it, as a published event, through access control.
       const live = (await payload.findByID(forPublic({ collection: 'events', id: s.id, depth: 1 }))) as Doc
@@ -150,10 +167,15 @@ describe('community calendar', () => {
       expect(live.submitter).toBeUndefined()
       expect(live.review).toBeUndefined()
       expect(live.submittedImage).toBeUndefined()
+      expect(live.publishedBy).toBeUndefined()
       // Staff still see it all.
       const staff = (await payload.findByID({ collection: 'events', id: s.id, user: asUser(editor), overrideAccess: false })) as Doc
       expect(staff.submitter.email).toBe(`pat-${run}@example.org`)
-      expect(staff.review.status).toBe('approved')
+      expect(staff.publishedAt).toBe(approved.publishedAt)
+      // Publishing it again (after a change) keeps the first record.
+      await payload.update({ collection: 'events', id: s.id, data: { title: `Approve Me ${run}`, _status: 'published' } as never, user: asUser(publisher), overrideAccess: false, context: ctx })
+      const later = (await payload.findByID({ collection: 'events', id: s.id, overrideAccess: true })) as Doc
+      expect(later.publishedAt).toBe(approved.publishedAt)
     })
 
     it('the public REST-style list of events never carries submitter details either', async () => {
@@ -169,7 +191,7 @@ describe('community calendar', () => {
       await rejectsWith(publish(publisher, noDates.id), /valid dates/)
       const after = (await payload.findByID({ collection: 'events', id: noDates.id, draft: true, overrideAccess: true })) as Doc
       expect(after._status).toBe('draft')
-      expect(after.review.status).toBe('pending')
+      expect(after.publishedAt ?? null).toBeNull()
     })
 
     it('will not publish an event with no category', async () => {
@@ -184,10 +206,11 @@ describe('community calendar', () => {
       expect(again.review.concerns).toMatch(/same title/)
     })
 
-    it('leaves events staff made, and Grove\'s, alone: no review, no submitter, published as before', async () => {
+    it('leaves events staff made, and Grove\'s, alone: no checks, no submitter, and an import records no publisher', async () => {
       const e = await make<Doc>('events', { title: `Staff Made ${run}`, categories: [theater.id], schedule: { kind: 'once', date: '2090-05-01', start: '10:00' }, venue: { name: 'v' }, _status: 'published' })
-      expect(e.review?.status ?? null).toBeNull()
       expect((e.review?.concerns ?? null)).toBeNull()
+      expect(e.publishedBy ?? null).toBeNull()
+      expect(e.publishedAt ?? null).toBeNull()
     })
   })
 

@@ -53,10 +53,12 @@ describe('admin navigation', async () => {
     }
   })
 
-  it('keeps pictures, audio and video together, and staff accounts with the plugins\' collections under System', () => {
+  it('keeps the media library together, the NPR network\'s set-up screens under System, and forms with pages', () => {
     const under = (heading: string) => navEntries().filter((e) => e.group === heading).map((e) => e.slug)
-    expect(under('Media library')).toEqual(['media', 'audio', 'video'])
-    expect(under('System')).toEqual(['users', 'redirects', 'forms', 'form-submissions', 'search'])
+    expect(under('Media library')).toEqual(['media', 'audio', 'video', 'visualizations', 'datasets', 'dataset-versions'])
+    expect(under('System')).toEqual(['redirects', 'users', 'search', 'network-sources', 'cds-deliveries'])
+    expect(under('Stories')).toEqual(['posts', 'network-items', 'clips'])
+    expect(under('Pages')).toEqual(['pages', 'forms', 'form-submissions'])
   })
 
   it('lists the collections and globals in the tree\'s order, which is how Payload orders its dashboard', () => {
@@ -81,18 +83,18 @@ describe('admin navigation', async () => {
     expect(views.audience).toBeUndefined()
   })
 
-  it('has the sidebar group order the owner approved', () => {
+  it('has the sidebar group order the owner approved, most used first', () => {
+    // Most used first (owner, 2026-12-10).
     expect(ADMIN_NAV.map((g) => g.label)).toEqual([
       'Stories',
-      'Pages',
-      'Analytics',
-      'Shows & series',
-      'Events',
-      'Organize',
       'Media library',
-      'Data & charts',
+      'Events',
+      'Pages',
+      'Shows',
+      'Analytics',
       'Sponsorship',
       'Audience',
+      'Organize',
       'System',
       'Site settings',
     ])

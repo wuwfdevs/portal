@@ -68,9 +68,9 @@ const input = (over: Partial<SubmitInput> = {}): SubmitInput => ({
   ...over,
 })
 
-// A submission is a draft event with a review status, so "the queue" is the events that have one.
+// A submission is a draft event with the sender's details, so "the queue" is the events that have a sender's email.
 const submissions = async (where: Record<string, unknown> = {}) =>
-  (await payload.find({ collection: 'events', draft: true, depth: 0, limit: 100, overrideAccess: true, pagination: false, where: { and: [{ title: { like: run } }, { 'review.status': { exists: true } }, where] } as never })).docs as Doc[]
+  (await payload.find({ collection: 'events', draft: true, depth: 0, limit: 100, overrideAccess: true, pagination: false, where: { and: [{ title: { like: run } }, { 'submitter.email': { exists: true } }, where] } as never })).docs as Doc[]
 const total = async () => (await submissions()).length
 const send = async (over: Partial<SubmitInput> = {}) => {
   const before = await total()
@@ -93,14 +93,13 @@ describe('public submissions', () => {
     for (const { collection, id } of [...created].reverse()) await payload.delete({ collection: collection as never, id, overrideAccess: true, context: ctx }).catch(() => undefined)
   })
 
-  it('a good submission waits as a draft event, pending review, with a hashed client key in the ledger and nothing public', async () => {
+  it('a good submission waits as a draft event, with a hashed client key in the ledger and nothing public', async () => {
     const address = nextAddress()
     const { outcome, saved } = await send({ address })
     expect(outcome).toEqual({ kind: 'ok' })
     expect(saved).toBe(1)
     const [s] = await submissions()
     expect(s).toMatchObject({ _status: 'draft', title: `Fall Plant Sale ${run}`, free: true })
-    expect(s!.review.status).toBe('pending')
     expect(s!.categories).toEqual([theater.id])
     expect(s!.schedule).toMatchObject({ kind: 'once', date: EVENT_DATE, start: '09:00', end: '14:00' })
     expect(s!.submitter).toMatchObject({ email: `pat-${run}@example.org`, role: 'venue' })
@@ -194,7 +193,7 @@ describe('public submissions', () => {
       expect(before.result.total).toBe(0)
 
       const approved = (await payload.update({ collection: 'events', id: s!.id, data: { _status: 'published' } as never, user: { id: publisher.id, collection: 'users', email: publisher.email, roles: ['publisher'] } as never, overrideAccess: false, context: ctx })) as Doc
-      expect(approved.review.status).toBe('approved')
+      expect(approved.publishedBy?.id ?? approved.publishedBy).toBe(publisher.id)
 
       const calendar = await loadCalendar({ q: `Journey ${run}` }, NOW)
       expect(calendar.result.total).toBe(1)

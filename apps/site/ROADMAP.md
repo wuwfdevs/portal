@@ -72,7 +72,7 @@ read as current but was stale, it now carries a dated note. Add to this list whe
 - *Placements:* a "where this shows" preview and a conflicts view. **Not built, by the owner's word (2026-12-08):** no rule against a
   placement beside a listening question (the proposal is struck), and targeting by format or show and negative targeting wait for a sale and
   for the list templates (below), which move list pages' rail to bands of tiles as on the home page.
-- *Calendar:* ~~staff notice of a submission~~ (done 2026-12-08: a count beside Events > Community calendar > Events in the sidebar and a line above the events list, each a link to the list filtered to pending review, for staff with `content.write`; `lib/events/pending.ts`; no email), ~~an `.ics` download~~ (done 2026-12-08: "Add to calendar" on an event page, `/community-calendar/ics/<id>`, every date still to come as its own event in UTC, `lib/events/ics.ts`), "report a problem" (needs an address: waiting on the owner).
+- *Calendar:* ~~staff notice of a submission~~ (done 2026-12-08: a count beside Events > Community calendar > Events in the sidebar and a line above the events list, each a link to the list filtered to sent-in drafts (since 2026-12-10: from the form and still a draft), for staff with `content.write`; `lib/events/pending.ts`; no email), ~~an `.ics` download~~ (done 2026-12-08: "Add to calendar" on an event page, `/community-calendar/ics/<id>`, every date still to come as its own event in UTC, `lib/events/ics.ts`), "report a problem" (needs an address: waiting on the owner).
 - *Grove:* ~~410s for the UWF webcasts~~ (done 2026-12-08: the 152 marked 410 in `standalone-dispositions.csv`, `lib/gone-webcasts.ts`, with their
   own 410 page; the 24 marked `archive-page` still answer 404 until the archive page exists; six are recent Board of Trustees meetings, which a
   record at the address would still win); 410s for partner stories under section addresses (**built, switched off**: `SECTION_STORIES_GONE`
@@ -100,6 +100,16 @@ read as current but was stale, it now carries a dated note. Add to this list whe
   one, so the shape to map is unknown; map it into the block when one is seen.
 - *Phase 7:* the owner granted a one-time exception (2026-12-08) to edit the pushed migrations that read the retired globals, so the
   globals and their tables can be dropped (production is still empty, so only replays change).
+## Admin screens ordered by use (2026-12-10; built on `claude/funny-lovelace-e1etut`; design: the "WUWF.org admin: nav and edit-screen proposals" canvas, https://claude.ai/artifact/AWEt5J9NM9ram1fWaKcMPn)
+
+The owner's rule: order the sidebar and every edit screen by how often a thing is used, on Payload's own building blocks, and keep workflows as short as they can be.
+
+- **Sidebar** (`lib/admin-nav.ts`): eleven headings, most used first: Stories (with Network queue and Short videos), Media library (pictures, audio, video, Charts & data), Events, Pages (with Forms, Form responses and Templates), Shows, Analytics, Sponsorship, Audience, Organize, System (with NPR network), Site settings. Plain names: Pictures, People, Brands, Places, Shows, Membership. The site banner is pinned above the headings with its state; the Network queue shows its Waiting count.
+- **Story screen**: title, dek, then tabs (Story, Live blog, SEO); in the sidebar, Publishing, Filed under, then boxes whose header says what is set (Show or series, Share with public radio, Related stories, Members only, Funding & sponsor messages, Source & brand, Unearthing Florida), then a closed "From Grove" box shown only when it holds anything. The list's columns are title, status, section, byline and date.
+- **Show screen**: the kind first (a radio), then tabs (About, Look & support, Podcast feed, Episodes, the last a join of the show's stories). A fellowship's fellow and term sit under its title. A form shows its responses (a join). An agreement's term is a row under its kind; a placement's run dates under its kind; a RadioLive show's fields are in "Before the show" and "After the show" boxes.
+- **Events are publish-or-delete** (see *Community calendar*, below): no review status, no internal note, and who first published an event is kept.
+- Every field's data path is unchanged except the events'. No migration for the rest: the boxes, tabs, rows and joins store nothing.
+
 ## Most popular: an ordering for the List block (2026-12-07; built on `claude/jolly-goodall-67opwj`)
 
 **The owner's decisions (2026-12-07, do not reopen):** the name is **"Most popular"**, never "Top stories" (The Briefing is the editors' top
@@ -2364,7 +2374,8 @@ Owner asked for a clearer admin hierarchy, a two-level sidebar, one Network scre
   address stays `/live-updates/<slug>` (the one reserved first segment a record may use) and needs no section. Editors post
   updates from an "Updates" list on the blog; the Live updates sidebar link is hidden (`group: false`). Two migrations
   (`live_blog_story_fields`, `remove_live_blogs_collection`); both **refuse to run if any live blog or update exists**.
-- **Events and submissions are one collection.** The form saves a draft event with `review.status = pending`; `submitter`,
+- **Publish or delete (owner, 2026-12-10), replacing the review statuses below.** A submission is a draft; a publisher publishes it or deletes it (`trash: true`: it goes to the trash and can be restored; deleting it from the trash also deletes the picture sent with it). There is no review status and no internal note (to ask the sender something, staff write to them and edit the draft). Every event records who first published it and when (`publishedBy`, `publishedAt`; set only when a person publishes, never changed after). The advisory checks stay (`review.concerns`), shown with the sender's details in a box first on the screen. Migrations `20261119_031424_events_trash_columns` (early: saving a page asks for `events.deleted_at`) and `20261210_210400_events_publish_or_delete` (an approved submission keeps who approved it as who published it; a rejected, unpublished one goes to the trash; tested up, down, up on rows).
+- **Events and submissions are one collection.** The form saves a draft event (until 2026-12-10 with `review.status = pending`); `submitter`,
   `review.*` and `submittedImage` are readable by staff only (field access; tested against the public API and the public pages);
   publishing (publishers only) approves. The abuse rate limit moved to a hidden `submission-rate-limits` ledger (a keyed hash and a
   time, cleared after two days) so an address hash is never kept in event version history. Two migrations (`event_review_fields`,

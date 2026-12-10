@@ -33,6 +33,7 @@ import {
   OverviewField,
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
+import { legacyBox } from '../../fields/legacy'
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
@@ -219,12 +220,7 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
-    {
-      name: 'legacy',
-      type: 'group',
-      label: 'From Grove',
-      admin: { position: 'sidebar', description: 'Set by the migration. Leave empty for new work.' },
-      fields: [
+    legacyBox([
         {
           name: 'legacyPath',
           type: 'text',
@@ -251,8 +247,7 @@ export const Pages: CollectionConfig<'pages'> = {
           index: true,
           admin: { description: 'NPR\'s identifier for this item, when it has one.' },
         },
-      ],
-    },
+      ]),
     pathField,
     slugField(),
     isHomeField,

@@ -18,9 +18,14 @@ import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
-import { NprChecklist as NprChecklist_63a51274ce142299f1bd82ddb94eba6f } from '@/components/admin/NprChecklist'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { BoxLabel as BoxLabel_ab9f455e2b6c55a221abd281aab09be0 } from '@/components/admin/BoxLabel'
+import { NprChecklist as NprChecklist_63a51274ce142299f1bd82ddb94eba6f } from '@/components/admin/NprChecklist'
 import { NetworkQueue as NetworkQueue_e849784a6e4bce31f588a445b63c6f7f } from '@/components/admin/NetworkQueue'
+import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { ColumnSelect as ColumnSelect_2fa38830595e4f3d8c363d2f254e175d } from '@/components/admin/ColumnSelect'
+import { PendingEvents as PendingEvents_4f6be3b50826def1d6dab119192a545b } from '@/components/admin/PendingEvents'
 import { TemplateNotice as TemplateNotice_e13c6e55442c2c09bb6a67d1ab573881 } from '@/components/admin/Templates/TemplateNotice'
 import { TemplatePanel as TemplatePanel_7e4434e40692b64398cad9eb96f4fcd8 } from '@/components/admin/Templates/TemplatePanel'
 import { TemplateRowsTop as TemplateRowsTop_5acecc33bc5b4ac9fc5db3c83a92bbd8 } from '@/components/admin/Templates/TemplateRows'
@@ -31,23 +36,19 @@ import { OwnPagesList as OwnPagesList_7e4434e40692b64398cad9eb96f4fcd8 } from '@
 import { PreviewOn as PreviewOn_38ce164de26de3b42bdd81aea5a0f41a } from '@/components/admin/Templates/PreviewOn'
 import { RecordPageBox as RecordPageBox_e457950550f72f8728ab06d21e1974d9 } from '@/components/admin/Templates/RecordPage'
 import { RecordPageCell as RecordPageCell_e457950550f72f8728ab06d21e1974d9 } from '@/components/admin/Templates/RecordPage'
-import { PendingEvents as PendingEvents_4f6be3b50826def1d6dab119192a545b } from '@/components/admin/PendingEvents'
-import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { ColumnSelect as ColumnSelect_2fa38830595e4f3d8c363d2f254e175d } from '@/components/admin/ColumnSelect'
-import { SponsorDelivery as SponsorDelivery_21b7101b3ba51cfb31bf80f948d63b92 } from '@/components/admin/PlacementDelivery'
 import { PlacementDelivery as PlacementDelivery_21b7101b3ba51cfb31bf80f948d63b92 } from '@/components/admin/PlacementDelivery'
+import { SponsorDelivery as SponsorDelivery_21b7101b3ba51cfb31bf80f948d63b92 } from '@/components/admin/PlacementDelivery'
 import { MembershipClaims as MembershipClaims_af39803bb44e52d26b48bc9923a021da } from '@/components/admin/MembershipClaims'
 import { PortalLinkCell as PortalLinkCell_4a2d584579cd11af5557105584d217d5 } from '@/components/admin/PortalLinkCell'
 import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { GivingLevelRowLabel as GivingLevelRowLabel_a097face6b2b1d53684a3a721144b9b2 } from '@/globals/GivingSettings/RowLabel'
+import { ChannelRowLabel as ChannelRowLabel_f77e6d73d00167dfd6cd305e245035c1 } from '@/globals/ListenLiveRowLabel'
 import { LinkRowLabel as LinkRowLabel_ec255a65fa6fa8d1faeb09cf35284224 } from '@/Header/RowLabel'
 import { RowLabel as RowLabel_ec255a65fa6fa8d1faeb09cf35284224 } from '@/Header/RowLabel'
 import { RowLabel as RowLabel_1f6ff6ff633e3695d348f4f3c58f1466 } from '@/Footer/RowLabel'
 import { StoryEmbeddingsPanel as StoryEmbeddingsPanel_1c44c88ea65ad72fb1ab26d6afdced6e } from '@/components/admin/StoryEmbeddingsPanel'
-import { ChannelRowLabel as ChannelRowLabel_f77e6d73d00167dfd6cd305e245035c1 } from '@/globals/ListenLiveRowLabel'
 import { AdminNav as AdminNav_a9d4b87e0306b3ddfe97926a52a69591 } from '@/components/admin/Nav'
 import { AdminIcon as AdminIcon_c7e7270bf7f257a2ce4b947f1778cead } from '@/components/admin/Brand/Icon'
 import { AdminLogo as AdminLogo_f1eb8e9cb376fe19e520ffac63fc8eff } from '@/components/admin/Brand/Logo'
@@ -79,9 +80,14 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
-  "@/components/admin/NprChecklist#NprChecklist": NprChecklist_63a51274ce142299f1bd82ddb94eba6f,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
+  "@/components/admin/BoxLabel#BoxLabel": BoxLabel_ab9f455e2b6c55a221abd281aab09be0,
+  "@/components/admin/NprChecklist#NprChecklist": NprChecklist_63a51274ce142299f1bd82ddb94eba6f,
   "@/components/admin/NetworkQueue#NetworkQueue": NetworkQueue_e849784a6e4bce31f588a445b63c6f7f,
+  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@/components/admin/ColumnSelect#ColumnSelect": ColumnSelect_2fa38830595e4f3d8c363d2f254e175d,
+  "@/components/admin/PendingEvents#PendingEvents": PendingEvents_4f6be3b50826def1d6dab119192a545b,
   "@/components/admin/Templates/TemplateNotice#TemplateNotice": TemplateNotice_e13c6e55442c2c09bb6a67d1ab573881,
   "@/components/admin/Templates/TemplatePanel#TemplatePanel": TemplatePanel_7e4434e40692b64398cad9eb96f4fcd8,
   "@/components/admin/Templates/TemplateRows#TemplateRowsTop": TemplateRowsTop_5acecc33bc5b4ac9fc5db3c83a92bbd8,
@@ -92,23 +98,19 @@ export const importMap = {
   "@/components/admin/Templates/PreviewOn#PreviewOn": PreviewOn_38ce164de26de3b42bdd81aea5a0f41a,
   "@/components/admin/Templates/RecordPage#RecordPageBox": RecordPageBox_e457950550f72f8728ab06d21e1974d9,
   "@/components/admin/Templates/RecordPage#RecordPageCell": RecordPageCell_e457950550f72f8728ab06d21e1974d9,
-  "@/components/admin/PendingEvents#PendingEvents": PendingEvents_4f6be3b50826def1d6dab119192a545b,
-  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@/components/admin/ColumnSelect#ColumnSelect": ColumnSelect_2fa38830595e4f3d8c363d2f254e175d,
-  "@/components/admin/PlacementDelivery#SponsorDelivery": SponsorDelivery_21b7101b3ba51cfb31bf80f948d63b92,
   "@/components/admin/PlacementDelivery#PlacementDelivery": PlacementDelivery_21b7101b3ba51cfb31bf80f948d63b92,
+  "@/components/admin/PlacementDelivery#SponsorDelivery": SponsorDelivery_21b7101b3ba51cfb31bf80f948d63b92,
   "@/components/admin/MembershipClaims#MembershipClaims": MembershipClaims_af39803bb44e52d26b48bc9923a021da,
   "@/components/admin/PortalLinkCell#PortalLinkCell": PortalLinkCell_4a2d584579cd11af5557105584d217d5,
   "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "@/globals/GivingSettings/RowLabel#GivingLevelRowLabel": GivingLevelRowLabel_a097face6b2b1d53684a3a721144b9b2,
+  "@/globals/ListenLiveRowLabel#ChannelRowLabel": ChannelRowLabel_f77e6d73d00167dfd6cd305e245035c1,
   "@/Header/RowLabel#LinkRowLabel": LinkRowLabel_ec255a65fa6fa8d1faeb09cf35284224,
   "@/Header/RowLabel#RowLabel": RowLabel_ec255a65fa6fa8d1faeb09cf35284224,
   "@/Footer/RowLabel#RowLabel": RowLabel_1f6ff6ff633e3695d348f4f3c58f1466,
   "@/components/admin/StoryEmbeddingsPanel#StoryEmbeddingsPanel": StoryEmbeddingsPanel_1c44c88ea65ad72fb1ab26d6afdced6e,
-  "@/globals/ListenLiveRowLabel#ChannelRowLabel": ChannelRowLabel_f77e6d73d00167dfd6cd305e245035c1,
   "@/components/admin/Nav#AdminNav": AdminNav_a9d4b87e0306b3ddfe97926a52a69591,
   "@/components/admin/Brand/Icon#AdminIcon": AdminIcon_c7e7270bf7f257a2ce4b947f1778cead,
   "@/components/admin/Brand/Logo#AdminLogo": AdminLogo_f1eb8e9cb376fe19e520ffac63fc8eff,

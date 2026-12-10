@@ -11,7 +11,7 @@ import type { RecordPageRow, RecordPageState } from '@/lib/page-templates/states
 import { makeOwnPage, readTemplateSections, useAdminRoute, useApi, useRecordPages } from './useRecordPages'
 
 /**
- * Which page draws a record, on the record itself (2026-12-09: a show given a page of its own showed nothing of it in Original productions). `RecordPageBox` is the side box on
+ * Which page draws a record, on the record itself (2026-12-09: a show given a page of its own showed nothing of it in the Shows list). `RecordPageBox` is the side box on
  * a section, topic, person, show or fellowship ("Page": the template, its own page, a show's home page in another set, or its own design), with the way to each and "Give it
  * its own page"; `RecordPageCell` is the same in a word or two in the records' list. The states are `lib/page-templates/states.ts`.
  */

@@ -209,6 +209,40 @@
   }
 }
 
+// The site banner, pinned above the sidebar's tree with its state: an emergency control is one click from anywhere, and a banner left on is seen.
+// A banner that is on is marked with the error colour, the admin's colour for something readers are being told urgently.
+.wuwf-nav__banner {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--base) * 0.5);
+  margin-bottom: calc(var(--base) * 0.75);
+  padding: calc(var(--base) * 0.4) calc(var(--base) * 0.6);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  color: var(--theme-text);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--theme-elevation-400);
+  }
+}
+
+.wuwf-nav__banner-state {
+  color: var(--theme-elevation-600);
+  font-weight: 400;
+}
+
+.wuwf-nav__banner--on {
+  border-color: var(--theme-error-500);
+
+  .wuwf-nav__banner-state {
+    color: var(--theme-error-600);
+    font-weight: 700;
+  }
+}
+
 // A quieter count: how many records a template draws (Pages > Templates), not a queue waiting on someone.
 .wuwf-nav__count--quiet {
   background: none;

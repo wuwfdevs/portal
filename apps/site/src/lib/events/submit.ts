@@ -1,4 +1,4 @@
-// Takes one public submission from the form and saves it as a draft event marked "pending review", or says why not. Server side
+// Takes one public submission from the form and saves it as a draft event, or says why not. Server side
 // only. It is the ONLY thing that writes an event for the public, and it does so through the Local API (events have no public
 // create access of their own), after every check below. The route that calls it supplies the request facts (address, time).
 //
@@ -96,7 +96,7 @@ export async function processSubmission(payload: Payload, input: SubmitInput, se
   }
   if (!checked.ok || Object.keys(errors).length) return { kind: 'invalid', errors }
 
-  // 6. Save it as a DRAFT event marked "pending review": private until a publisher publishes it. The file name is made here; the
+  // 6. Save it as a DRAFT event with the sender's details: private until a publisher publishes it (or deletes it). The file name is made here; the
   // submitter's is never used.
   const v = checked.value
   const e = eventFromSubmission(v, idBySlug)
@@ -114,7 +114,6 @@ export async function processSubmission(payload: Payload, input: SubmitInput, se
     draft: true,
     data: {
       _status: 'draft',
-      review: { status: 'pending' },
       title: e.title,
       teaser: e.teaser,
       description: e.description as never,

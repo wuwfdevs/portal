@@ -58,6 +58,7 @@ import * as migration_20261119_031412_sections_pages from './20261119_031412_sec
 import * as migration_20261119_031420_home_page_flag_columns from './20261119_031420_home_page_flag_columns';
 import * as migration_20261119_031423_show_home_page_columns from './20261119_031423_show_home_page_columns';
 import * as migration_20261119_031424_cds_outbound_columns from './20261119_031424_cds_outbound_columns';
+import * as migration_20261119_031424_events_trash_columns from './20261119_031424_events_trash_columns';
 import * as migration_20261119_031424_unearthing_explore_columns from './20261119_031424_unearthing_explore_columns';
 import * as migration_20261119_031425_production_feed_columns from './20261119_031425_production_feed_columns';
 import * as migration_20261119_031426_page_template_columns from './20261119_031426_page_template_columns';
@@ -113,6 +114,7 @@ import * as migration_20261209_125342_template_preview from './20261209_125342_t
 import * as migration_20261209_132223_templates_to_boards from './20261209_132223_templates_to_boards';
 import * as migration_20261210_170246_cds_outbound from './20261210_170246_cds_outbound';
 import * as migration_20261210_182613_cds_collection_ids from './20261210_182613_cds_collection_ids';
+import * as migration_20261210_210400_events_publish_or_delete from './20261210_210400_events_publish_or_delete';
 
 export const migrations = [
   {
@@ -416,6 +418,11 @@ export const migrations = [
     name: '20261119_031424_cds_outbound_columns',
   },
   {
+    up: migration_20261119_031424_events_trash_columns.up,
+    down: migration_20261119_031424_events_trash_columns.down,
+    name: '20261119_031424_events_trash_columns',
+  },
+  {
     up: migration_20261119_031424_unearthing_explore_columns.up,
     down: migration_20261119_031424_unearthing_explore_columns.down,
     name: '20261119_031424_unearthing_explore_columns',
@@ -688,6 +695,11 @@ export const migrations = [
   {
     up: migration_20261210_182613_cds_collection_ids.up,
     down: migration_20261210_182613_cds_collection_ids.down,
-    name: '20261210_182613_cds_collection_ids'
+    name: '20261210_182613_cds_collection_ids',
+  },
+  {
+    up: migration_20261210_210400_events_publish_or_delete.up,
+    down: migration_20261210_210400_events_publish_or_delete.down,
+    name: '20261210_210400_events_publish_or_delete'
   },
 ];

@@ -4,7 +4,7 @@ import React from 'react'
 import { unclaimedWhere, whereQuery } from '@/lib/members/claim-state'
 
 /**
- * Above the Members' listening list: how many claim links were sent and not used, still working and past their date, each a link to
+ * Above the Memberships list: how many claim links were sent and not used, still working and past their date, each a link to
  * the list filtered to them. Only staff with `membership.manage` reach this list (the collection's own access), and the counts go
  * through the same access (`overrideAccess: false`). Nothing is shown when every sent link has been used.
  */

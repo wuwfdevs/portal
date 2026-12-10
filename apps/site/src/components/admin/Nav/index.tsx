@@ -8,6 +8,9 @@ import React from 'react'
 
 import { canSeeAudience, userCan } from '@/access/permissions'
 import { PENDING_EVENTS_WHERE, pendingLine } from '@/lib/events/pending'
+import { bannerState } from '@/lib/banner'
+import { queueFilter } from '@/lib/network/queue'
+import { Link } from '@payloadcms/ui'
 import { TEMPLATE_SET_IDS, type TemplateSetId } from '@/lib/page-sets/registry'
 import { RECORD_NOUN } from '@/lib/page-templates/arrangement'
 import { RECORD_COLLECTION } from '@/lib/page-templates/preview'
@@ -143,6 +146,23 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
     if (pending > 0) withCount(groups, 'nav-events', pending, pendingLine(pending))
   }
 
+  // The network queue's Waiting tab, for whoever may read it. A failed count shows none.
+  if (canRead('collection', 'network-items')) {
+    const waiting = await payload
+      .count({ collection: 'network-items', overrideAccess: false, user, where: queueFilter({ view: 'waiting' }).where })
+      .then((r) => r.totalDocs)
+      .catch(() => 0)
+    if (waiting > 0) withCount(groups, 'nav-network-items', waiting, `${waiting} ${waiting === 1 ? 'story is' : 'stories are'} waiting`)
+  }
+
+  // The site banner is an emergency control, so it is pinned above the tree with its state (it is also under Site settings). A failed read shows the link without a state.
+  const banner = canRead('global', 'site-banner')
+    ? await payload
+        .findGlobal({ slug: 'site-banner', depth: 0, overrideAccess: false, user })
+        .then((doc) => bannerState(doc as never))
+        .catch(() => null)
+    : undefined
+
   // Which groups the person has collapsed (Payload keeps this per person; the toggle writes it).
   const prefs = user?.collection
     ? await payload
@@ -162,6 +182,12 @@ export const AdminNav: React.FC<ServerProps> = async ({ payload, permissions, us
   return (
     <NavWrapper baseClass="nav">
       <nav className="nav__wrap" aria-label="Admin">
+        {banner !== undefined ? (
+          <Link className={banner?.on ? 'wuwf-nav__banner wuwf-nav__banner--on' : 'wuwf-nav__banner'} href={`${adminRoute}/globals/site-banner`} id="nav-pinned-site-banner" prefetch={false}>
+            <span>Site banner</span>
+            <span className="wuwf-nav__banner-state">{banner?.text ?? 'Edit'}</span>
+          </Link>
+        ) : null}
         <AdminNavClient groups={groups} openState={prefs?.groups ?? {}} />
         <div className="nav__controls">
           <Logout />

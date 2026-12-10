@@ -205,9 +205,18 @@ export const PlacementItems: CollectionConfig = {
           name: 'sponsor',
           type: 'relationship',
           relationTo: 'sponsors',
-          admin: { width: '55%', condition: (_, s) => s?.kind === 'sponsor', description: 'Who it is for. Add them under Commercial → Sponsors first if they are not listed.' },
+          admin: { width: '55%', condition: (_, s) => s?.kind === 'sponsor', description: 'Who it is for. Add them under Sponsorship → Sponsors first if they are not listed.' },
           validate: (value: unknown, { siblingData }: { siblingData?: { kind?: string } }) => (siblingData?.kind === 'sponsor' && !value ? 'Choose the sponsor, or choose House promotion.' : true),
         },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'order', type: 'number', defaultValue: 100, min: 0, admin: { width: '25%', description: 'Lower runs first when a place holds several. Ties go to the one made first.' } },
+        { name: 'runFrom', type: 'date', label: 'First day', admin: { width: '25%', date: { pickerAppearance: 'dayOnly' }, description: 'Empty: already running.' } },
+        { name: 'runUntil', type: 'date', label: 'Last day', admin: { width: '25%', date: { pickerAppearance: 'dayOnly' }, description: 'Empty: runs until switched off. The whole of this day counts.' } },
+        { name: 'enabled', type: 'checkbox', defaultValue: true, label: 'Show', admin: { width: '25%', description: 'Switch off to hold it without deleting it.' } },
       ],
     },
     {
@@ -273,15 +282,6 @@ export const PlacementItems: CollectionConfig = {
         { name: 'topics', type: 'relationship', relationTo: 'categories', hasMany: true, admin: { condition: (_, s) => s?.scope !== 'all', description: 'Appears on each of these topics\' pages.' } },
         { name: 'people', type: 'relationship', relationTo: 'contributors', hasMany: true, label: 'Reporters', admin: { condition: (_, s) => s?.scope !== 'all', description: 'Appears on each of these reporters\' pages.' } },
         { name: 'includeLatest', type: 'checkbox', defaultValue: false, label: 'The all-stories page', admin: { condition: (_, s) => s?.scope !== 'all' && !String(s?.zone ?? '').startsWith('story.'), description: 'Also appears on /latest, the list of every story. (Not for a story page: it is aimed at the sections, topics and reporters a story is filed under.)' } },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'order', type: 'number', defaultValue: 100, min: 0, admin: { width: '25%', description: 'Lower runs first when a place holds several. Ties go to the one made first.' } },
-        { name: 'runFrom', type: 'date', label: 'First day', admin: { width: '25%', date: { pickerAppearance: 'dayOnly' }, description: 'Empty: already running.' } },
-        { name: 'runUntil', type: 'date', label: 'Last day', admin: { width: '25%', date: { pickerAppearance: 'dayOnly' }, description: 'Empty: runs until switched off. The whole of this day counts.' } },
-        { name: 'enabled', type: 'checkbox', defaultValue: true, label: 'Show', admin: { width: '25%', description: 'Switch off to hold it without deleting it.' } },
       ],
     },
     {

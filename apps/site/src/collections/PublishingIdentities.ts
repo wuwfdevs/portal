@@ -12,7 +12,7 @@ import { ensureSlug } from '../hooks/ensureSlug'
  */
 export const PublishingIdentities: CollectionConfig = {
   slug: 'publishing-identities',
-  labels: { singular: 'Publishing identity', plural: 'Publishing identities' },
+  labels: { singular: 'Brand', plural: 'Brands' },
   access: {
     read: anyone,
     create: requirePermission('settings.manage'),

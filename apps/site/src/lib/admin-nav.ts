@@ -13,7 +13,7 @@ import { TEMPLATE_LABEL } from '@/lib/page-templates/arrangement'
  *
  * The order of the tree is the order of the sidebar, and `plugins/adminNav.ts` sorts the config the same way, so the dashboard's cards follow it too.
  *
- * Adding a screen: put its slug in the group an editor would look in. Moving a page into `pages` (PAGE-BLOCKS.md phases 4 to 7) means
+ * Adding a screen: put its slug in the group an editor would look in, in order of how often it is opened (most used first). Moving a page into `pages` (PAGE-BLOCKS.md phases 4 to 7) means
  * deleting its line from "Pages". A group with more than about six items is a reason to give it sub-groups.
  */
 
@@ -55,18 +55,40 @@ const v = (slug: string, label: string, path: `/${string}`): NavItem => ({ kind:
 const tpl = (set: TemplateSetId): NavItem => ({ kind: 'template', slug: 'pages', set, label: TEMPLATE_LABEL[set] })
 
 export const ADMIN_NAV: readonly NavGroup[] = [
+  // Headings and the links inside them are in the order staff reach for them, most used first (owner, 2026-12-10). Each person sees the tree
+  // pruned to what they may read, so the order only has to suit the newsroom: Member Services finds Audience near its top anyway.
   {
+    // Editors' daily screens only: the NPR network's set-up and log screens are under System.
     label: 'Stories',
-    items: [c('posts'), c('clips'), c('network-items'), c('network-sources'), c('cds-deliveries')],
+    items: [c('posts'), c('network-items'), c('clips')],
   },
   {
-    // The coded pages leave this list as they move into `pages` (PAGE-BLOCKS.md phases 4 to 7); the home page went 2026-11-21 and the three hubs on 2026-11-23: nothing is left.
+    // Pictures are opened nearly as often as stories (alt text, credits, galleries). Charts are things put in a story too.
+    label: 'Media library',
+    items: [c('media'), c('audio'), c('video'), { label: 'Charts & data', items: [c('visualizations'), c('datasets'), c('dataset-versions', 'Uploads')] }],
+  },
+  {
+    label: 'Events',
+    items: [
+      { label: 'Community calendar', items: [c('events'), c('event-categories', 'Categories')] },
+      { label: 'RadioLive', items: [c('performances'), c('artists')] },
+    ],
+  },
+  {
     // Templates (owner, 2026-12-08; board 29f): each set's template, with how many records it draws. A record's own page is reached from its template ("Own pages") or All pages.
+    // Forms are built with pages (the Form block), so they sit here with their responses.
     label: 'Pages',
     items: [
       c('pages', 'All pages'),
+      c('forms'),
+      c('form-submissions', 'Form responses'),
       { label: 'Templates', items: [tpl('section'), tpl('topic'), tpl('person'), tpl('show'), tpl('fellowship')] },
     ],
+  },
+  {
+    // Shows and what belongs only to shows. Series and fellowships file stories (and carry agreements), so they are under Organize.
+    label: 'Shows',
+    items: [c('productions'), c('sites'), c('seasons'), c('archive-items', 'Archive')],
   },
   {
     // The Chartbeat replacement (owner, 2026-12-02): how stories, episodes and clips did, and what leads to support. Custom views only, so it
@@ -75,48 +97,31 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     items: [v('analytics', 'Content', '/analytics'), v('analyticsSupport', 'Support', '/analytics/support')],
   },
   {
-    label: 'Shows & series',
-    items: [c('productions'), c('series'), c('fellowships'), c('seasons'), c('archive-items'), c('sites')],
-  },
-  {
-    label: 'Events',
-    items: [
-      { label: 'Community calendar', items: [c('events'), c('event-categories')] },
-      { label: 'RadioLive', items: [c('performances', 'Shows'), c('artists')] },
-    ],
-  },
-  {
-    label: 'Organize',
-    items: [c('sections'), c('categories'), c('contributors'), c('publishing-identities')],
-  },
-  {
-    label: 'Media library',
-    items: [c('media'), c('audio'), c('video')],
-  },
-  {
-    // Charts, maps and tables for stories and pages: the data they draw (a dataset, with its uploaded versions) and the figures themselves.
-    label: 'Data & charts',
-    items: [c('visualizations'), c('datasets'), c('dataset-versions', 'Uploaded versions')],
-  },
-  {
+    // Placements change monthly; sponsors and agreements far less often.
     label: 'Sponsorship',
-    items: [c('sponsors'), c('placement-items'), c('underwriting-agreements'), g('sponsorship-settings')],
+    items: [c('placement-items'), c('sponsors'), c('underwriting-agreements', 'Agreements'), g('sponsorship-settings', 'Settings')],
   },
   {
     // "Audience" (owner, 2026-11-26; was "Members & accounts"): readers' accounts and memberships. Its Analytics screen moved to Analytics >
     // Content on 2026-12-02. Staff accounts are the CMS's own users, so they sit under System (owner, 2026-11-26).
     label: 'Audience',
-    items: [c('audience-profiles'), c('memberships'), c('member-feeds'), g('giving-settings')],
+    items: [c('memberships'), c('audience-profiles'), c('member-feeds'), g('giving-settings')],
+  },
+  {
+    // How stories are filed and credited. Topics are made most often.
+    label: 'Organize',
+    items: [c('categories'), c('sections'), c('contributors'), c('series'), c('fellowships'), c('publishing-identities')],
   },
   {
     label: 'System',
-    items: [c('users'), c('redirects'), c('forms'), c('form-submissions'), c('search')],
+    items: [c('redirects'), c('users'), c('search'), { label: 'NPR network', items: [c('network-sources', 'Sources'), c('cds-deliveries', 'Delivery log')] }],
   },
   {
     // Last, and the only heading made of globals alone: Payload's dashboard lists every collection's group before any global-only group,
-    // so this is where the dashboard puts it too. `admin-nav.test.ts` holds the order.
+    // so this is where the dashboard puts it too. `admin-nav.test.ts` holds the order. The site banner is also pinned above the tree with its state
+    // (`components/admin/Nav`), because it is an emergency control.
     label: 'Site settings',
-    items: [g('header'), g('footer'), g('site-banner'), g('site-settings'), g('shared-text'), g('listen-live')],
+    items: [g('site-banner'), g('listen-live'), g('shared-text'), g('header'), g('footer'), g('site-settings')],
   },
 ]
 
