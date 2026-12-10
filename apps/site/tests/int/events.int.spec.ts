@@ -134,6 +134,15 @@ describe('community calendar', () => {
       expect(gone.docs).toEqual([])
     })
 
+    it('a trashed event keeps its address, so a second event with the same title and date gets the next one', async () => {
+      const first = await submit({ title: `Same Name ${run}` })
+      const live = await publish(publisher, first.id)
+      await payload.update({ collection: 'events', id: first.id, data: { deletedAt: new Date().toISOString() } as never, user: asUser(publisher), overrideAccess: false, context: ctx })
+      const second = await submit({ title: `Same Name ${run}` })
+      const next = await publish(publisher, second.id)
+      expect(next.path).toBe(`${live.path}-2`)
+    })
+
     it('a publisher publishes: the event is live at its address, records who published it, and the public sees nothing about who sent it', async () => {
       const s = await submit({ title: `Approve Me ${run}` })
       const approved = await publish(publisher, s.id)

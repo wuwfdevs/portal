@@ -22,14 +22,17 @@ function invalid(collection: string, req: PayloadRequest, path: string, message:
   throw new ValidationError({ collection, errors: [{ message, path }], req }, req.t)
 }
 
-/** Whether any record in any path collection other than `self` already has this path. */
+/**
+ * Whether any record in any path collection other than `self` already has this path. A record in the trash counts: it keeps its
+ * address (and the unique index on it) until it is deleted for good, and restoring it must not find its address taken.
+ */
 export async function pathTaken(payload: Payload, req: PayloadRequest, path: string, self?: { collection: PathCollection; id: string | number }): Promise<boolean> {
   for (const collection of PATH_COLLECTIONS) {
     const where: Where =
       self && self.collection === collection
         ? { and: [{ path: { equals: path } }, { id: { not_equals: self.id } }] }
         : { path: { equals: path } }
-    const found = await payload.count({ collection, where, overrideAccess: true, req })
+    const found = await payload.count({ collection, where, overrideAccess: true, trash: true, req })
     if (found.totalDocs > 0) return true
   }
   return false
