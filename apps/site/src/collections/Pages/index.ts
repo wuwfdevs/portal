@@ -57,8 +57,6 @@ export const Pages: CollectionConfig<'pages'> = {
   },
   admin: {
     defaultColumns: ['title', 'path', 'updatedAt'],
-    // A template is previewed at a record's address, and the button names it ("Preview on Local News", board 29f).
-    components: { edit: { PreviewButton: '@/components/admin/Templates/PreviewOn#PreviewOn' } },
     livePreview: {
       url: ({ data, req }) => generatePagePreviewPath({ data, req }),
     },

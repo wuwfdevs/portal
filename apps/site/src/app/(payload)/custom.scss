@@ -297,10 +297,6 @@
   font-size: 0.875rem;
 }
 
-.wuwf-preview-on {
-  margin-block: 0;
-}
-
 .wuwf-template-panel {
   display: flex;
   flex-direction: column;
@@ -472,8 +468,8 @@
   flex-shrink: 0;
 }
 
-// Below 1024px Payload puts the document's buttons on a row of their own that scrolls sideways under a fade, so a long button
-// (a template's "Preview on Local News") pushed "Publish changes" under the fade, half hidden. The row wraps instead: every
+// Below 1024px Payload puts the document's buttons on a row of their own that scrolls sideways under a fade, so a wide row
+// (a story's preview, live preview, Save draft and Publish changes) pushed the last button under the fade, half hidden. The row wraps instead: every
 // button is whole and can be pressed.
 @media (max-width: 1024px) {
   .doc-controls__controls-wrapper {
@@ -490,11 +486,6 @@
   .doc-controls__controls::after {
     display: none;
   }
-}
-
-// A button's label stays on one line; the row wraps around it.
-.wuwf-preview-on .btn__label {
-  white-space: nowrap;
 }
 
 /*

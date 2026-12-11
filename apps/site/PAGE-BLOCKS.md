@@ -553,7 +553,7 @@ Section, topic, person, show and fellowship pages are drawn from pages of sectio
   draws (`NavTemplateItem`, `components/admin/Nav`). On a template the Sections tab shows the rows the template draws, locked, where they fall ("Above the list", the list and its
   places, "Below the list"; `components/admin/Templates/TemplateRows`); the side panel shows **Give a <record> its own page** (a copy of the template, saved as a draft
   for that record) and **Who edits**; an **Own pages** tab lists the records with their own page. A record's own page has **Go back to the template**, which unpublishes it and
-  keeps it as a draft (in place of the board's delete, so nothing is lost). The preview button says which record it shows ("Preview on Local News"). The tab keeps the name
+  keeps it as a draft (in place of the board's delete, so nothing is lost). The notice at the top of a template says which record the preview shows ("Previewing on"); the preview button is Payload's own (a "Preview on Local News" button was dropped on 2026-12-11: it wrapped on a phone and repeated the notice). The tab keeps the name
   "Sections": Payload's tab labels cannot depend on the page.
 - **One page per record, said everywhere** (owner, 2026-12-09, after a second, unusable page was made for Unearthing Florida, whose home page is in its own hub set):
   `lib/page-templates/states.ts` says which page draws each record, in the route's order: a show's home page in another set (`home`), a show's own design (`coded`), its own page

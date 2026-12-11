@@ -18,7 +18,7 @@ const idOf = (v: unknown): number | string | null => {
   return null
 }
 
-/** A record's address and its name (a person's is `name`, every other kind's `title`), for "Preview on <name>". */
+/** A record's address and its name (a person's is `name`, every other kind's `title`), for the template notice's "Previewing on <name>". */
 const SELECT = { id: true, slug: true, path: true, title: true, name: true } as const
 
 type Named = PreviewRecord & { title?: string | null; name?: string | null }
