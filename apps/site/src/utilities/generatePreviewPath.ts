@@ -27,7 +27,7 @@ const previewRouteFor = (target: string, on?: string): string => {
     path: encoded,
     previewSecret: process.env.PREVIEW_SECRET || '',
   } satisfies PreviewSearchParams)
-  // The record a template is previewed with, for the admin's button ("Preview on Local News", `components/admin/Templates/PreviewOn`); the route does not read it.
+  // The record a template is previewed with, for the template's notice ("Previewing on Local News", `components/admin/Templates/TemplateNotice`); the route does not read it.
   if (on) encodedParams.set(PREVIEW_ON_PARAM, on)
   return `/next/preview?${encodedParams.toString()}`
 }

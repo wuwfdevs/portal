@@ -51,7 +51,7 @@ export function fellowshipAddressOf(segments: readonly string[]): { slug: string
   return page ? { slug, page } : null
 }
 
-/** The preview link's parameter that names the record a template is previewed with (the admin's "Preview on <name>"). */
+/** The preview link's parameter that names the record a template is previewed with (the template notice's "Previewing on <name>"). */
 export const PREVIEW_ON_PARAM = 'on'
 
 /**

@@ -297,10 +297,6 @@
   font-size: 0.875rem;
 }
 
-.wuwf-preview-on {
-  margin-block: 0;
-}
-
 .wuwf-template-panel {
   display: flex;
   flex-direction: column;
@@ -443,4 +439,121 @@
 .wuwf-npr-check--missing > span[aria-hidden] {
   color: var(--theme-error-500);
   font-weight: 700;
+}
+
+/*
+ * Phones and tablets (audited at 390px, 2026-12-11). Payload's own layout with three nudges where our labels or controls are longer
+ * than its defaults allow; no new layout.
+ */
+
+// The breadcrumb shrinks instead of pushing the account button off the screen: each crumb is already cut at 160px, but the row
+// itself would not give way.
+.app-header__step-nav-wrapper,
+.app-header__step-nav {
+  min-width: 0;
+  overflow: hidden;
+}
+
+// A long radio label wraps under its own text instead of running off the screen (a show's kind: "Syndicated program (...)").
+.radio-group--layout-horizontal li {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.radio-input {
+  align-items: flex-start;
+}
+
+.radio-input__styled-radio {
+  flex-shrink: 0;
+}
+
+// Below 1024px Payload puts the document's buttons on a row of their own that scrolls sideways under a fade, so a wide row
+// (a story's preview, live preview, Save draft and Publish changes) pushed the last button under the fade, half hidden. The row wraps instead: every
+// button is whole and can be pressed.
+@media (max-width: 1024px) {
+  .doc-controls__controls-wrapper {
+    height: auto;
+    min-height: var(--doc-controls-height);
+    padding-block: calc(var(--base) * 0.4);
+  }
+
+  .doc-controls__controls {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .doc-controls__controls::after {
+    display: none;
+  }
+}
+
+/*
+ * Our own dropdowns (the template's "Previewing on" and "Give a section its own page", the Network queue's source, the Analytics
+ * filters, the listening query) are the browser's native select, which is right on a phone (the phone's own picker), but it was
+ * drawn unstyled: a different box from every Payload field beside it. It now takes Payload's input look; the arrow is drawn in
+ * the text colour, so it follows light and dark.
+ */
+// Payload sets `data-theme` on the admin's <html>; the site's own pages never load this file.
+html[data-theme] select {
+  appearance: none;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0 2.5rem 0 calc(var(--base) * 0.75);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background-color: var(--theme-input-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.25rem) 50%,
+    calc(100% - 0.9rem) 50%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  color: var(--theme-elevation-800);
+  font: inherit;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--theme-elevation-250);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--theme-elevation-400);
+    box-shadow: 0 0 0 2px var(--theme-success-200);
+  }
+
+  &:disabled {
+    background-color: var(--theme-elevation-50);
+    color: var(--theme-elevation-400);
+    cursor: not-allowed;
+  }
+}
+
+// On a touch screen the sidebar's headings and links are 44px tall to the finger (they were 21px and 35px), so a heading can be
+// opened without hitting the one beside it. A mouse keeps the compact list.
+@media (pointer: coarse) {
+  .nav-group__toggle,
+  .wuwf-nav__sub .nav-group__toggle {
+    min-height: 2.75rem;
+    margin-bottom: 0;
+    padding-block: 0;
+    align-items: center;
+  }
+
+  .nav__link {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+}
+
+// The document's ⋮ menu lines up with the first row of buttons when they wrap, not between the two rows.
+@media (max-width: 1024px) {
+  .doc-controls__controls-wrapper {
+    align-items: flex-start;
+  }
 }
