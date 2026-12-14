@@ -328,28 +328,6 @@ export const Posts: CollectionConfig<'posts'> = {
     },
     {
       type: 'collapsible',
-      label: 'Related stories',
-      admin: { components: { Label: { path: '@/components/admin/BoxLabel#BoxLabel', clientProps: { box: 'related' } } }, position: 'sidebar', initCollapsed: true },
-      fields: [
-        {
-          name: 'relatedPosts',
-          type: 'relationship',
-          label: false,
-          admin: { description: 'Chosen by hand. Stories like this one are also found for readers without this.' },
-          filterOptions: ({ id }) => {
-            return {
-              id: {
-                not_in: [id],
-              },
-            }
-          },
-          hasMany: true,
-          relationTo: 'posts',
-        },
-      ],
-    },
-    {
-      type: 'collapsible',
       label: 'Members only',
       admin: { components: { Label: { path: '@/components/admin/BoxLabel#BoxLabel', clientProps: { box: 'members' } } }, position: 'sidebar', initCollapsed: true },
       fields: [

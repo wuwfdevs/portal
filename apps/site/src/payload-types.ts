@@ -858,10 +858,6 @@ export interface Post {
     appeal?: boolean | null;
   };
   /**
-   * Chosen by hand. Stories like this one are also found for readers without this.
-   */
-  relatedPosts?: (number | Post)[] | null;
-  /**
    * For WUWF members only (a members' episode or Field Note). The title, teaser and picture stay public and the story is listed with a "Members" label; its body and audio are not shown to the public. Its featured audio must be a members-only file.
    */
   membersOnly?: boolean | null;
@@ -6130,7 +6126,6 @@ export interface PostsSelect<T extends boolean = true> {
         recommendUntil?: T;
         appeal?: T;
       };
-  relatedPosts?: T;
   membersOnly?: T;
   fellowship?: T;
   noPlacements?: T;
