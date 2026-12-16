@@ -16,16 +16,10 @@ export function showLine(data: Data): string {
   return 'Show or series: none'
 }
 
-/** "Related stories: 2" or "Related stories: none". */
-export function countLine(label: string, value: unknown): string {
-  const n = Array.isArray(value) ? value.length : 0
-  return `${label}: ${n === 0 ? 'none' : n}`
-}
-
-export type StoryBox = 'show' | 'share' | 'related' | 'members' | 'funding' | 'source'
+export type StoryBox = 'show' | 'share' | 'members' | 'funding' | 'source'
 
 /** The values the headers read, from the form (dotted paths as Payload's form state names them). */
-export const BOX_FIELDS = ['production', 'format', 'episodeNumber', 'series', 'distribution.share', 'relatedPosts', 'membersOnly', 'noPlacements', 'source'] as const
+export const BOX_FIELDS = ['production', 'format', 'episodeNumber', 'series', 'distribution.share', 'membersOnly', 'noPlacements', 'source'] as const
 
 /** A box's header from the form's current values. */
 export function boxLabel(box: StoryBox, v: Partial<Record<(typeof BOX_FIELDS)[number], unknown>>): string {
@@ -34,8 +28,6 @@ export function boxLabel(box: StoryBox, v: Partial<Record<(typeof BOX_FIELDS)[nu
       return showLine(v)
     case 'share':
       return `Share with public radio: ${v['distribution.share'] ? 'On' : 'Off'}`
-    case 'related':
-      return countLine('Related stories', v.relatedPosts)
     case 'members':
       return `Members only: ${v.membersOnly ? 'Yes' : 'No'}`
     case 'funding':

@@ -115,6 +115,7 @@ import * as migration_20261209_132223_templates_to_boards from './20261209_13222
 import * as migration_20261210_170246_cds_outbound from './20261210_170246_cds_outbound';
 import * as migration_20261210_182613_cds_collection_ids from './20261210_182613_cds_collection_ids';
 import * as migration_20261210_210400_events_publish_or_delete from './20261210_210400_events_publish_or_delete';
+import * as migration_20261214_222711_story_related_posts_removed from './20261214_222711_story_related_posts_removed';
 
 export const migrations = [
   {
@@ -700,6 +701,11 @@ export const migrations = [
   {
     up: migration_20261210_210400_events_publish_or_delete.up,
     down: migration_20261210_210400_events_publish_or_delete.down,
-    name: '20261210_210400_events_publish_or_delete'
+    name: '20261210_210400_events_publish_or_delete',
+  },
+  {
+    up: migration_20261214_222711_story_related_posts_removed.up,
+    down: migration_20261214_222711_story_related_posts_removed.down,
+    name: '20261214_222711_story_related_posts_removed'
   },
 ];
