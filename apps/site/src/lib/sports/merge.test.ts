@@ -79,4 +79,9 @@ describe('planning a feed game', () => {
     const p = planGame(f, meet, null)
     expect(p).toMatchObject({ action: 'create', values: { eventName: 'Small College Cup', opponent: null, status: 'final', meetSummary: '1st of 14 Teams', placement: 1, fieldSize: 14 } })
   })
+
+  it('keeps a dual meet\'s score line as the meet\'s result', () => {
+    const f = feed({ sportId: 14, opponent: 'Texas Rio Grande Valley', result: { tag: 'W', uwfScore: 204, opponentScore: 89 } })
+    expect(planGame(f, meet, null)).toMatchObject({ action: 'create', values: { status: 'final', meetSummary: 'W 204-89', uwfScore: null } })
+  })
 })

@@ -72,7 +72,8 @@ const same = (a: unknown, b: unknown) => {
 export function feedValuesOf(feed: FeedGame, team: Pick<TeamForImport, 'kind'>): Values {
   const meet = team.kind === 'meet'
   const hasResult = feed.result !== null || (meet && feed.extraLines.length > 0)
-  const summary = meet && feed.extraLines.length ? feed.extraLines.join('; ') : null
+  // A meet's result is its placing line; a dual meet (swimming) has a score line instead, which is kept as the summary.
+  const summary = !meet ? null : feed.extraLines.length ? feed.extraLines.join('; ') : feed.result ? `${feed.result.tag} ${feed.result.uwfScore}-${feed.result.opponentScore}` : null
   return {
     startsAt: feed.startsAt,
     endsAt: feed.endsAt,
