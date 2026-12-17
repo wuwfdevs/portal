@@ -80,7 +80,7 @@ describe('pruneNav', () => {
   it('drops a sub-heading with nothing left, and keeps its sibling', () => {
     const pruned = pruneNav(ADMIN_NAV, (_k, slug) => slug !== 'performances' && slug !== 'artists')
     const events = pruned.find((g) => g.label === 'Events')!
-    expect(events.items.filter(isNavGroup).map((g) => g.label)).toEqual(['Community calendar'])
+    expect(events.items.filter(isNavGroup).map((g) => g.label)).toEqual(['Community calendar', 'Sports'])
   })
 
   it('returns nothing for a person who can read nothing', () => {

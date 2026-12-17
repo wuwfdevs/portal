@@ -72,6 +72,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     items: [
       { label: 'Community calendar', items: [c('events'), c('event-categories', 'Categories')] },
       { label: 'RadioLive', items: [c('performances'), c('artists')] },
+      { label: 'Sports', items: [c('games'), c('teams'), c('standings')] },
     ],
   },
   {
