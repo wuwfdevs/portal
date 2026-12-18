@@ -1,0 +1,20 @@
+import type { Metadata } from 'next'
+
+import { SportsHome } from '@/components/Sports/SportsHome'
+import { loadGames, loadStories, loadTeams } from '@/lib/sports/load'
+
+// The page depends on the clock (a game goes from upcoming to live to final) and the reads behind it are cached for a minute and refreshed when a
+// team, game or standing is saved (`lib/sports/load`), so it is rendered per request.
+export const dynamic = 'force-dynamic'
+
+export default async function SportsPage() {
+  const [teams, games, stories] = await Promise.all([loadTeams(), loadGames('all'), loadStories({ limit: 6 })])
+  const active = new Set(teams.map((t) => t.id))
+  return <SportsHome games={games.filter((g) => active.has(g.teamId))} now={new Date()} stories={stories} teams={teams} />
+}
+
+export const metadata: Metadata = {
+  title: 'WUWF Sports',
+  description: 'Scores, schedules and independent coverage of UWF Argonaut athletics from the WUWF newsroom.',
+  alternates: { canonical: '/sports' },
+}
