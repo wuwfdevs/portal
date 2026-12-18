@@ -83,3 +83,14 @@ export function progressChanged(before: GameDraft | null | undefined, after: Gam
   const b = after.result
   return a?.uwfScore !== b?.uwfScore || a?.opponentScore !== b?.opponentScore || a?.outcome !== b?.outcome
 }
+
+/**
+ * Whether the outcome stored with a game is one the save derived from the score, now out of date. The save stores the outcome it derives, so on the
+ * next edit it comes back looking like the desk's own: when the scores changed and the outcome was not, it is re-derived. A desk that changes the
+ * outcome itself (a forfeit) changes it, and it stands.
+ */
+export function outcomeIsStale(before: GameDraft | null | undefined, after: GameDraft): boolean {
+  if (!before) return false
+  const scoresChanged = before.result?.uwfScore !== after.result?.uwfScore || before.result?.opponentScore !== after.result?.opponentScore
+  return scoresChanged && (after.result?.outcome ?? null) === (before.result?.outcome ?? null)
+}

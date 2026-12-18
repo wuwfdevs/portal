@@ -20,6 +20,8 @@ export interface ImportResult {
   unchanged: number
   skipped: { athleticsGameId: string; reason: string }[]
   flagged: number
+  /** Games the store refused (the save checks). One bad game never stops the rest. */
+  failed: { athleticsGameId: string; error: string }[]
 }
 
 export async function runImport(icsText: string, store: ImportStore): Promise<ImportResult> {
@@ -29,7 +31,7 @@ export async function runImport(icsText: string, store: ImportStore): Promise<Im
   const feed = parseIcs(icsText).map((e) => toFeedGame(e, teams.map((t) => t.name)))
   const stored = await store.games(feed.map((f) => f.athleticsGameId).filter(Boolean))
 
-  const result: ImportResult = { read: feed.length, created: 0, updated: 0, unchanged: 0, skipped: [], flagged: 0 }
+  const result: ImportResult = { read: feed.length, created: 0, updated: 0, unchanged: 0, skipped: [], flagged: 0, failed: [] }
   const seen = new Set<string>()
   for (const f of feed) {
     if (f.athleticsGameId && seen.has(f.athleticsGameId)) continue
@@ -40,7 +42,12 @@ export async function runImport(icsText: string, store: ImportStore): Promise<Im
       result.skipped.push({ athleticsGameId: plan.athleticsGameId, reason: plan.reason })
       continue
     }
-    await store.apply(plan)
+    try {
+      await store.apply(plan)
+    } catch (e) {
+      result.failed.push({ athleticsGameId: f.athleticsGameId, error: e instanceof Error ? e.message : String(e) })
+      continue
+    }
     if (plan.action === 'create') result.created += 1
     else if (plan.action === 'update') {
       result.updated += 1

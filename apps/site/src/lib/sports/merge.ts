@@ -151,15 +151,28 @@ export function planGame(feed: FeedGame, team: TeamForImport | undefined, stored
     if (group && locked.has(group)) continue
     const feedSetIt = prev !== null && k in prev && same(cur, prev[k])
     // Never imported (or never saw this field): what is stored is the desk's; do not replace a value with one the desk has not seen.
-    const emptyBefore = same(cur, null)
+    // An empty field is the desk's to fill only if the feed never gave it a value: a field the feed once set and the desk then cleared is a desk edit.
+    const emptyBefore = same(cur, null) && !(prev !== null && k in prev && !same(prev[k], null))
     if (feedSetIt || emptyBefore) set[k] = next
     else conflicts.push(k)
+  }
+
+  // A game is only finished with its result: if the desk locked the result before the scores were in, a "final" from the feed would be refused on save.
+  let held: string | null = null
+  if (set.status === 'final') {
+    const has = (k: string) => (k in set ? set[k] : storedValue(stored, k)) !== null && (k in set ? set[k] : storedValue(stored, k)) !== ''
+    const complete = team.kind === 'contest' ? has('uwfScore') && has('opponentScore') : has('meetSummary')
+    if (!complete) {
+      delete set.status
+      held = 'The athletics site lists this game as finished, but its result is locked and incomplete here. It was left as it is.'
+    }
   }
 
   const snapshot: Record<string, unknown> = { ...(prev ?? {}) }
   for (const [k, v] of Object.entries(feedVals)) snapshot[k] = v
 
-  const review = conflicts.length ? `The athletics site changed ${conflicts.join(', ')}, which the desk has edited. The desk's value was kept.` : null
+  const notes = [conflicts.length ? `The athletics site changed ${conflicts.join(', ')}, which the desk has edited. The desk's value was kept.` : null, held].filter(Boolean)
+  const review = notes.length ? notes.join(' ') : null
   if (Object.keys(set).length === 0 && review === null) return { action: 'unchanged', id: stored.id, snapshot }
   return { action: 'update', id: stored.id, set, snapshot, review }
 }

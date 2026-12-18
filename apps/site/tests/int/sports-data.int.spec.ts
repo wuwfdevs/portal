@@ -40,6 +40,12 @@ describe('sports data model', () => {
     expect(g.result?.outcome).toBe('win')
   })
 
+  it('re-derives the outcome when a final score is corrected', async () => {
+    const g = await make<{ id: string | number }>('games', { team: team.id, startsAt: '2027-01-20T18:00:00.000Z', opponent: 'Corrected', status: 'final', result: { uwfScore: 70, opponentScore: 60 } })
+    const fixed = (await payload.update({ collection: 'games', id: g.id, data: { result: { uwfScore: 50, opponentScore: 60, outcome: 'win' } } as never, overrideAccess: true, context: ctx })) as { result?: { outcome?: string } }
+    expect(fixed.result?.outcome).toBe('loss')
+  })
+
   it('refuses a contest with no opponent, a final with no score, and a final meet with no summary', async () => {
     expect(await refused(payload.create({ collection: 'games', data: { team: team.id, startsAt: '2027-01-12T18:00:00.000Z' } as never, overrideAccess: true, context: ctx }))).toMatch(/opponent/i)
     expect(await refused(payload.create({ collection: 'games', data: { team: team.id, startsAt: '2027-01-12T18:00:00.000Z', opponent: 'X', status: 'final' } as never, overrideAccess: true, context: ctx }))).toMatch(/score/i)

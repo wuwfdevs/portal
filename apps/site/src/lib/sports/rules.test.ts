@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { prepareGame, progressChanged } from './rules'
+import { outcomeIsStale, prepareGame, progressChanged } from './rules'
 
 const bball = { name: "Women's Basketball", kind: 'contest' as const }
 const golf = { name: "Men's Golf", kind: 'meet' as const }
@@ -49,5 +49,17 @@ describe('progressChanged', () => {
     expect(progressChanged(base, { ...base, result: { uwfScore: 12, opponentScore: 8 } })).toBe(true)
     expect(progressChanged(base, { ...base, status: 'final' })).toBe(true)
     expect(progressChanged(null, base)).toBe(true)
+  })
+})
+
+describe('a stored outcome after the scores change', () => {
+  const g = (uwf: number, opp: number, outcome: 'win' | 'loss' | 'tie' | null) => ({ status: 'final' as const, result: { uwfScore: uwf, opponentScore: opp, outcome } })
+  it('is stale when the scores changed and the outcome did not', () => {
+    expect(outcomeIsStale(g(70, 60, 'win'), g(50, 60, 'win'))).toBe(true)
+  })
+  it('stands when the desk changed it too (a forfeit), or the scores did not change', () => {
+    expect(outcomeIsStale(g(70, 60, 'win'), g(50, 60, 'loss'))).toBe(false)
+    expect(outcomeIsStale(g(70, 60, 'win'), g(70, 60, 'win'))).toBe(false)
+    expect(outcomeIsStale(null, g(70, 60, null))).toBe(false)
   })
 })

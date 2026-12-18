@@ -84,4 +84,15 @@ describe('planning a feed game', () => {
     const f = feed({ sportId: 14, opponent: 'Texas Rio Grande Valley', result: { tag: 'W', uwfScore: 204, opponentScore: 89 } })
     expect(planGame(f, meet, null)).toMatchObject({ action: 'create', values: { status: 'final', meetSummary: 'W 204-89', uwfScore: null } })
   })
+
+  it("holds a 'final' back when the desk locked the result before the scores were in", () => {
+    const p = planGame(feed({ result: { tag: 'W', uwfScore: 70, opponentScore: 60 } }), team, stored({ feedValues: lastSeen, lockedFields: ['result'] }))
+    expect(p).toMatchObject({ action: 'update', set: {}, review: expect.stringContaining('locked') })
+  })
+
+  it('treats a field the desk cleared as a desk edit, not as room for the feed', () => {
+    const f = feed({ venue: 'New Arena' })
+    const p = planGame(f, team, stored({ venue: null, feedValues: { ...lastSeen, venue: 'Old Arena' } }))
+    expect(p).toMatchObject({ action: 'update', set: {}, review: expect.stringContaining('venue') })
+  })
 })

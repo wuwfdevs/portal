@@ -3,7 +3,7 @@ import { ValidationError, type CollectionBeforeChangeHook, type CollectionConfig
 import { requirePermission } from '../../access/permissions'
 import { GAME_STATUSES, GAME_STATUS_LABELS, type GameStatus } from '../../lib/sports/state'
 import { validateHttpsUrl } from '../../lib/sports/links'
-import { prepareGame, progressChanged, type GameDraft } from '../../lib/sports/rules'
+import { outcomeIsStale, prepareGame, progressChanged, type GameDraft } from '../../lib/sports/rules'
 import { revalidateSports, revalidateSportsDelete } from './hooks'
 
 const idOf = (v: unknown): string | number | null =>
@@ -35,7 +35,8 @@ const prepare: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) =
   const team = await req.payload.findByID({ collection: 'teams', id: teamId, depth: 0, overrideAccess: true, req })
 
   const before = originalDoc ? draftOf({}, originalDoc) : null
-  const after = draftOf(data, originalDoc)
+  let after = draftOf(data, originalDoc)
+  if (outcomeIsStale(before, after)) after = { ...after, result: { ...after.result, outcome: null } }
   const prepared = prepareGame({ name: team.name, kind: team.kind === 'meet' ? 'meet' : 'contest' }, after)
   if (prepared.problems.length) {
     throw new ValidationError({ collection: 'games', errors: prepared.problems }, req.t)
