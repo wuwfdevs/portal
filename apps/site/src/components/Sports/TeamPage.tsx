@@ -153,7 +153,7 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
               <h2 className={`${h2Mark} text-[1.875rem]`} id="video-h"><span className="mark [--mk:var(--color-wuwf-lime)]">Video &amp; audio</span></h2>
               <Link className="text-[0.9375rem] font-bold" href={`/sports/watch?sport=${team.slug}`}>All {team.name.toLowerCase()} video</Link>
             </div>
-            <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(16.25rem,100%),1fr))]">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {clips.slice(0, 4).map((c) => (
                 <Link className="flex flex-col gap-2 text-ink hover:no-underline" href={`/video/${c.slug}`} key={c.id}>
                   <span className="relative flex aspect-video items-end justify-between overflow-hidden rounded-4 bg-surface-dark p-3 text-xs text-surface-dark-text">
