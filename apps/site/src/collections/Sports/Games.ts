@@ -182,6 +182,17 @@ export const Games: CollectionConfig = {
         { name: 'audioChannel', type: 'text', admin: { description: 'The Listen live channel that carries the call, by its name in Listen live settings. Leave empty until the station has one.' } },
       ],
     },
+    {
+      name: 'gameDay',
+      type: 'group',
+      label: 'If you are going',
+      admin: { description: 'What a fan needs on the day. Typed by the desk from the athletics site; leave a line empty and it is not shown.' },
+      fields: [
+        { name: 'doors', type: 'text', admin: { description: 'When doors open: "6:00 p.m.".' } },
+        { name: 'parking', type: 'text', admin: { description: '"Lots H and J, free after 5:00".' } },
+        { name: 'students', type: 'text', admin: { description: '"Free with ID".' } },
+      ],
+    },
     { name: 'ticketsUrl', type: 'text', validate: validateHttpsUrl, admin: { description: 'Where to buy tickets. The athletics site sells them; WUWF only links.' } },
     {
       name: 'liveBlog',

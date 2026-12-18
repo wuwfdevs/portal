@@ -7,6 +7,7 @@ import configPromise from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 
+import { trackFromAudio, type Track } from '@/lib/player/track'
 import type { Game, GameUpdate, Post, Standing, Team } from '@/payload-types'
 
 import { SPORTS_TAG } from '@/collections/Sports/hooks'
@@ -37,6 +38,8 @@ export interface StoryView {
   teamId: number | null
   gameId: number | null
   image: { url: string; alt: string } | null
+  byline: string | null
+  track: Track | null
 }
 
 const rel = <T extends object>(v: T | number | null | undefined): T | null => (v && typeof v === 'object' ? v : null)
@@ -79,6 +82,7 @@ export function toGameView(g: Game): GameView | null {
     periods: (g.result?.periods ?? []).flatMap((p) => (p.label && num(p.uwf) !== null && num(p.opponent) !== null ? [{ label: p.label, uwf: p.uwf, opponent: p.opponent }] : [])),
     meetSummary: text(g.meet?.summary), mediaMode: mode as MediaMode, externalUrl: text(media.externalUrl), externalLabel: text(media.externalLabel), audioChannel: text(media.audioChannel),
     ticketsUrl: text(g.ticketsUrl), boxScore: boxTablesOf(g.boxScore), boxScoreSource: (g.boxScoreSource ?? null) as GameView['boxScoreSource'],
+    gameDay: { doors: text(g.gameDay?.doors), parking: text(g.gameDay?.parking), students: text(g.gameDay?.students) },
   }
 }
 
@@ -94,7 +98,7 @@ function leadMediaId(p: Post): number | null {
 const idOf = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null)
 function toStory(p: Post): StoryView | null {
   const href = sitePath((p as { path?: unknown }).path)
-  return href && p.title ? { id: p.id, title: p.title, dek: text((p as { dek?: unknown }).dek), href, publishedAt: iso((p as { publishedAt?: unknown }).publishedAt), teamId: idOf(p.team), gameId: idOf(p.game), image: null } : null
+  return href && p.title ? { id: p.id, title: p.title, dek: text((p as { dek?: unknown }).dek), href, publishedAt: iso((p as { publishedAt?: unknown }).publishedAt), teamId: idOf(p.team), gameId: idOf(p.game), image: null, byline: null, track: null } : null
 }
 
 const readTeams = async (): Promise<TeamView[]> => {
@@ -126,13 +130,13 @@ const readGame = async (id: number): Promise<GameView | null> => {
 export const loadGame = unstable_cache(readGame, ['sports-game'], { revalidate: REVALIDATE, tags: [SPORTS_TAG] })
 
 /** Stories that name a game, or a team, newest first. Published only. */
-const readStories = async (by: { game?: number; team?: number; limit?: number }): Promise<StoryView[]> => {
+const readStories = async (by: { game?: number; team?: number; topic?: string; limit?: number }): Promise<StoryView[]> => {
   const payload = await getPayload({ config: configPromise })
-  const where: Where = by.game ? { game: { equals: by.game } } : by.team ? { or: [{ team: { equals: by.team } }, { 'game.team': { equals: by.team } }] } : { or: [{ game: { exists: true } }, { team: { exists: true } }] }
+  const where: Where = by.topic ? { 'categories.slug': { equals: by.topic } } : by.game ? { game: { equals: by.game } } : by.team ? { or: [{ team: { equals: by.team } }, { 'game.team': { equals: by.team } }] } : { or: [{ game: { exists: true } }, { team: { exists: true } }] }
   const found = await payload.find({ collection: 'posts', depth: 0, draft: false, limit: by.limit ?? 12, overrideAccess: false, sort: '-publishedAt', where })
   const stories = found.docs.flatMap((p) => {
     const st = toStory(p)
-    return st ? [{ st, mediaId: leadMediaId(p) }] : []
+    return st ? [{ st, p, mediaId: leadMediaId(p) }] : []
   })
   const ids = [...new Set(stories.flatMap((x) => (x.mediaId ? [x.mediaId] : [])))]
   const pics = new Map<number, { url: string; alt: string }>()
@@ -143,7 +147,28 @@ const readStories = async (by: { game?: number; team?: number; limit?: number })
       if (url) pics.set(m.id, { url, alt: typeof m.alt === 'string' ? m.alt : '' })
     }
   }
-  return stories.map(({ st, mediaId }) => ({ ...st, image: mediaId ? (pics.get(mediaId) ?? null) : null }))
+  const audioIds = [...new Set(stories.flatMap((x) => (typeof x.p.featuredAudio === 'number' ? [x.p.featuredAudio] : [])))]
+  const audio = new Map<number, Track>()
+  if (audioIds.length > 0) {
+    const found2 = await payload.find({ collection: 'audio', depth: 0, limit: audioIds.length, pagination: false, overrideAccess: false, where: { id: { in: audioIds } } })
+    for (const a of found2.docs) {
+      const owner = stories.find((x) => x.p.featuredAudio === a.id)
+      const t = trackFromAudio(a, { title: owner?.st.title, href: owner?.st.href })
+      if (t) audio.set(a.id, t)
+    }
+  }
+  const authorIds = [...new Set(stories.flatMap((x) => (x.p.contributors ?? []).filter((c): c is number => typeof c === 'number').slice(0, 2)))]
+  const names = new Map<number, string>()
+  if (authorIds.length > 0) {
+    const people = await payload.find({ collection: 'contributors', depth: 0, limit: authorIds.length, pagination: false, overrideAccess: false, where: { id: { in: authorIds } } })
+    for (const c of people.docs) names.set(c.id, c.name)
+  }
+  return stories.map(({ st, p, mediaId }) => ({
+    ...st,
+    image: mediaId ? (pics.get(mediaId) ?? null) : null,
+    track: typeof p.featuredAudio === 'number' ? (audio.get(p.featuredAudio) ?? null) : null,
+    byline: (p.contributors ?? []).flatMap((c) => (typeof c === 'number' && names.get(c) ? [names.get(c) as string] : [])).slice(0, 2).join(' and ') || null,
+  }))
 }
 export const loadStories = unstable_cache(readStories, ['sports-stories'], { revalidate: REVALIDATE, tags: [SPORTS_TAG, 'posts'] })
 

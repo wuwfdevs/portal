@@ -38,6 +38,7 @@ export interface GameView {
   ticketsUrl: string | null
   boxScore: BoxTable[]
   boxScoreSource: 'official' | 'desk' | null
+  gameDay: { doors: string | null; parking: string | null; students: string | null }
 }
 
 export interface BoxTable {

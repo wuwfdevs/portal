@@ -12,7 +12,10 @@ import { dayLabel, longDayLabel, mediaChips, placeOf, resultLine, siteOf, stateO
 import { AutoRefresh } from './AutoRefresh'
 import { LiveUpdates } from './LiveUpdates'
 import { BoxScoreTables } from './BoxScore'
+import { gameLeaders } from '@/lib/sports/leaders'
+
 import { FollowButton } from './Follow'
+import { SignupForm } from './SignupForm'
 import { Badge, Stories, gameHref, teamHref } from './parts'
 
 function Linescore({ game }: { game: GameView }) {
@@ -82,6 +85,8 @@ export function GameCenter({ game, stories, updates, clips, now, teamGames = [],
   const tables = game.boxScore
   const rec = recordText(teamGames.filter((g) => g.id !== game.id || state.kind === 'final'))
   const nextUp = teamGames.find((g) => g.id !== game.id && g.startsAt > game.startsAt && stateOfGame(g, now).kind === 'upcoming')
+  const leaders = gameLeaders(game)
+  const goingLines = [['Doors', game.gameDay.doors], ['Parking', game.gameDay.parking], ['Students', game.gameDay.students]].filter((l): l is [string, string] => Boolean(l[1]))
   const tabs = [
     { href: '#updates', label: 'Live updates', show: updates.length > 0 || state.kind === 'live' },
     { href: '#box', label: 'Box score', show: tables.length > 0 },
@@ -140,6 +145,33 @@ export function GameCenter({ game, stories, updates, clips, now, teamGames = [],
         </div>
         <div className="flex flex-col gap-6">
           <WatchListen game={game} state={state} />
+          {(leaders.points || leaders.rebounds || leaders.assists) && (
+            <section aria-labelledby="gl-h" className="flex flex-col gap-2 rounded-lg border border-rule-strong p-5">
+              <SectionHeading as="h2" id="gl-h" mark="blue" size="md">Game leaders</SectionHeading>
+              <dl className="m-0 flex flex-col gap-1.5">
+                {([['Points', leaders.points], ['Rebounds', leaders.rebounds], ['Assists', leaders.assists]] as const).map(([label, l]) => l && (
+                  <div className="flex items-baseline justify-between gap-3" key={label}><dt className="text-[0.875rem] text-ink-3">{label}</dt><dd className="m-0 text-[0.9375rem] font-bold">{l.who} <span className="tabular-nums">{l.text}</span></dd></div>
+                ))}
+              </dl>
+            </section>
+          )}
+          {(goingLines.length > 0 || (game.ticketsUrl && state.kind === 'upcoming')) && (
+            <section aria-labelledby="going-h" className="flex flex-col gap-2 rounded-lg border border-rule-strong p-5">
+              <SectionHeading as="h2" id="going-h" mark="blue" size="md">If you are going</SectionHeading>
+              <dl className="m-0 flex flex-col gap-1.5">
+                {goingLines.map(([label, v]) => <div className="flex items-baseline justify-between gap-3" key={label}><dt className="text-[0.875rem] text-ink-3">{label}</dt><dd className="m-0 text-right text-[0.9375rem] font-bold">{v}</dd></div>)}
+              </dl>
+              {game.ticketsUrl && state.kind === 'upcoming' && <p className="m-0 text-[0.875rem] text-ink-2">Tickets at <a href={game.ticketsUrl}>the athletics site</a> (the official UWF Athletics site).</p>}
+            </section>
+          )}
+          {state.kind === 'upcoming' && game.kind === 'contest' && (
+            <section aria-label="Remind me" className="flex flex-col gap-2 rounded-lg border border-rule-strong p-5">
+              <SignupForm button="Remind me" game={game.id} kind="reminder" label="Email me 15 minutes before it starts" note="One confirmation email, then one reminder for this game." />
+            </section>
+          )}
+          <section aria-label={`Game-day alerts for ${game.teamName}`} className="flex flex-col gap-2 rounded-lg border border-rule-strong p-5">
+            <SignupForm button="Get game-day alerts" kind="alerts" label={`Game-day alerts for ${game.teamName}`} note="An email on the morning of each game, with the time and where to watch or listen. Stop any time." team={game.teamSlug} />
+          </section>
           {follow && (
             <section aria-label={`Follow ${game.teamName}`} className="flex flex-col gap-2 rounded-lg bg-surface-dark p-5 text-surface">
               <h2 className="m-0 font-serif text-xl font-semibold">Follow {game.teamName}</h2>

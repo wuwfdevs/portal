@@ -6,7 +6,7 @@ const base: GameView = {
   id: 1, teamId: 1, teamName: "Men's Basketball", teamSlug: 'mens-basketball', kind: 'contest', opponent: 'Jacksonville', eventName: null, homeAway: 'home',
   startsAt: '2026-12-17T01:00:00.000Z', allDay: false, status: 'scheduled', statusUpdatedAt: null, venue: 'UWF Field House', location: 'Pensacola, Fla.', isConference: true,
   uwfScore: null, opponentScore: null, outcome: null, note: null, periods: [], meetSummary: null, mediaMode: 'none', externalUrl: null, externalLabel: null,
-  audioChannel: null, ticketsUrl: null, boxScore: [], boxScoreSource: null,
+  audioChannel: null, ticketsUrl: null, boxScore: [], boxScoreSource: null, gameDay: { doors: null, parking: null, students: null },
 }
 const g = (o: Partial<GameView>): GameView => ({ ...base, ...o })
 

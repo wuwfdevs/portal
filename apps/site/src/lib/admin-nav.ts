@@ -106,7 +106,7 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     // "Audience" (owner, 2026-11-26; was "Members & accounts"): readers' accounts and memberships. Its Analytics screen moved to Analytics >
     // Content on 2026-12-02. Staff accounts are the CMS's own users, so they sit under System (owner, 2026-11-26).
     label: 'Audience',
-    items: [c('memberships'), c('audience-profiles'), c('member-feeds'), g('giving-settings')],
+    items: [c('memberships'), c('audience-profiles'), c('sports-signups'), c('member-feeds'), g('giving-settings')],
   },
   {
     // How stories are filed and credited. Topics are made most often.

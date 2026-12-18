@@ -13,14 +13,13 @@ import { loadSportsSponsors } from '@/lib/sports/sponsors'
 export const dynamic = 'force-dynamic'
 
 export default async function SportsPage() {
-  const [teams, games, stories, clips, sponsors, follow] = await Promise.all([loadTeams(), loadGames('all'), loadStories({ limit: 6 }), loadSportsClips({ limit: 8 }), loadSportsSponsors(), loadFollowState()])
+  const [teams, games, stories, transition, clips, sponsors, follow] = await Promise.all([loadTeams(), loadGames('all'), loadStories({ limit: 12 }), loadStories({ topic: 'd-i-transition', limit: 3 }), loadSportsClips({ limit: 8 }), loadSportsSponsors(), loadFollowState()])
   const active = new Set(teams.map((t) => t.id))
   return (
     <>
       <PageSeen page={listPageRef('sports')} />
       <SportsTop sponsors={sponsors} />
-      <SportsHome followed={follow.signedIn ? follow.followed : null} clips={clips} games={games.filter((g) => active.has(g.teamId))} now={new Date()} stories={stories} teams={teams} />
-      <SportsBand sponsors={sponsors} />
+      <SportsHome followed={follow.signedIn ? follow.followed : null} clips={clips} games={games.filter((g) => active.has(g.teamId))} now={new Date()} sponsorBand={<SportsBand sponsors={sponsors} />} stories={stories} teams={teams} transition={transition} />
     </>
   )
 }

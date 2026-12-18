@@ -32,6 +32,10 @@
     {
       "path": "/api/sports/results",
       "schedule": "12,42 * * * *"
+    },
+    {
+      "path": "/api/sports/notify",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

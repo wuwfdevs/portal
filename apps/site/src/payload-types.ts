@@ -141,6 +141,7 @@ export interface Config {
     'underwriting-agreements': UnderwritingAgreement;
     memberships: Membership;
     'audience-profiles': AudienceProfile;
+    'sports-signups': SportsSignup;
     'member-feeds': MemberFeed;
     categories: Category;
     sections: Section;
@@ -213,6 +214,7 @@ export interface Config {
     'underwriting-agreements': UnderwritingAgreementsSelect<false> | UnderwritingAgreementsSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     'audience-profiles': AudienceProfilesSelect<false> | AudienceProfilesSelect<true>;
+    'sports-signups': SportsSignupsSelect<false> | SportsSignupsSelect<true>;
     'member-feeds': MemberFeedsSelect<false> | MemberFeedsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     sections: SectionsSelect<false> | SectionsSelect<true>;
@@ -1740,6 +1742,23 @@ export interface Game {
      * The Listen live channel that carries the call, by its name in Listen live settings. Leave empty until the station has one.
      */
     audioChannel?: string | null;
+  };
+  /**
+   * What a fan needs on the day. Typed by the desk from the athletics site; leave a line empty and it is not shown.
+   */
+  gameDay?: {
+    /**
+     * When doors open: "6:00 p.m.".
+     */
+    doors?: string | null;
+    /**
+     * "Lots H and J, free after 5:00".
+     */
+    parking?: string | null;
+    /**
+     * "Free with ID".
+     */
+    students?: string | null;
   };
   /**
    * Where to buy tickets. The athletics site sells them; WUWF only links.
@@ -6012,6 +6031,37 @@ export interface AudienceProfile {
   createdAt: string;
 }
 /**
+ * Email signups from the Sports pages: the Friday digest, a game reminder, or a team's game-day alert. Each confirms by link before anything is sent, and each message carries a link that ends it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports-signups".
+ */
+export interface SportsSignup {
+  id: number;
+  email: string;
+  kind: 'newsletter' | 'reminder' | 'alerts';
+  /**
+   * For game-day alerts.
+   */
+  team?: (number | null) | Team;
+  /**
+   * For a game reminder.
+   */
+  game?: (number | null) | Game;
+  /**
+   * Confirms and ends the signup. Never shown to readers other than in their own emails.
+   */
+  token: string;
+  confirmedAt?: string | null;
+  unsubscribedAt?: string | null;
+  /**
+   * When the last message went out.
+   */
+  lastSentAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Members who have reset a private feed. Each reset stops every earlier address for that show.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -6351,6 +6401,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audience-profiles';
         value: number | AudienceProfile;
+      } | null)
+    | ({
+        relationTo: 'sports-signups';
+        value: number | SportsSignup;
       } | null)
     | ({
         relationTo: 'member-feeds';
@@ -7201,6 +7255,13 @@ export interface GamesSelect<T extends boolean = true> {
         embedUrl?: T;
         audioChannel?: T;
       };
+  gameDay?:
+    | T
+    | {
+        doors?: T;
+        parking?: T;
+        students?: T;
+      };
   ticketsUrl?: T;
   liveBlog?: T;
   boxScore?: T;
@@ -7698,6 +7759,22 @@ export interface AudienceProfilesSelect<T extends boolean = true> {
   firstSignInAt?: T;
   lastSignInAt?: T;
   followedTeams?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports-signups_select".
+ */
+export interface SportsSignupsSelect<T extends boolean = true> {
+  email?: T;
+  kind?: T;
+  team?: T;
+  game?: T;
+  token?: T;
+  confirmedAt?: T;
+  unsubscribedAt?: T;
+  lastSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

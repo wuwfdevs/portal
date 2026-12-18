@@ -6,10 +6,12 @@ import type { StandingsView, StoryView, TeamView } from '@/lib/sports/load'
 import { recordText } from '@/lib/sports/load'
 import { dayLabel, mediaChips, placeOf, resultLine, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
 import { seasonOf } from '@/lib/sports/season'
+import { seasonLeaders } from '@/lib/sports/leaders'
 
 import type { FollowState } from '@/lib/sports/follow-store'
 
 import { FollowButton } from './Follow'
+import { SignupForm } from './SignupForm'
 import { StandingsTable } from './Standings'
 import { ClipRail } from '@/components/Video/ClipRail'
 import type { ClipView } from '@/lib/video/load'
@@ -76,6 +78,8 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
   const upcoming = shown.filter((g) => !['final', 'canceled'].includes(stateOfGame(g, now).kind)).length
   const nextGame = shown.find((g) => stateOfGame(g, now).kind === 'live') ?? shown.find((g) => stateOfGame(g, now).kind === 'upcoming')
   const lastGame = [...shown].reverse().find((g) => stateOfGame(g, now).kind === 'final')
+  const leaders = seasonLeaders(shown)
+  const hasLeaders = Boolean(leaders.ppg || leaders.rpg || leaders.apg || leaders.threes)
   const tabs = [
     { href: '#news', label: 'News', show: stories.length > 0 },
     { href: '#schedule', label: 'Schedule & results', show: true },
@@ -115,6 +119,9 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
             {lastGame && <GameCard label="Last game" game={lastGame} />}
           </div>
         )}
+        <section aria-label={`Game-day alerts for ${team.name}`} className="max-w-[32rem] rounded-lg bg-surface-2 p-5">
+          <SignupForm button="Get game-day alerts" kind="alerts" label={`Game-day alerts for ${team.name}`} note="An email on the morning of each game. One confirmation email first; stop any time." team={team.slug} />
+        </section>
         <div id="news" className="scroll-mt-24"><Stories heading={`${team.name} coverage`} stories={stories} /></div>
         <section aria-labelledby="sched-h" className="flex scroll-mt-24 flex-col gap-3" id="schedule">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -129,6 +136,21 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
           <section aria-labelledby="video-h" className="flex scroll-mt-24 flex-col gap-3" id="video">
             <SectionHeading as="h2" id="video-h" mark="blue" size="md">Video &amp; audio</SectionHeading>
             <ClipRail clips={clips} label={`${team.name} video`} />
+          </section>
+        )}
+        {hasLeaders && (
+          <section aria-labelledby="leaders-h" className="flex flex-col gap-3">
+            <SectionHeading as="h2" id="leaders-h" mark="blue" size="md">Team leaders</SectionHeading>
+            <dl className="m-0 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr))]">
+              {([['Points per game', leaders.ppg], ['Rebounds per game', leaders.rpg], ['Assists per game', leaders.apg], ['3-pointers made', leaders.threes]] as const).map(([label, l]) => l && (
+                <div className="flex flex-col gap-0.5 rounded-lg border border-rule p-4" key={label}>
+                  <dt className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-ink-3">{label}</dt>
+                  <dd className="m-0 font-sans text-3xl font-bold tabular-nums text-ink">{l.text}</dd>
+                  <dd className="m-0 text-[0.9375rem] text-ink-2">{l.who}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="m-0 text-[0.8125rem] text-ink-3">From the official box scores of {leaders.games} {leaders.games === 1 ? 'game' : 'games'} this season. Full roster and bios{team.rosterUrl ? <> at <Link href={team.rosterUrl}>the athletics site</Link></> : ' at the athletics site'}.</p>
           </section>
         )}
         {standings && <div className="scroll-mt-24" id="standings"><StandingsTable standings={standings} /></div>}

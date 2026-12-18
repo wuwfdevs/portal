@@ -56,6 +56,7 @@ import * as migration_20261118_221136_network_content from './20261118_221136_ne
 import * as migration_20261119_031411_dataviz_tables from './20261119_031411_dataviz_tables';
 import * as migration_20261119_031412_sections_pages from './20261119_031412_sections_pages';
 import * as migration_20261119_031420_home_page_flag_columns from './20261119_031420_home_page_flag_columns';
+import * as migration_20261119_031421_sports_signups_lock_column from './20261119_031421_sports_signups_lock_column';
 import * as migration_20261119_031423_show_home_page_columns from './20261119_031423_show_home_page_columns';
 import * as migration_20261119_031424_cds_outbound_columns from './20261119_031424_cds_outbound_columns';
 import * as migration_20261119_031424_events_trash_columns from './20261119_031424_events_trash_columns';
@@ -122,6 +123,7 @@ import * as migration_20261217_183948_sports_data_model from './20261217_183948_
 import * as migration_20261218_010000_header_sports_link from './20261218_010000_header_sports_link';
 import * as migration_20261218_011346_sports_live_and_watch from './20261218_011346_sports_live_and_watch';
 import * as migration_20261218_041216_audience_followed_teams from './20261218_041216_audience_followed_teams';
+import * as migration_20261218_144606_sports_signups_and_game_day from './20261218_144606_sports_signups_and_game_day';
 
 export const migrations = [
   {
@@ -413,6 +415,11 @@ export const migrations = [
     up: migration_20261119_031420_home_page_flag_columns.up,
     down: migration_20261119_031420_home_page_flag_columns.down,
     name: '20261119_031420_home_page_flag_columns',
+  },
+  {
+    up: migration_20261119_031421_sports_signups_lock_column.up,
+    down: migration_20261119_031421_sports_signups_lock_column.down,
+    name: '20261119_031421_sports_signups_lock_column',
   },
   {
     up: migration_20261119_031423_show_home_page_columns.up,
@@ -742,6 +749,11 @@ export const migrations = [
   {
     up: migration_20261218_041216_audience_followed_teams.up,
     down: migration_20261218_041216_audience_followed_teams.down,
-    name: '20261218_041216_audience_followed_teams'
+    name: '20261218_041216_audience_followed_teams',
+  },
+  {
+    up: migration_20261218_144606_sports_signups_and_game_day.up,
+    down: migration_20261218_144606_sports_signups_and_game_day.down,
+    name: '20261218_144606_sports_signups_and_game_day'
   },
 ];

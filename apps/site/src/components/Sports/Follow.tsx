@@ -7,7 +7,7 @@ import { signInToFollowHref } from '@/lib/sports/follow'
 
 /**
  * Follow a team. It needs a WUWF account: signed in, it saves the team to the reader's account (the same on every device) and says so; signed out, it is a link to sign in
- * and come back. It is not an alert: today it only fills "My teams" on the Sports score strip, and the button's note says that.
+ * and come back. It is not an alert (game-day emails are a separate signup on the team page): it fills "My teams" on the Sports score strip, and the button's note says that.
  */
 export function FollowButton({ slug, name, signedIn, following }: { slug: string; name: string; signedIn: boolean; following: boolean }) {
   if (!signedIn) {
@@ -22,7 +22,7 @@ export function FollowButton({ slug, name, signedIn, following }: { slug: string
     <form action={followTeam} className="flex flex-col gap-1">
       <input name="team" type="hidden" value={slug} />
       <Button type="submit" variant="outlineOnDark">{following ? `Following ${name} · Unfollow` : `Follow ${name}`}</Button>
-      <span className="text-xs text-surface-dark-text">{following ? `${name} is in “My teams” on WUWF Sports.` : 'Saved to your WUWF account. It adds the team to “My teams”; there are no alerts yet.'}</span>
+      <span className="text-xs text-surface-dark-text">{following ? `${name} is in “My teams” on WUWF Sports.` : 'Saved to your WUWF account. It adds the team to “My teams”. For game-day emails, use “Get game-day alerts” on the team page.'}</span>
     </form>
   )
 }
