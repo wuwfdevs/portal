@@ -5996,6 +5996,18 @@ export interface AudienceProfile {
   supabaseUserId: string;
   firstSignInAt?: string | null;
   lastSignInAt?: string | null;
+  /**
+   * WUWF Sports: the slugs of the teams this reader follows ("womens-basketball"). Set by the reader on a team page; it is a preference, not analytics, and is used only to show "My teams".
+   */
+  followedTeams?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -7685,6 +7697,7 @@ export interface AudienceProfilesSelect<T extends boolean = true> {
   supabaseUserId?: T;
   firstSignInAt?: T;
   lastSignInAt?: T;
+  followedTeams?: T;
   updatedAt?: T;
   createdAt?: T;
 }

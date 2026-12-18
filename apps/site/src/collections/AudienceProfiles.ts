@@ -28,5 +28,11 @@ export const AudienceProfiles: CollectionConfig = {
     { name: 'supabaseUserId', type: 'text', required: true, unique: true, index: true, label: 'Sign-in id', admin: { readOnly: true } },
     { name: 'firstSignInAt', type: 'date', admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } } },
     { name: 'lastSignInAt', type: 'date', admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } } },
+    {
+      name: 'followedTeams',
+      type: 'json',
+      label: 'Followed teams',
+      admin: { readOnly: true, description: 'WUWF Sports: the slugs of the teams this reader follows ("womens-basketball"). Set by the reader on a team page; it is a preference, not analytics, and is used only to show "My teams".' },
+    },
   ],
 }

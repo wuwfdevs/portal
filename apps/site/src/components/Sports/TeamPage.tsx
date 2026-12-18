@@ -7,6 +7,8 @@ import { recordText } from '@/lib/sports/load'
 import { dayLabel, mediaChips, placeOf, resultLine, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
 import { seasonOf } from '@/lib/sports/season'
 
+import type { FollowState } from '@/lib/sports/follow-store'
+
 import { FollowButton } from './Follow'
 import { StandingsTable } from './Standings'
 import { Badge, Stories, SupportStrip, gameHref } from './parts'
@@ -50,7 +52,7 @@ function ScheduleTable({ games, now, kind }: { games: GameView[]; now: Date; kin
   )
 }
 
-export function TeamPage({ team, games, stories, standings, now }: { team: TeamView; games: GameView[]; stories: StoryView[]; standings: StandingsView | null; now: Date }) {
+export function TeamPage({ team, games, stories, standings, now, follow }: { team: TeamView; games: GameView[]; stories: StoryView[]; standings: StandingsView | null; now: Date; follow: FollowState }) {
   const rec = recordText(games)
   const confGames = games.filter((g) => g.isConference && g.status === 'final' && g.outcome)
   const conf = recordText(confGames)
@@ -72,7 +74,7 @@ export function TeamPage({ team, games, stories, standings, now }: { team: TeamV
             </p>
           )}
           <div className="flex flex-wrap gap-3">
-            <FollowButton name={team.name} slug={team.slug} />
+            <FollowButton following={follow.followed.includes(team.slug)} name={team.name} signedIn={follow.signedIn} slug={team.slug} />
             <Button href={`/sports/${team.slug}/calendar.ics`} variant="outlineOnDark">Add the schedule to my calendar</Button>
             {team.rosterUrl && <Button href={team.rosterUrl} variant="outlineOnDark">Roster on the athletics site</Button>}
           </div>

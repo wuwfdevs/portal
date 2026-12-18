@@ -62,7 +62,7 @@ function stripItems(games: GameView[], now: Date): StripItem[] {
   })
 }
 
-export function SportsHome({ teams, games, stories, clips, now }: { teams: TeamView[]; games: GameView[]; stories: StoryView[]; clips: ClipView[]; now: Date }) {
+export function SportsHome({ teams, games, stories, clips, now, followed }: { teams: TeamView[]; games: GameView[]; stories: StoryView[]; clips: ClipView[]; now: Date; followed: string[] | null }) {
   const { featured, upcoming, recent } = pickFeature(games, now)
   const next = upcoming.filter((g) => g.id !== featured?.id).slice(0, 6)
   const results = recent.filter((g) => g.id !== featured?.id).slice(0, 6)
@@ -78,7 +78,7 @@ export function SportsHome({ teams, games, stories, clips, now }: { teams: TeamV
         <h1 className="m-0 font-serif text-4xl font-semibold leading-tight text-ink md:text-5xl">Argonaut athletics, reported independently</h1>
         <p className="m-0 max-w-[44rem] text-lg text-ink-2">Scores, schedules and coverage of UWF&apos;s programs from WUWF&apos;s newsroom. Official broadcasts are carried by the university and the conference, and are labeled as theirs.</p>
       </header>
-      <ScoreStrip items={stripItems(stripGames, now)} />
+      <ScoreStrip followed={followed} items={stripItems(stripGames, now)} />
       {featured && <Band game={featured} now={now} />}
 
       <main className={`${wrap} pt-10`}>

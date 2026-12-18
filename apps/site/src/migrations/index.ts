@@ -121,6 +121,7 @@ import * as migration_20261214_222711_story_related_posts_removed from './202612
 import * as migration_20261217_183948_sports_data_model from './20261217_183948_sports_data_model';
 import * as migration_20261218_010000_header_sports_link from './20261218_010000_header_sports_link';
 import * as migration_20261218_011346_sports_live_and_watch from './20261218_011346_sports_live_and_watch';
+import * as migration_20261218_041216_audience_followed_teams from './20261218_041216_audience_followed_teams';
 
 export const migrations = [
   {
@@ -736,6 +737,11 @@ export const migrations = [
   {
     up: migration_20261218_011346_sports_live_and_watch.up,
     down: migration_20261218_011346_sports_live_and_watch.down,
-    name: '20261218_011346_sports_live_and_watch'
+    name: '20261218_011346_sports_live_and_watch',
+  },
+  {
+    up: migration_20261218_041216_audience_followed_teams.up,
+    down: migration_20261218_041216_audience_followed_teams.down,
+    name: '20261218_041216_audience_followed_teams'
   },
 ];

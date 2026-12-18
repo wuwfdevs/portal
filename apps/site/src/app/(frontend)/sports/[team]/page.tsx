@@ -5,6 +5,7 @@ import { PageSeen } from '@/components/Analytics/PageSeen'
 import { SportsBand, SportsTop } from '@/components/Sports/Sponsors'
 import { TeamPage } from '@/components/Sports/TeamPage'
 import { listPageRef } from '@/lib/analytics/pages'
+import { loadFollowState } from '@/lib/sports/follow-store'
 import { loadGames, loadStandings, loadStories, loadTeams } from '@/lib/sports/load'
 import { loadSportsSponsors } from '@/lib/sports/sponsors'
 
@@ -17,12 +18,12 @@ const find = async (slug: string) => (await loadTeams()).find((t) => t.slug === 
 export default async function SportsTeamPage({ params }: Args) {
   const team = await find((await params).team)
   if (!team) notFound()
-  const [games, stories, standings, sponsors] = await Promise.all([loadGames(team.id), loadStories({ team: team.id, limit: 8 }), loadStandings(team.id), loadSportsSponsors()])
+  const [games, stories, standings, sponsors, follow] = await Promise.all([loadGames(team.id), loadStories({ team: team.id, limit: 8 }), loadStandings(team.id), loadSportsSponsors(), loadFollowState()])
   return (
     <>
       <PageSeen page={listPageRef('sports')} />
       <SportsTop sponsors={sponsors} />
-      <TeamPage games={games} now={new Date()} standings={standings} stories={stories} team={team} />
+      <TeamPage follow={follow} games={games} now={new Date()} standings={standings} stories={stories} team={team} />
       <SportsBand sponsors={sponsors} />
     </>
   )

@@ -13,6 +13,9 @@ import { podcastAppLinks } from '@/lib/members/feeds'
 import { siteOrigin } from '@/lib/audience/origin'
 import { derivedSecret } from '@/lib/audience/secret'
 import { CopyFeedLink, FeedAppLink } from '@/components/Account/CopyFeedLink'
+import { FollowedTeamsList } from '@/components/Sports/Follow'
+import { loadFollowState } from '@/lib/sports/follow-store'
+import { loadTeams } from '@/lib/sports/load'
 import { ReaderIdentity, SignOutForm } from '@/components/Analytics/ReaderIdentity'
 
 import { resetFeed, signOut } from './actions'
@@ -37,6 +40,8 @@ export default async function AccountPage({ searchParams }: Args) {
   ])
   const level = support?.membersListeningLevel?.trim() || null
   const profile = status.state === 'active' ? (await payload.find({ collection: 'audience-profiles', where: { supabaseUserId: { equals: user.id } }, limit: 1, depth: 0, overrideAccess: true, pagination: false })).docs[0] : undefined
+  const [follow, allTeams] = await Promise.all([loadFollowState(), loadTeams().catch(() => [])])
+  const followedTeams = allTeams.filter((t) => follow.followed.includes(t.slug)).map((t) => ({ slug: t.slug, name: t.name }))
   const feeds = profile ? await memberFeedsFor(payload, profile.id as number, siteOrigin(), derivedSecret('member-feed')) : []
 
   return (
@@ -50,6 +55,14 @@ export default async function AccountPage({ searchParams }: Args) {
           </p>
         )}
       </header>
+
+      <section aria-labelledby="teams-heading" className="flex flex-col gap-3 rounded-sm border border-rule bg-surface-2 p-6">
+        <h2 className="font-serif text-2xl font-bold text-ink" id="teams-heading">
+          Teams you follow
+        </h2>
+        <p className="m-0 text-base text-ink-2">Saved to this account. Following a team adds it to “My teams” on WUWF Sports; it does not send alerts.</p>
+        <FollowedTeamsList teams={followedTeams} />
+      </section>
 
       <section aria-labelledby="membership-heading" className="flex flex-col gap-3 rounded-sm border border-rule bg-surface-2 p-6">
         <h2 className="font-serif text-2xl font-bold text-ink" id="membership-heading">

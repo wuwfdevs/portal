@@ -1,65 +1,46 @@
-'use client'
-
-import React, { useCallback, useMemo, useSyncExternalStore } from 'react'
+import Link from 'next/link'
+import React from 'react'
 
 import { Button } from '@/components/Kit'
-
-const KEY = 'wuwf-sports-followed'
+import { followTeam } from '@/app/(frontend)/sports/actions'
+import { signInToFollowHref } from '@/lib/sports/follow'
 
 /**
- * The teams a reader follows, kept in this browser only (localStorage): no account, no server, nothing sent anywhere. It filters the score strip to "My teams" and nothing else.
- * Alerts are not part of it; the way to keep a team's schedule is its calendar file.
+ * Follow a team. It needs a WUWF account: signed in, it saves the team to the reader's account (the same on every device) and says so; signed out, it is a link to sign in
+ * and come back. It is not an alert: today it only fills "My teams" on the Sports score strip, and the button's note says that.
  */
-const listeners = new Set<() => void>()
-const read = (): string => {
-  try {
-    return window.localStorage.getItem(KEY) ?? '[]'
-  } catch {
-    return '[]'
+export function FollowButton({ slug, name, signedIn, following }: { slug: string; name: string; signedIn: boolean; following: boolean }) {
+  if (!signedIn) {
+    return (
+      <span className="flex flex-col gap-1">
+        <Button href={signInToFollowHref(slug)} variant="outlineOnDark">Sign in to follow {name}</Button>
+        <span className="text-xs text-surface-dark-text">Following saves {name} to your WUWF account for “My teams” on WUWF Sports.</span>
+      </span>
+    )
   }
-}
-const subscribe = (fn: () => void) => {
-  listeners.add(fn)
-  window.addEventListener('storage', fn)
-  return () => {
-    listeners.delete(fn)
-    window.removeEventListener('storage', fn)
-  }
-}
-const parse = (raw: string): string[] => {
-  try {
-    const v = JSON.parse(raw)
-    return Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string').slice(0, 50) : []
-  } catch {
-    return []
-  }
-}
-const noop = () => () => {}
-
-export function useFollowed(): { followed: string[]; toggle: (slug: string) => void; ready: boolean } {
-  const raw = useSyncExternalStore(subscribe, read, () => '[]')
-  // False on the server and during hydration, true after: the buttons stay disabled until the browser's own choice is known.
-  const ready = useSyncExternalStore(noop, () => true, () => false)
-  const followed = useMemo(() => parse(raw), [raw])
-  const toggle = useCallback((slug: string) => {
-    const cur = parse(read())
-    const next = cur.includes(slug) ? cur.filter((s) => s !== slug) : [...cur, slug].slice(0, 50)
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(next))
-    } catch {
-      /* storage blocked: nothing is kept */
-    }
-    listeners.forEach((fn) => fn())
-  }, [])
-  return { followed, toggle, ready }
-}
-
-export function FollowButton({ slug, name }: { slug: string; name: string }) {
-  const { followed, toggle, ready } = useFollowed()
-  const on = followed.includes(slug)
   return (
-    <Button aria-pressed={on} disabled={!ready} onClick={() => toggle(slug)} variant="outlineOnDark">
-      {on ? `Following ${name}` : `Follow ${name}`}
-    </Button>
+    <form action={followTeam} className="flex flex-col gap-1">
+      <input name="team" type="hidden" value={slug} />
+      <Button type="submit" variant="outlineOnDark">{following ? `Following ${name} · Unfollow` : `Follow ${name}`}</Button>
+      <span className="text-xs text-surface-dark-text">{following ? `${name} is in “My teams” on WUWF Sports.` : 'Saved to your WUWF account. It adds the team to “My teams”; there are no alerts yet.'}</span>
+    </form>
+  )
+}
+
+/** The reader's followed teams as a list for their account page, each with an unfollow button. */
+export function FollowedTeamsList({ teams }: { teams: { slug: string; name: string }[] }) {
+  if (teams.length === 0) return <p className="m-0 text-base text-ink-2">You are not following any teams. Follow one on its <Link href="/sports">WUWF Sports</Link> page.</p>
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {teams.map((t) => (
+        <li className="flex items-center justify-between gap-3 border-t border-rule pt-2" key={t.slug}>
+          <Link className="font-bold" href={`/sports/${t.slug}`}>{t.name}</Link>
+          <form action={followTeam}>
+            <input name="team" type="hidden" value={t.slug} />
+            <Button type="submit" variant="outline">Unfollow</Button>
+          </form>
+        </li>
+      ))}
+    </ul>
   )
 }
