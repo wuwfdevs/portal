@@ -126,6 +126,7 @@ export interface Config {
     performances: Performance;
     artists: Artist;
     games: Game;
+    'game-updates': GameUpdate;
     teams: Team;
     standings: Standing;
     pages: Page;
@@ -197,6 +198,7 @@ export interface Config {
     performances: PerformancesSelect<false> | PerformancesSelect<true>;
     artists: ArtistsSelect<false> | ArtistsSelect<true>;
     games: GamesSelect<false> | GamesSelect<true>;
+    'game-updates': GameUpdatesSelect<false> | GameUpdatesSelect<true>;
     teams: TeamsSelect<false> | TeamsSelect<true>;
     standings: StandingsSelect<false> | StandingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -4886,6 +4888,14 @@ export interface Clip {
    */
   captionsVtt: string;
   /**
+   * WUWF Sports: the game this clip is from. It then shows on the game center and the sports watch page.
+   */
+  game?: (number | null) | Game;
+  /**
+   * WUWF Sports: the program this clip is about, when it is not from one game.
+   */
+  team?: (number | null) | Team;
+  /**
    * The row it appears in, e.g. "After Isaias". Its funder line, if it has one, shows with the clip.
    */
   series?: (number | null) | Series;
@@ -5254,6 +5264,32 @@ export interface Artist {
    * The artist's own site. A secure https:// address.
    */
   link?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A line of live coverage for a game, posted from press row. Shows newest first on the game center.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "game-updates".
+ */
+export interface GameUpdate {
+  id: number;
+  game: number | Game;
+  /**
+   * Where the game is: "2nd · 7:42", "Top 6th", "Heat 3". Optional.
+   */
+  clock?: string | null;
+  headline: string;
+  /**
+   * What happened, in a sentence or two. Optional.
+   */
+  text?: string | null;
+  /**
+   * Who posted it: "Dante Whitfield". Optional.
+   */
+  author?: string | null;
+  postedAt: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -6245,6 +6281,10 @@ export interface PayloadLockedDocument {
         value: number | Game;
       } | null)
     | ({
+        relationTo: 'game-updates';
+        value: number | GameUpdate;
+      } | null)
+    | ({
         relationTo: 'teams';
         value: number | Team;
       } | null)
@@ -6609,6 +6649,8 @@ export interface ClipsSelect<T extends boolean = true> {
   description?: T;
   video?: T;
   captionsVtt?: T;
+  game?: T;
+  team?: T;
   series?: T;
   story?: T;
   ctaLabel?: T;
@@ -7161,6 +7203,20 @@ export interface GamesSelect<T extends boolean = true> {
   feedValues?: T;
   feedSeenAt?: T;
   label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "game-updates_select".
+ */
+export interface GameUpdatesSelect<T extends boolean = true> {
+  game?: T;
+  clock?: T;
+  headline?: T;
+  text?: T;
+  author?: T;
+  postedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -9411,6 +9467,45 @@ export interface WidgetBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'widget';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SportsGameBandBlock".
+ */
+export interface SportsGameBandBlock {
+  /**
+   * The game, meet or match. The band shows its score and status as they stand.
+   */
+  game: number | Game;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sportsGameBand';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SportsBoxScoreBlock".
+ */
+export interface SportsBoxScoreBlock {
+  /**
+   * The game whose box score to show.
+   */
+  game: number | Game;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sportsBoxScore';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SportsStandingsBlock".
+ */
+export interface SportsStandingsBlock {
+  /**
+   * The program whose conference standings to show.
+   */
+  team: number | Team;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sportsStandings';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

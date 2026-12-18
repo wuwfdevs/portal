@@ -2,9 +2,14 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Button, SectionHeading } from '@/components/Kit'
-import type { StoryView } from '@/lib/sports/load'
+import { ClipRail } from '@/components/Video/ClipRail'
+import type { UpdateView, StoryView } from '@/lib/sports/load'
+import type { ClipView } from '@/lib/video/load'
 import { longDayLabel, mediaChips, placeOf, resultLine, siteOf, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
 
+import { AutoRefresh } from './AutoRefresh'
+import { LiveUpdates } from './LiveUpdates'
+import { BoxScoreTables } from './BoxScore'
 import { Badge, Stories, SupportStrip, teamHref } from './parts'
 
 function Linescore({ game }: { game: GameView }) {
@@ -66,7 +71,7 @@ function WatchListen({ game, state }: { game: GameView; state: ReturnType<typeof
   )
 }
 
-export function GameCenter({ game, stories, now }: { game: GameView; stories: StoryView[]; now: Date }) {
+export function GameCenter({ game, stories, updates, clips, now }: { game: GameView; stories: StoryView[]; updates: UpdateView[]; clips: ClipView[]; now: Date }) {
   const state = stateOfGame(game, now)
   const result = resultLine(game)
   const showScore = (state.kind === 'live' || state.kind === 'final') && game.kind === 'contest' && game.uwfScore !== null && game.opponentScore !== null
@@ -98,20 +103,19 @@ export function GameCenter({ game, stories, now }: { game: GameView; stories: St
       </header>
       <main className="container grid gap-x-12 gap-y-10 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex min-w-0 flex-col gap-10">
+          {(state.kind === 'live' || state.kind === 'check-back') && <AutoRefresh />}
+          <LiveUpdates live={state.kind === 'live'} updates={updates} />
           {state.kind === 'final' && <Linescore game={game} />}
+          {clips.length > 0 && (
+            <section aria-labelledby="clips-h" className="flex flex-col gap-3">
+              <SectionHeading as="h2" id="clips-h" mark="blue" size="md">Video from this game</SectionHeading>
+              <ClipRail clips={clips} label="Video from this game" />
+            </section>
+          )}
           {tables.length > 0 && (
             <section aria-labelledby="box-h" className="flex flex-col gap-4" id="box">
               <SectionHeading as="h2" id="box-h" mark="blue" size="md">Box score</SectionHeading>
-              {tables.map((t, i) => (
-                <div className="overflow-x-auto" key={`${t.title}-${i}`}>
-                  <table className="w-full border-separate border-spacing-0 text-sm">
-                    <caption className="pb-2 text-left font-bold">{t.title}</caption>
-                    <thead><tr>{t.columns.map((c, j) => <th className={`border-b border-rule px-2 py-2 text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-ink-3 ${j === 0 ? 'text-left' : 'text-right'}`} key={`${c}-${j}`} scope="col">{c}</th>)}</tr></thead>
-                    <tbody>{t.rows.map((r, k) => <tr key={k}>{r.map((c, j) => j === 0 ? <th className="border-b border-rule px-2 py-2.5 text-left font-semibold" key={j} scope="row">{c}</th> : <td className="border-b border-rule px-2 py-2.5 text-right tabular-nums" key={j}>{c}</td>)}</tr>)}</tbody>
-                  </table>
-                </div>
-              ))}
-              <p className="m-0 text-[0.8125rem] text-ink-3">{game.boxScoreSource === 'desk' ? 'Entered by the WUWF sports desk.' : 'Official statistics from the athletics department.'}</p>
+              <BoxScoreTables game={game} />
             </section>
           )}
           <Stories heading="Coverage of this game" stories={stories} />

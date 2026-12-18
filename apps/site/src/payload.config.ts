@@ -15,6 +15,7 @@ import { AudienceProfiles } from './collections/AudienceProfiles'
 import { Memberships } from './collections/Memberships'
 import { MemberFeeds } from './collections/MemberFeeds'
 import { Seasons } from './collections/Seasons'
+import { GameUpdates } from './collections/Sports/GameUpdates'
 import { Games } from './collections/Sports/Games'
 import { Standings } from './collections/Sports/Standings'
 import { Teams } from './collections/Sports/Teams'
@@ -156,6 +157,7 @@ export default buildConfig({
     Seasons,
     Teams,
     Games,
+    GameUpdates,
     Standings,
     ArchiveItems,
     Artists,

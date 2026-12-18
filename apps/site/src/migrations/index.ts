@@ -62,6 +62,7 @@ import * as migration_20261119_031424_events_trash_columns from './20261119_0314
 import * as migration_20261119_031424_unearthing_explore_columns from './20261119_031424_unearthing_explore_columns';
 import * as migration_20261119_031425_production_feed_columns from './20261119_031425_production_feed_columns';
 import * as migration_20261119_031425_sports_data_model_ddl from './20261119_031425_sports_data_model_ddl';
+import * as migration_20261119_031425_sports_live_and_watch_ddl from './20261119_031425_sports_live_and_watch_ddl';
 import * as migration_20261119_031426_page_template_columns from './20261119_031426_page_template_columns';
 import * as migration_20261119_031426_page_template_preview_columns from './20261119_031426_page_template_preview_columns';
 import * as migration_20261119_031426_page_template_sections_below from './20261119_031426_page_template_sections_below';
@@ -119,6 +120,7 @@ import * as migration_20261210_210400_events_publish_or_delete from './20261210_
 import * as migration_20261214_222711_story_related_posts_removed from './20261214_222711_story_related_posts_removed';
 import * as migration_20261217_183948_sports_data_model from './20261217_183948_sports_data_model';
 import * as migration_20261218_010000_header_sports_link from './20261218_010000_header_sports_link';
+import * as migration_20261218_011346_sports_live_and_watch from './20261218_011346_sports_live_and_watch';
 
 export const migrations = [
   {
@@ -442,6 +444,11 @@ export const migrations = [
     name: '20261119_031425_sports_data_model_ddl',
   },
   {
+    up: migration_20261119_031425_sports_live_and_watch_ddl.up,
+    down: migration_20261119_031425_sports_live_and_watch_ddl.down,
+    name: '20261119_031425_sports_live_and_watch_ddl',
+  },
+  {
     up: migration_20261119_031426_page_template_columns.up,
     down: migration_20261119_031426_page_template_columns.down,
     name: '20261119_031426_page_template_columns',
@@ -719,11 +726,16 @@ export const migrations = [
   {
     up: migration_20261217_183948_sports_data_model.up,
     down: migration_20261217_183948_sports_data_model.down,
-    name: '20261217_183948_sports_data_model'
+    name: '20261217_183948_sports_data_model',
   },
   {
     up: migration_20261218_010000_header_sports_link.up,
     down: migration_20261218_010000_header_sports_link.down,
     name: '20261218_010000_header_sports_link',
+  },
+  {
+    up: migration_20261218_011346_sports_live_and_watch.up,
+    down: migration_20261218_011346_sports_live_and_watch.down,
+    name: '20261218_011346_sports_live_and_watch'
   },
 ];

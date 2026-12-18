@@ -10,6 +10,9 @@ import { LinkLine } from './LinkLine/config'
 import { ListeningAsk } from './ListeningAsk/config'
 import { MediaBlock } from './MediaBlock/config'
 import { PullQuote } from './PullQuote/config'
+import { SportsBoxScore } from './SportsBoxScore/config'
+import { SportsGameBand } from './SportsGameBand/config'
+import { SportsStandings } from './SportsStandings/config'
 import { VideoPlayer } from './VideoPlayer/config'
 import { Widget } from './Widget/config'
 
@@ -24,7 +27,7 @@ import { Widget } from './Widget/config'
  * converter recognizes exactly those two patterns and builds this block from them (owner decisions, 2026-11-03).
  * `correction` (a correction, update or editor's note, dated) is the owner's too (2026-12-08): a block rather than a field on the story.
  */
-export const bodyBlocks = [Banner, Code, MediaBlock, Gallery, PullQuote, LinkLine, Correction, ListeningAsk, Embed, DataViz, AudioPlayer, VideoPlayer, Widget, LegacyHtml]
+export const bodyBlocks = [Banner, Code, MediaBlock, Gallery, PullQuote, LinkLine, Correction, ListeningAsk, Embed, DataViz, AudioPlayer, VideoPlayer, Widget, SportsGameBand, SportsBoxScore, SportsStandings, LegacyHtml]
 
 /** What can open a story: one picture, one gallery or one video. The same definitions as the body, defined once. */
 export const featuredMediaBlocks = [MediaBlock, Gallery, VideoPlayer, Embed]

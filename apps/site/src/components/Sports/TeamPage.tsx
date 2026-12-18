@@ -2,11 +2,13 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Button, SectionHeading } from '@/components/Kit'
-import type { StoryView, TeamView } from '@/lib/sports/load'
+import type { StandingsView, StoryView, TeamView } from '@/lib/sports/load'
 import { recordText } from '@/lib/sports/load'
 import { dayLabel, mediaChips, placeOf, resultLine, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
 import { seasonOf } from '@/lib/sports/season'
 
+import { FollowButton } from './Follow'
+import { StandingsTable } from './Standings'
 import { Badge, Stories, SupportStrip, gameHref } from './parts'
 
 function ScheduleTable({ games, now, kind }: { games: GameView[]; now: Date; kind: 'contest' | 'meet' }) {
@@ -48,14 +50,14 @@ function ScheduleTable({ games, now, kind }: { games: GameView[]; now: Date; kin
   )
 }
 
-export function TeamPage({ team, games, stories, now }: { team: TeamView; games: GameView[]; stories: StoryView[]; now: Date }) {
+export function TeamPage({ team, games, stories, standings, now }: { team: TeamView; games: GameView[]; stories: StoryView[]; standings: StandingsView | null; now: Date }) {
   const rec = recordText(games)
   const confGames = games.filter((g) => g.isConference && g.status === 'final' && g.outcome)
   const conf = recordText(confGames)
   const season = seasonOf(now) ?? ''
   const thisSeason = games.filter((g) => g.startsAt && seasonOf(g.startsAt) === season)
   const shown = thisSeason.length > 0 ? thisSeason : games
-  const upcoming = shown.filter((g) => stateOfGame(g, now).kind === 'upcoming').length
+  const upcoming = shown.filter((g) => !['final', 'canceled'].includes(stateOfGame(g, now).kind)).length
   return (
     <div className="pb-16">
       <header className="bg-surface-dark text-surface">
@@ -69,11 +71,11 @@ export function TeamPage({ team, games, stories, now }: { team: TeamView; games:
               {confGames.length > 0 && <span className="text-base text-surface-dark-text">{conf.text} in conference</span>}
             </p>
           )}
-          {team.rosterUrl && (
-            <div>
-              <Button href={team.rosterUrl} variant="outlineOnDark">Roster on the athletics site</Button>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-3">
+            <FollowButton name={team.name} slug={team.slug} />
+            <Button href={`/sports/${team.slug}/calendar.ics`} variant="outlineOnDark">Add the schedule to my calendar</Button>
+            {team.rosterUrl && <Button href={team.rosterUrl} variant="outlineOnDark">Roster on the athletics site</Button>}
+          </div>
         </div>
       </header>
       <main className="container flex flex-col gap-10 pt-10">
@@ -83,6 +85,7 @@ export function TeamPage({ team, games, stories, now }: { team: TeamView; games:
           {upcoming === 0 && shown.length > 0 && <p className="m-0 text-sm text-ink-3">The season is complete. The next schedule appears here when the athletics department posts it.</p>}
           <p className="m-0 text-[0.8125rem] text-ink-3">Schedules come from the official athletics calendar. Times are Central.</p>
         </section>
+        {standings && <StandingsTable standings={standings} />}
         <Stories heading={`${team.name} coverage`} stories={stories} />
         <SupportStrip />
       </main>

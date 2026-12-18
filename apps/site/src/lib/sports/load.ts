@@ -7,7 +7,7 @@ import configPromise from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 
-import type { Game, Post, Team } from '@/payload-types'
+import type { Game, GameUpdate, Post, Standing, Team } from '@/payload-types'
 
 import { SPORTS_TAG } from '@/collections/Sports/hooks'
 
@@ -127,4 +127,62 @@ export function recordText(games: readonly GameView[]): { record: TeamRecord; te
   const finals = games.filter((g) => g.kind === 'contest' && g.status === 'final' && g.outcome)
   const record = recordOf(finals.map((g) => ({ kind: g.kind, status: g.status, outcome: g.outcome, isConference: g.isConference })))
   return { record, played: finals.length, text: formatRecord(record.wins, record.losses, record.ties) }
+}
+
+export interface StandingsView {
+  id: number
+  conference: string
+  seasonLabel: string
+  highlight: string
+  columns: string[]
+  rows: { school: string; cells: string[] }[]
+  source: 'feed' | 'desk'
+  sourceUrl: string | null
+  note: string | null
+}
+
+export function toStandingsView(s: Standing): StandingsView {
+  return {
+    id: s.id, conference: s.conference, seasonLabel: s.seasonLabel, highlight: text(s.highlight) ?? 'West Florida',
+    columns: (s.columns ?? []).map((c) => c.label), rows: (s.rows ?? []).map((r) => ({ school: r.school, cells: (r.cells ?? []).map((c) => c.value ?? '') })),
+    source: s.source === 'feed' ? 'feed' : 'desk', sourceUrl: text(s.sourceUrl), note: text(s.note),
+  }
+}
+
+/** The newest table for a team (by season), or null when no one has entered one: the page then shows nothing, not a guess. */
+const readStandings = async (teamId: number): Promise<StandingsView | null> => {
+  const payload = await getPayload({ config: configPromise })
+  const found = await payload.find({ collection: 'standings', depth: 0, limit: 1, overrideAccess: false, sort: '-seasonLabel', where: { team: { equals: teamId } } })
+  return found.docs[0] ? toStandingsView(found.docs[0]) : null
+}
+export const loadStandings = unstable_cache(readStandings, ['sports-standings'], { revalidate: REVALIDATE, tags: [SPORTS_TAG] })
+
+export interface UpdateView {
+  id: number
+  clock: string | null
+  headline: string
+  text: string | null
+  author: string | null
+  postedAt: string
+}
+
+export function toUpdateView(u: GameUpdate): UpdateView | null {
+  const postedAt = iso(u.postedAt)
+  return postedAt && u.headline ? { id: u.id, clock: text(u.clock), headline: u.headline, text: text(u.text), author: text(u.author), postedAt } : null
+}
+
+/** The desk's live lines for a game, newest first. */
+const readUpdates = async (gameId: number): Promise<UpdateView[]> => {
+  const payload = await getPayload({ config: configPromise })
+  const found = await payload.find({ collection: 'game-updates', depth: 0, limit: 200, overrideAccess: false, sort: '-postedAt', where: { game: { equals: gameId } } })
+  return found.docs.flatMap((u) => toUpdateView(u) ?? [])
+}
+export const loadUpdates = unstable_cache(readUpdates, ['sports-updates'], { revalidate: 30, tags: [SPORTS_TAG] })
+
+/** Published short videos tagged with a game or a team (or any game or team when none is given), newest first. Reads through the video loader's one cached list. */
+export async function loadSportsClips(by: { game?: number; team?: number; limit?: number } = {}): Promise<import('@/lib/video/load').ClipView[]> {
+  const { loadClips } = await import('@/lib/video/load')
+  const all = await loadClips()
+  const hit = all.filter((c) => (by.game ? c.gameId === by.game : by.team ? c.teamId === by.team : c.gameId != null || c.teamId != null))
+  return hit.slice(0, by.limit ?? 24)
 }

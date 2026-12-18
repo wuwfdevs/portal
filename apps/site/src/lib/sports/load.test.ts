@@ -22,3 +22,20 @@ describe('recordText', () => {
     expect(r.played).toBe(3)
   })
 })
+
+import { toStandingsView } from './load'
+import { bodyBlocks } from '@/blocks/body'
+
+describe('toStandingsView', () => {
+  it('flattens the stored table and keeps West Florida as the highlight', () => {
+    const v = toStandingsView({ id: 1, team: 1, seasonLabel: '2026-27', conference: 'ASUN', highlight: null, columns: [{ label: 'School' }, { label: 'Conf' }], rows: [{ school: 'West Florida', cells: [{ value: '5-1' }, { value: null }] }], source: 'desk', sourceUrl: null, note: ' ', updatedAt: '', createdAt: '' } as never)
+    expect(v).toMatchObject({ highlight: 'West Florida', columns: ['School', 'Conf'], rows: [{ school: 'West Florida', cells: ['5-1', ''] }], source: 'desk', note: null })
+  })
+})
+
+describe('story blocks', () => {
+  it('offers the three sports blocks to editors', () => {
+    const slugs = bodyBlocks.map((b) => b.slug)
+    expect(slugs).toEqual(expect.arrayContaining(['sportsGameBand', 'sportsBoxScore', 'sportsStandings']))
+  })
+})

@@ -2,10 +2,13 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Button, SectionHeading } from '@/components/Kit'
+import { ClipRail } from '@/components/Video/ClipRail'
+import type { ClipView } from '@/lib/video/load'
 import type { StoryView, TeamView } from '@/lib/sports/load'
 import { recordText } from '@/lib/sports/load'
 import { dayLabel, pickFeature, placeOf, resultLine, stateOfGame, timeLabel, titleOf, type GameView } from '@/lib/sports/view'
 
+import { ScoreStrip, type StripItem } from './ScoreStrip'
 import { Badge, Chips, GameRow, Stories, SupportStrip, gameHref, teamHref } from './parts'
 
 const wrap = 'container flex flex-col gap-10'
@@ -46,30 +49,20 @@ function Band({ game, now }: { game: GameView; now: Date }) {
   )
 }
 
-/** The strip of scores and next games across every program, under the page header. */
-function Strip({ games, now }: { games: GameView[]; now: Date }) {
-  if (games.length === 0) return null
-  return (
-    <div className="border-y border-rule bg-surface-2">
-      <div className="container flex items-stretch gap-0 overflow-x-auto">
-        {games.map((g) => {
-          const state = stateOfGame(g, now)
-          const result = resultLine(g)
-          return (
-            <Link className="flex min-w-44 flex-none flex-col gap-0.5 border-r border-rule py-2.5 pr-5 text-ink hover:no-underline [&:not(:first-child)]:pl-5" href={gameHref(g)} key={g.id}>
-              <span className={`text-[0.6875rem] font-bold uppercase tracking-[0.08em] ${state.kind === 'live' ? 'text-[#B3281B]' : 'text-ink-3'}`}>
-                {state.kind === 'live' ? 'Live' : state.kind === 'final' ? 'Final' : `${dayLabel(g.startsAt)} ${timeLabel(g)}`}
-              </span>
-              <span className="text-sm font-bold">{state.kind === 'final' && result ? `${g.teamName} ${result}` : titleOf(g)}</span>
-            </Link>
-          )
-        })}
-      </div>
-    </div>
-  )
+/** The strip's items: a finished game's result, a live one's "Live", an upcoming one's day and time. */
+function stripItems(games: GameView[], now: Date): StripItem[] {
+  return games.map((g) => {
+    const state = stateOfGame(g, now)
+    const result = resultLine(g)
+    return {
+      id: g.id, teamSlug: g.teamSlug, href: gameHref(g), live: state.kind === 'live',
+      when: state.kind === 'live' ? 'Live' : state.kind === 'final' ? 'Final' : `${dayLabel(g.startsAt)} ${timeLabel(g)}`,
+      line: state.kind === 'final' && result ? `${g.teamName} ${result}` : titleOf(g),
+    }
+  })
 }
 
-export function SportsHome({ teams, games, stories, now }: { teams: TeamView[]; games: GameView[]; stories: StoryView[]; now: Date }) {
+export function SportsHome({ teams, games, stories, clips, now }: { teams: TeamView[]; games: GameView[]; stories: StoryView[]; clips: ClipView[]; now: Date }) {
   const { featured, upcoming, recent } = pickFeature(games, now)
   const next = upcoming.filter((g) => g.id !== featured?.id).slice(0, 6)
   const results = recent.filter((g) => g.id !== featured?.id).slice(0, 6)
@@ -85,7 +78,7 @@ export function SportsHome({ teams, games, stories, now }: { teams: TeamView[]; 
         <h1 className="m-0 font-serif text-4xl font-semibold leading-tight text-ink md:text-5xl">Argonaut athletics, reported independently</h1>
         <p className="m-0 max-w-[44rem] text-lg text-ink-2">Scores, schedules and coverage of UWF&apos;s programs from WUWF&apos;s newsroom. Official broadcasts are carried by the university and the conference, and are labeled as theirs.</p>
       </header>
-      <Strip games={stripGames} now={now} />
+      <ScoreStrip items={stripItems(stripGames, now)} />
       {featured && <Band game={featured} now={now} />}
 
       <main className={`${wrap} pt-10`}>
@@ -109,6 +102,16 @@ export function SportsHome({ teams, games, stories, now }: { teams: TeamView[]; 
                 <GameRow game={g} key={g.id} now={now} />
               ))}
             </div>
+          </section>
+        )}
+
+        {clips.length > 0 && (
+          <section aria-labelledby="watch-h" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <SectionHeading as="h2" id="watch-h" mark="blue" size="md">Watch</SectionHeading>
+              <Link className="text-[0.9375rem] font-bold" href="/sports/watch">All sports video</Link>
+            </div>
+            <ClipRail clips={clips.slice(0, 8)} label="Latest sports video" />
           </section>
         )}
 

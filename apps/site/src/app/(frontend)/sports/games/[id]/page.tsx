@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { GameCenter } from '@/components/Sports/GameCenter'
-import { loadGame, loadStories } from '@/lib/sports/load'
+import { PageSeen } from '@/components/Analytics/PageSeen'
+import { listPageRef } from '@/lib/analytics/pages'
+import { loadGame, loadSportsClips, loadStories, loadUpdates } from '@/lib/sports/load'
 import { titleOf } from '@/lib/sports/view'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +17,13 @@ export default async function SportsGamePage({ params }: Args) {
   const id = idOf((await params).id)
   const game = id === null ? null : await loadGame(id)
   if (!game) notFound()
-  const stories = await loadStories({ game: game.id, limit: 8 })
-  return <GameCenter game={game} now={new Date()} stories={stories} />
+  const [stories, updates, clips] = await Promise.all([loadStories({ game: game.id, limit: 8 }), loadUpdates(game.id), loadSportsClips({ game: game.id, limit: 12 })])
+  return (
+    <>
+      <PageSeen page={listPageRef('sports')} />
+      <GameCenter clips={clips} game={game} now={new Date()} stories={stories} updates={updates} />
+    </>
+  )
 }
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { PageSeen } from '@/components/Analytics/PageSeen'
 import { TeamPage } from '@/components/Sports/TeamPage'
-import { loadGames, loadStories, loadTeams } from '@/lib/sports/load'
+import { listPageRef } from '@/lib/analytics/pages'
+import { loadGames, loadStandings, loadStories, loadTeams } from '@/lib/sports/load'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,8 +15,13 @@ const find = async (slug: string) => (await loadTeams()).find((t) => t.slug === 
 export default async function SportsTeamPage({ params }: Args) {
   const team = await find((await params).team)
   if (!team) notFound()
-  const [games, stories] = await Promise.all([loadGames(team.id), loadStories({ team: team.id, limit: 8 })])
-  return <TeamPage games={games} now={new Date()} stories={stories} team={team} />
+  const [games, stories, standings] = await Promise.all([loadGames(team.id), loadStories({ team: team.id, limit: 8 }), loadStandings(team.id)])
+  return (
+    <>
+      <PageSeen page={listPageRef('sports')} />
+      <TeamPage games={games} now={new Date()} standings={standings} stories={stories} team={team} />
+    </>
+  )
 }
 
 export async function generateMetadata({ params }: Args): Promise<Metadata> {
