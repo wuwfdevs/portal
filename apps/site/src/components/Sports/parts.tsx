@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import React from 'react'
 
-import { Button } from '@/components/Kit'
+import { Button, ImagePlaceholder } from '@/components/Kit'
 import type { StoryView } from '@/lib/sports/load'
 import { badgeOf, dayLabel, mediaChips, placeOf, resultLine, stateOfGame, timeLabel, titleOf, versus, type GameView } from '@/lib/sports/view'
 import { cn } from '@/utilities/ui'
@@ -54,6 +54,20 @@ export function GameRow({ game, now, showTeam = true }: { game: GameView; now: D
   )
 }
 
+/** A story's lead picture in a fixed 3:2 frame; the quiet placeholder when it has none, so a list keeps one shape. */
+export function StoryPicture({ image, className }: { image: StoryView['image']; className?: string }) {
+  return (
+    <span className={cn('relative block aspect-[3/2] flex-none overflow-hidden rounded-4 bg-surface-3', className)}>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a decorative lead picture; the story's link carries the title
+        <img alt="" className="absolute inset-0 size-full object-cover" loading="lazy" src={image.url} />
+      ) : (
+        <ImagePlaceholder className="absolute inset-0" />
+      )}
+    </span>
+  )
+}
+
 /** The newsroom's own reporting, named as such: it is not the university's and is not edited by it. */
 export function Stories({ stories, heading = 'WUWF reporting', note = true }: { stories: StoryView[]; heading?: string; note?: boolean }) {
   if (stories.length === 0) return null
@@ -65,9 +79,12 @@ export function Stories({ stories, heading = 'WUWF reporting', note = true }: { 
       <ul className="m-0 list-none p-0">
         {stories.map((s) => (
           <li className="border-t border-rule py-4" key={s.id}>
-            <Link className="flex flex-col gap-1 text-ink hover:no-underline" href={s.href}>
-              <span className="font-serif text-lg font-semibold leading-snug">{s.title}</span>
-              {s.dek && <span className="text-[0.9375rem] leading-snug text-ink-2">{s.dek}</span>}
+            <Link className="flex gap-4 text-ink hover:no-underline" href={s.href}>
+              <StoryPicture className="w-28 sm:w-40" image={s.image} />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="font-serif text-lg font-semibold leading-snug">{s.title}</span>
+                {s.dek && <span className="text-[0.9375rem] leading-snug text-ink-2">{s.dek}</span>}
+              </span>
             </Link>
           </li>
         ))}

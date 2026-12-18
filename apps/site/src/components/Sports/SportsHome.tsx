@@ -9,12 +9,13 @@ import { recordText } from '@/lib/sports/load'
 import { dayLabel, pickFeature, placeOf, resultLine, stateOfGame, timeLabel, titleOf, type GameView } from '@/lib/sports/view'
 
 import { ScoreStrip, type StripItem } from './ScoreStrip'
-import { Badge, Chips, GameRow, SupportStrip, gameHref, teamHref } from './parts'
+import { Badge, Chips, GameRow, StoryPicture, SupportStrip, gameHref, teamHref } from './parts'
 
 function LeadStory({ lead, briefing }: { lead: StoryView; briefing: StoryView[] }) {
   return (
     <section aria-labelledby="lead-h" className="flex flex-col gap-6">
       <article className="flex flex-col gap-2">
+        <Link href={lead.href}><StoryPicture className="w-full md:max-w-[40rem]" image={lead.image} /></Link>
         <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">Latest from WUWF&apos;s newsroom</span>
         <h2 className="m-0 font-serif text-3xl font-semibold leading-tight md:text-[2.25rem]" id="lead-h">
           <Link className="text-ink hover:no-underline" href={lead.href}>{lead.title}</Link>
@@ -29,9 +30,12 @@ function LeadStory({ lead, briefing }: { lead: StoryView; briefing: StoryView[] 
             {briefing.map((s, i) => (
               <li className="flex gap-4 border-t border-rule py-4" key={s.id}>
                 <span aria-hidden="true" className="font-sans text-xl font-bold tabular-nums text-wuwf-blue-700">{i + 1}</span>
-                <Link className="flex flex-col gap-1 text-ink hover:no-underline" href={s.href}>
-                  <span className="font-serif text-lg font-semibold leading-snug">{s.title}</span>
-                  {s.dek && <span className="text-[0.9375rem] text-ink-2">{s.dek}</span>}
+                <Link className="flex flex-1 gap-4 text-ink hover:no-underline" href={s.href}>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="font-serif text-lg font-semibold leading-snug">{s.title}</span>
+                    {s.dek && <span className="text-[0.9375rem] text-ink-2">{s.dek}</span>}
+                  </span>
+                  <StoryPicture className="w-24 sm:w-32" image={s.image} />
                 </Link>
               </li>
             ))}

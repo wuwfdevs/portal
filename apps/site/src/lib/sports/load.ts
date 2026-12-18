@@ -36,6 +36,7 @@ export interface StoryView {
   publishedAt: string | null
   teamId: number | null
   gameId: number | null
+  image: { url: string; alt: string } | null
 }
 
 const rel = <T extends object>(v: T | number | null | undefined): T | null => (v && typeof v === 'object' ? v : null)
@@ -82,10 +83,18 @@ export function toGameView(g: Game): GameView | null {
 }
 
 const sitePath = (v: unknown): string | null => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : null)
+/** The id of a story's lead picture: its first featured picture block, else the first slide of a featured gallery. Bare ids only (the read is depth 0). */
+function leadMediaId(p: Post): number | null {
+  for (const item of p.featuredMedia ?? []) {
+    if (item.blockType === 'mediaBlock' && typeof item.media === 'number') return item.media
+    if (item.blockType === 'gallery') for (const slide of item.images ?? []) if (typeof slide.image === 'number') return slide.image
+  }
+  return null
+}
 const idOf = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null)
 function toStory(p: Post): StoryView | null {
   const href = sitePath((p as { path?: unknown }).path)
-  return href && p.title ? { id: p.id, title: p.title, dek: text((p as { dek?: unknown }).dek), href, publishedAt: iso((p as { publishedAt?: unknown }).publishedAt), teamId: idOf(p.team), gameId: idOf(p.game) } : null
+  return href && p.title ? { id: p.id, title: p.title, dek: text((p as { dek?: unknown }).dek), href, publishedAt: iso((p as { publishedAt?: unknown }).publishedAt), teamId: idOf(p.team), gameId: idOf(p.game), image: null } : null
 }
 
 const readTeams = async (): Promise<TeamView[]> => {
@@ -121,7 +130,20 @@ const readStories = async (by: { game?: number; team?: number; limit?: number })
   const payload = await getPayload({ config: configPromise })
   const where: Where = by.game ? { game: { equals: by.game } } : by.team ? { or: [{ team: { equals: by.team } }, { 'game.team': { equals: by.team } }] } : { or: [{ game: { exists: true } }, { team: { exists: true } }] }
   const found = await payload.find({ collection: 'posts', depth: 0, draft: false, limit: by.limit ?? 12, overrideAccess: false, sort: '-publishedAt', where })
-  return found.docs.flatMap((p) => toStory(p) ?? [])
+  const stories = found.docs.flatMap((p) => {
+    const st = toStory(p)
+    return st ? [{ st, mediaId: leadMediaId(p) }] : []
+  })
+  const ids = [...new Set(stories.flatMap((x) => (x.mediaId ? [x.mediaId] : [])))]
+  const pics = new Map<number, { url: string; alt: string }>()
+  if (ids.length > 0) {
+    const media = await payload.find({ collection: 'media', depth: 0, limit: ids.length, pagination: false, overrideAccess: false, where: { id: { in: ids } } })
+    for (const m of media.docs) {
+      const url = m.sizes?.large?.url ?? m.sizes?.medium?.url ?? m.url
+      if (url) pics.set(m.id, { url, alt: typeof m.alt === 'string' ? m.alt : '' })
+    }
+  }
+  return stories.map(({ st, mediaId }) => ({ ...st, image: mediaId ? (pics.get(mediaId) ?? null) : null }))
 }
 export const loadStories = unstable_cache(readStories, ['sports-stories'], { revalidate: REVALIDATE, tags: [SPORTS_TAG, 'posts'] })
 
