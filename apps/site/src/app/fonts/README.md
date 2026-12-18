@@ -15,3 +15,7 @@ Show themes (phase 7a; only loaded on a themed show's pages, `src/lib/shows/them
   (`@fontsource/league-gothic`, `@fontsource/lora`), latin subset. Both SIL Open Font License 1.1.
 - Barefoot Mary's display face, **Chenier**, is not here: it is a custom font whose licence for web use on wuwf.org
   has not been confirmed. Until the owner supplies a licensed file, the show's display text falls back to Lora.
+
+Sports (the WUWF Sports boards; only loaded on `/sports` pages, `src/components/Sports/fonts.ts`):
+
+- Barlow Condensed (600, 700), latin subset, for scores, dates, clocks and program names, as the boards draw them. SIL Open Font License 1.1.

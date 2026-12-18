@@ -10,7 +10,7 @@ export const gameHref = (g: Pick<GameView, 'id'>): string => `/sports/games/${g.
 export const teamHref = (slug: string): string => `/sports/${slug}`
 
 const badgeTone = {
-  live: 'bg-[#D63E2D] text-white',
+  live: 'bg-error text-white',
   final: 'bg-surface-dark-text text-surface-dark',
   warn: 'bg-wuwf-lime-100 text-ink',
   plain: 'bg-surface-3 text-ink-2',

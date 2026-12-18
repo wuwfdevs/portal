@@ -9,6 +9,8 @@ export interface StripItem {
   href: string
   when: string
   line: string
+  /** The sport and where it can be watched or heard. */
+  meta: string
   live: boolean
 }
 
@@ -39,11 +41,13 @@ export function ScoreStrip({ items, followed }: { items: StripItem[]; followed: 
         ) : (
           shown.map((g) => (
             <Link className="flex min-w-44 flex-none flex-col gap-0.5 border-r border-rule py-2.5 pr-5 text-ink hover:no-underline [&:not(:first-child)]:pl-5" href={g.href} key={g.id}>
-              <span className={`text-[0.6875rem] font-bold uppercase tracking-[0.08em] ${g.live ? 'text-[#B3281B]' : 'text-ink-3'}`}>{g.when}</span>
+              <span className={`text-[0.6875rem] font-bold uppercase tracking-[0.08em] ${g.live ? 'text-error' : 'text-ink-3'}`}>{g.when}</span>
               <span className="text-sm font-bold">{g.line}</span>
+              {g.meta && <span className="text-xs text-ink-3">{g.meta}</span>}
             </Link>
           ))
         )}
+        <Link className="my-auto ml-auto flex-none whitespace-nowrap pl-5 text-[0.8125rem] font-bold" href="/sports/schedule">Scores &amp; schedule</Link>
       </div>
     </div>
   )

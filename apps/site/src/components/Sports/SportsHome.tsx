@@ -1,59 +1,64 @@
 import Link from 'next/link'
 import React from 'react'
 
-import { Button, SectionHeading } from '@/components/Kit'
+import { Button } from '@/components/Kit'
 import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { formatDuration } from '@/lib/format'
 import type { ClipView } from '@/lib/video/load'
 import type { StoryView, TeamView } from '@/lib/sports/load'
 import { recordText } from '@/lib/sports/load'
-import { dayLabel, isToday, pickFeature, placeOf, resultLine, stateOfGame, timeLabel, titleOf, type GameView } from '@/lib/sports/view'
+import { dayLabel, isToday, mediaChips, pickFeature, placeOf, resultLine, stateOfGame, timeLabel, titleOf, type GameView } from '@/lib/sports/view'
 
 import { ScoreStrip, type StripItem } from './ScoreStrip'
 import { SignupForm } from './SignupForm'
-import { Badge, Chips, GameRow, StoryPicture, SupportStrip, gameHref, teamHref } from './parts'
+import { CONDENSED } from './fonts'
+import { Badge, Chips, StoryPicture, gameHref, teamHref } from './parts'
 
-function LeadStory({ lead, briefing, sport }: { lead: StoryView; briefing: StoryView[]; sport: string | null }) {
+function LeadStory({ lead, sport }: { lead: StoryView; sport: string | null }) {
   return (
-    <section aria-labelledby="lead-h" className="flex flex-col gap-6">
-      <article className="flex flex-col gap-2">
-        <Link href={lead.href}><StoryPicture className="w-full md:max-w-[40rem]" image={lead.image} /></Link>
-        <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">{sport ?? 'WUWF Sports'}</span>
-        <h1 className="m-0 font-serif text-3xl font-semibold leading-tight md:text-[2.25rem]" id="lead-h">
+    <article className="grid items-center gap-x-12 gap-y-6 md:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">
+            <span aria-hidden="true" className="size-[9px] rounded-pill bg-wuwf-blue-500" />
+            {sport ?? 'WUWF Sports'}
+          </span>
+          {lead.byline && <span className="text-sm text-ink-3">By {lead.byline}</span>}
+        </div>
+        <h1 className="m-0 font-serif text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.01em] md:text-[2.75rem]" id="lead-h">
           <Link className="text-ink hover:no-underline" href={lead.href}>{lead.title}</Link>
         </h1>
-        {lead.byline && <span className="text-[0.8125rem] text-ink-3">By {lead.byline}</span>}
-        {lead.dek && <p className="m-0 text-lg text-ink-2">{lead.dek}</p>}
-        <div className="flex flex-wrap items-center gap-3">
+        {lead.dek && <p className="m-0 text-xl leading-[1.45] text-ink-2">{lead.dek}</p>}
+        <div className="flex flex-wrap gap-2.5 pt-2">
           {lead.track && <PlayAudioButton track={lead.track} />}
-          <Button href={lead.href} size="md" variant="outline">Read the story</Button>
+          <Button href={lead.href} variant="outline">Read the story</Button>
         </div>
-      </article>
-      {briefing.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 font-serif text-[1.375rem] font-semibold text-ink"><span className="mark [--mk:var(--color-wuwf-blue-100)]">The Briefing</span></h2>
-          <ol className="m-0 list-none p-0">
-            {briefing.map((s, i) => (
-              <li className="flex gap-4 border-t border-rule py-4" key={s.id}>
-                <span aria-hidden="true" className="font-sans text-xl font-bold tabular-nums text-wuwf-blue-700">{i + 1}</span>
-                <Link className="flex flex-1 gap-4 text-ink hover:no-underline" href={s.href}>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="font-serif text-lg font-semibold leading-snug">{s.title}</span>
-                    {s.byline && <span className="text-[0.8125rem] text-ink-3">{s.byline}</span>}
-                  </span>
-                  <StoryPicture className="w-24 sm:w-32" image={s.image} />
-                </Link>
-              </li>
-            ))}
-          </ol>
-          <p className="m-0 text-[0.8125rem] text-ink-3">Reported by WUWF&apos;s newsroom, independent of UWF Athletics.</p>
-        </div>
-      )}
-    </section>
+      </div>
+      <Link href={lead.href}><StoryPicture className="aspect-[16/10] w-full !rounded-[1rem]" image={lead.image} /></Link>
+    </article>
   )
 }
 
-const wrap = 'container flex flex-col gap-10'
+function Briefing({ items, teamName, teamOf }: { items: StoryView[]; teamName: Map<number, string>; teamOf: (s: StoryView) => number | undefined }) {
+  if (items.length === 0) return null
+  return (
+    <aside aria-labelledby="briefing-h">
+      <h2 className="m-0 mb-3 font-serif text-[1.375rem] font-semibold text-ink" id="briefing-h"><span className="mark [--mk:var(--color-wuwf-lime)]">The Briefing</span></h2>
+      <ol className="m-0 grid list-none gap-x-6 p-0 [grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))]">
+        {items.map((s, i) => (
+          <li className="flex items-start gap-3 border-t border-rule py-4" key={s.id}>
+            <span aria-hidden="true" className="inline-flex size-[30px] flex-none items-center justify-center rounded-pill bg-wuwf-blue-100 font-serif text-[0.9375rem] font-bold text-wuwf-blue-700">{i + 1}</span>
+            <Link className="flex min-w-0 flex-col gap-1.5 text-ink hover:no-underline" href={s.href}>
+              <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">{teamName.get(teamOf(s) ?? -1) ?? 'WUWF Sports'}</span>
+              <span className="font-serif text-lg font-semibold leading-[1.3]">{s.title}</span>
+              {s.byline && <span className="text-xs text-ink-3">{s.byline}</span>}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}
 
 /** The scoreboard under the page title: the live or just-finished game, or tonight's, in the one place a reader looks first. */
 function Band({ game, now, preview }: { game: GameView; now: Date; preview: StoryView | undefined }) {
@@ -106,6 +111,7 @@ function stripItems(games: GameView[], now: Date): StripItem[] {
       id: g.id, teamSlug: g.teamSlug, href: gameHref(g), live: state.kind === 'live',
       when: state.kind === 'live' ? 'Live' : state.kind === 'final' ? 'Final' : `${dayLabel(g.startsAt)} ${timeLabel(g)}`,
       line: state.kind === 'final' && result ? `${g.teamName} ${result}` : titleOf(g),
+      meta: [g.teamName, ...mediaChips(g)].join(' · '),
     }
   })
 }
@@ -123,7 +129,9 @@ export function SportsHome({ teams, games, stories, transition, clips, now, foll
   const latestStory = (teamId: number): StoryView | undefined => stories.find((s) => teamOfStory(s) === teamId)
   const [lead, ...rest] = stories
   const briefing = rest.slice(0, 4)
-  const features = rest.slice(4, 7)
+  const features = rest.slice(4, 8)
+  const shownTeams = teams.length > 8 ? teams.slice(0, 7) : teams
+  const moreTeams = teams.length > 8 ? teams.slice(7) : []
   const audio = stories.filter((x) => x.track).slice(0, 3)
   const [bigClip, ...moreClips] = clips
 
@@ -133,120 +141,164 @@ export function SportsHome({ teams, games, stories, transition, clips, now, foll
       <ScoreStrip followed={followed} items={stripItems(stripGames, now)} />
       {featured && <Band game={featured} now={now} preview={stories.find((x) => x.gameId === featured.id)} />}
 
-      <main className={`${wrap} pt-10`}>
-        <div className={`grid gap-x-12 gap-y-10 ${stories.length > 0 ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]' : ''}`}>
-          {lead && <LeadStory briefing={briefing} lead={lead} sport={teamName.get(teamOfStory(lead) ?? -1) ?? null} />}
-          <section aria-labelledby="next-h" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <SectionHeading as="h2" id="next-h" mark="blue" size="md">{featured && stateOfGame(featured, now).kind === 'live' ? 'Also coming up' : 'Scores & schedule'}</SectionHeading>
+      <main className="container flex flex-col gap-10 pb-10 pt-12">
+        {lead && <LeadStory lead={lead} sport={teamName.get(teamOfStory(lead) ?? -1) ?? null} />}
+        <Briefing items={briefing} teamName={teamName} teamOf={teamOfStory} />
+        <section aria-labelledby="next-h" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="m-0 font-serif text-[1.375rem] font-semibold text-ink" id="next-h"><span className="mark [--mk:var(--color-wuwf-blue-100)]">{featured && stateOfGame(featured, now).kind === 'live' ? 'Also coming up' : 'Next up'}</span></h2>
+            <Link className="text-[0.9375rem] font-bold" href="/sports/schedule">Scores &amp; schedule</Link>
+          </div>
+          {next.length === 0 ? <p className="m-0 text-ink-3">No games are scheduled right now.</p> : (
+            <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(17.5rem,100%),1fr))]">
+              {next.slice(0, 3).map((g) => (
+                <Link className="flex items-baseline gap-4 rounded-lg border border-rule-strong px-[1.125rem] py-4 text-ink hover:no-underline" href={gameHref(g)} key={g.id}>
+                  <span className={`${CONDENSED} min-w-16 flex-none text-xl uppercase text-wuwf-blue-700`}>{isToday(g, now) ? timeLabel(g) : `${dayLabel(g.startsAt).split(',')[0]} ${timeLabel(g)}`}</span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span className="text-base font-bold leading-[1.3]">{titleOf(g)}</span>
+                    <span className="text-[0.8125rem] text-ink-3">{[g.teamName, ...mediaChips(g)].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </Link>
+              ))}
             </div>
-            {next.length === 0 ? <p className="m-0 text-ink-3">No games are scheduled right now.</p> : next.map((g) => <GameRow game={g} key={g.id} now={now} />)}
-          </section>
-        </div>
+          )}
+        </section>
+      </main>
 
-        {features.length > 0 && (
-          <section aria-label="More from the newsroom" className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
-            {features.map((f) => (
-              <Link className="flex flex-col gap-2 text-ink hover:no-underline" href={f.href} key={f.id}>
-                <StoryPicture className="w-full" image={f.image} />
-                <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">{teamName.get(teamOfStory(f) ?? -1) ?? 'Sports'}</span>
-                <span className="font-serif text-xl font-semibold leading-snug">{f.title}</span>
-                {f.byline && <span className="text-[0.8125rem] text-ink-3">{f.byline}</span>}
-              </Link>
-            ))}
-          </section>
-        )}
+      {features.length > 0 && (
+        <section aria-label="More from the newsroom" className="container grid gap-8 pb-14 [grid-template-columns:repeat(auto-fit,minmax(min(16.25rem,100%),1fr))]">
+          {features.map((f) => (
+            <Link className="flex flex-col gap-2.5 border-t border-rule pt-6 text-ink hover:no-underline" href={f.href} key={f.id}>
+              <StoryPicture className="w-full" image={f.image} />
+              <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">{teamName.get(teamOfStory(f) ?? -1) ?? 'WUWF Sports'}</span>
+              <span className="font-serif text-xl font-semibold leading-[1.22]">{f.title}</span>
+              {f.byline && <span className="text-[0.8125rem] text-ink-3">{f.byline}</span>}
+            </Link>
+          ))}
+        </section>
+      )}
 
-        {(bigClip || audio.length > 0) && (
-          <section aria-labelledby="watch-h" className="-mx-4 flex flex-col gap-5 bg-surface-dark px-4 py-8 text-surface sm:mx-0 sm:rounded-lg sm:px-8">
+      {(bigClip || audio.length > 0) && (
+        <section aria-labelledby="watch-h" className="bg-surface-dark text-surface">
+          <div className="container flex flex-col gap-5 py-12">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="m-0 font-serif text-[1.625rem] font-semibold" id="watch-h">Watch &amp; listen</h2>
+              <h2 className="m-0 font-serif text-[1.875rem] font-bold" id="watch-h">Watch &amp; listen</h2>
               <Link className="text-[0.9375rem] font-bold text-wuwf-lime" href="/sports/watch">All video and audio</Link>
             </div>
-            <div className="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid gap-6 lg:grid-cols-3">
               {bigClip && (
-                <Link className="group flex flex-col gap-2 text-surface hover:no-underline" href={`/video/${bigClip.slug}`}>
-                  <span className="relative block aspect-video overflow-hidden rounded-4 bg-surface-dark-hover">
+                <Link className="flex min-w-0 flex-col gap-2.5 text-surface hover:no-underline lg:col-span-2" href={`/video/${bigClip.slug}`}>
+                  <span className="relative block aspect-video overflow-hidden rounded-[1rem] bg-surface-dark-hover">
                     {bigClip.posterUrl && (
                       // eslint-disable-next-line @next/next/no-img-element -- a decorative poster; the link carries the title
                       <img alt="" className="absolute inset-0 size-full object-cover" loading="lazy" src={bigClip.posterUrl} />
                     )}
-                    <span aria-hidden="true" className="absolute bottom-3 left-3 flex size-12 items-center justify-center rounded-pill bg-wuwf-lime text-surface-dark">▶</span>
-                    {formatDuration(bigClip.durationSeconds) && <span className="absolute bottom-3 right-3 rounded-pill bg-surface-dark/80 px-2 py-0.5 font-mono text-xs">{formatDuration(bigClip.durationSeconds)}</span>}
+                    {formatDuration(bigClip.durationSeconds) && <span className={`${CONDENSED} absolute bottom-3 right-4 text-base`}>{formatDuration(bigClip.durationSeconds)}</span>}
                   </span>
-                  <span className="text-xl font-bold leading-snug">{bigClip.title}</span>
+                  <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-wuwf-lime">{bigClip.series?.title ?? 'WUWF Sports video'}</span>
+                  <span className="font-serif text-2xl font-semibold leading-[1.2]">{bigClip.title}</span>
                 </Link>
               )}
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {moreClips.slice(0, 3).map((c) => (
-                  <li className="flex items-baseline gap-3 border-t border-surface-dark-line pt-3" key={c.id}>
-                    <span className="min-w-14 font-mono text-xs text-surface-dark-text">Video{formatDuration(c.durationSeconds) ? ` · ${formatDuration(c.durationSeconds)}` : ''}</span>
-                    <Link className="font-bold text-surface" href={`/video/${c.slug}`}>{c.title}</Link>
+              <ul className="m-0 flex min-w-0 list-none flex-col p-0">
+                {moreClips.slice(0, 4 - Math.min(audio.length, 2)).map((c) => (
+                  <li key={c.id}>
+                    <Link className="flex items-center gap-3.5 border-b border-surface-dark-line py-3 text-surface hover:no-underline" href={`/video/${c.slug}`}>
+                      <span className="relative flex aspect-video w-28 flex-none items-end justify-end overflow-hidden rounded-lg bg-surface-dark-hover p-1.5">
+                        {c.posterUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element -- a decorative poster; the link carries the title
+                          <img alt="" className="absolute inset-0 size-full object-cover" loading="lazy" src={c.posterUrl} />
+                        )}
+                        {formatDuration(c.durationSeconds) && <span className={`${CONDENSED} relative text-[0.8125rem]`}>{formatDuration(c.durationSeconds)}</span>}
+                      </span>
+                      <span className="flex flex-col gap-0.5">
+                        <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-surface-dark-text">{c.series?.title ?? 'Video'}</span>
+                        <span className="text-[0.9375rem] font-semibold leading-[1.3]">{c.title}</span>
+                      </span>
+                    </Link>
                   </li>
                 ))}
-                {audio.map((a) => a.track && (
-                  <li className="flex flex-wrap items-center gap-3 border-t border-surface-dark-line pt-3" key={a.id}>
-                    <PlayAudioButton track={a.track} />
-                    <Link className="font-bold text-surface" href={a.href}>{a.title}</Link>
+                {audio.slice(0, 2).map((a) => a.track && (
+                  <li className="flex items-center gap-3.5 border-b border-surface-dark-line py-3" key={a.id}>
+                    <span className="flex w-28 flex-none justify-center"><PlayAudioButton track={a.track} /></span>
+                    <Link className="flex flex-col gap-0.5 text-surface hover:no-underline" href={a.href}>
+                      <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-surface-dark-text">Audio</span>
+                      <span className="text-[0.9375rem] font-semibold leading-[1.3]">{a.title}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             </div>
-          </section>
-        )}
-
-        {sponsorBand}
-
-        <section aria-labelledby="programs-h" className="flex scroll-mt-24 flex-col gap-3" id="programs">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <SectionHeading as="h2" id="programs-h" mark="blue" size="md">Every program</SectionHeading>
-            <Link className="text-[0.9375rem] font-bold" href="/account">Follow teams for alerts</Link>
-          </div>
-          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(17.5rem,100%),1fr))]">
-            {teams.map((t) => {
-              const mine = byTeam.get(t.id) ?? []
-              const rec = recordText(mine)
-              const n = nextOf(t.id)
-              const story = latestStory(t.id)
-              return (
-                <Link className="flex flex-col gap-1.5 rounded-lg border border-rule px-5 py-4 text-ink hover:bg-surface-2 hover:no-underline" href={teamHref(t.slug)} key={t.id}>
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-lg font-bold uppercase tracking-wide">{t.name}</span>
-                    <span className="text-[0.8125rem] text-ink-3">{t.kind === 'contest' && rec.played > 0 ? rec.text : null}</span>
-                  </span>
-                  {story && <span className="font-serif text-base font-semibold leading-snug">{story.title}</span>}
-                  <span className="text-[0.8125rem] text-ink-3">{n ? `Next: ${dayLabel(n.startsAt)} · ${titleOf(n).replace(`${t.name} `, '')}` : 'No games scheduled'}</span>
-                </Link>
-              )
-            })}
           </div>
         </section>
+      )}
 
-        {transition.length > 0 && (
-          <section aria-labelledby="di-h" className="flex scroll-mt-24 flex-col gap-4" id="transition">
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">Ongoing reporting</span>
-              <SectionHeading as="h2" id="di-h" mark="blue" size="md">The D-I transition</SectionHeading>
-              <p className="m-0 text-[0.9375rem] text-ink-2">Independent of UWF Athletics. WUWF&apos;s newsroom decides what is covered and how.</p>
-            </div>
-            <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
-              {transition.slice(0, 3).map((t) => (
-                <Link className="flex flex-col gap-2 text-ink hover:no-underline" href={t.href} key={t.id}>
-                  <StoryPicture className="w-full" image={t.image} />
-                  <span className="font-serif text-lg font-semibold leading-snug">{t.title}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
+      {sponsorBand}
 
-        <section aria-labelledby="news-h" className="flex flex-col gap-3 rounded-lg bg-surface-2 p-8" id="newsletter">
-          <h2 className="m-0 font-serif text-[1.625rem] font-bold text-ink" id="news-h">The week in Argonaut sports, every Friday</h2>
-          <p className="m-0 max-w-[44rem] text-base text-ink-2">Results, what to watch this weekend and one story worth your time.</p>
-          <div className="max-w-[32rem]"><SignupForm button="Sign up" kind="newsletter" label="Email address" note="We email you once to confirm. You can stop it any time from a link in each message." /></div>
+      <section aria-labelledby="programs-h" className="container flex scroll-mt-24 flex-col gap-6 py-14" id="programs">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="m-0 font-serif text-[1.875rem] font-semibold text-ink" id="programs-h"><span className="mark [--mk:var(--color-wuwf-blue-100)]">Every program</span></h2>
+          <Link className="text-[0.9375rem] font-bold" href="/account">Follow teams for alerts</Link>
+        </div>
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(17.5rem,100%),1fr))]">
+          {shownTeams.map((t) => {
+            const mine = byTeam.get(t.id) ?? []
+            const rec = recordText(mine)
+            const n = nextOf(t.id)
+            const story = latestStory(t.id)
+            return (
+              <Link className="flex flex-col gap-1.5 rounded-lg border border-rule px-5 py-4 text-ink hover:no-underline" href={teamHref(t.slug)} key={t.id}>
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className={`${CONDENSED} text-[1.3125rem] uppercase tracking-[0.02em]`}>{t.name}</span>
+                  <span className="text-[0.8125rem] text-ink-3">{t.kind === 'contest' && rec.played > 0 ? rec.text : mine.length === 0 ? 'Season complete' : ''}</span>
+                </span>
+                {story && <span className="font-serif text-base font-semibold leading-[1.3]">{story.title}</span>}
+                <span className="text-[0.8125rem] text-ink-3">{n ? `${dayLabel(n.startsAt)} ${titleOf(n).replace(`${t.name} `, '')}` : 'No games scheduled'}</span>
+              </Link>
+            )
+          })}
+          {moreTeams.length > 0 && (
+            <Link className="flex flex-col gap-1.5 rounded-lg border border-rule px-5 py-4 text-ink hover:no-underline" href="/sports/teams">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className={`${CONDENSED} text-[1.3125rem] uppercase tracking-[0.02em]`}>More teams</span>
+                <span className="text-[0.8125rem] text-ink-3">{moreTeams.length} programs</span>
+              </span>
+              <span className="font-serif text-base font-semibold leading-[1.3]">{moreTeams.map((t) => t.name).join(', ')}</span>
+              <span className="text-[0.8125rem] text-ink-3">See all {teams.length} teams</span>
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {transition.length > 0 && (
+        <section aria-labelledby="di-h" className="scroll-mt-24 bg-wuwf-teal text-surface" id="transition">
+          <div className="container grid items-start gap-6 py-12 [grid-template-columns:repeat(auto-fit,minmax(min(17.5rem,100%),1fr))]">
+            <div className="flex flex-col gap-3">
+              <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-lime">Ongoing reporting</span>
+              <h2 className="m-0 font-serif text-[1.875rem] font-bold leading-[1.15]" id="di-h">The D-I transition</h2>
+              <p className="m-0 text-base leading-normal text-wuwf-teal-100">Independent of UWF Athletics. WUWF&apos;s newsroom decides what is covered and how.</p>
+            </div>
+            {transition.slice(0, 3).map((t) => (
+              <Link className="flex flex-col gap-2 rounded-lg bg-surface p-5 text-ink hover:no-underline" href={t.href} key={t.id}>
+                <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-wuwf-teal">{teamName.get(teamOfStory(t) ?? -1) ?? 'WUWF Sports'}</span>
+                <span className="font-serif text-[1.1875rem] font-semibold leading-tight">{t.title}</span>
+              </Link>
+            ))}
+          </div>
         </section>
-        <SupportStrip />
-      </main>
+      )}
+
+      <section aria-label="Email and support" className="container grid scroll-mt-24 gap-6 py-14 [grid-template-columns:repeat(auto-fit,minmax(min(22.5rem,100%),1fr))]" id="newsletter">
+        <div className="flex flex-col gap-3.5 rounded-lg bg-surface-dark p-8 text-surface">
+          <h2 className="m-0 font-serif text-[1.625rem] font-bold">The week in Argonaut sports, every Friday</h2>
+          <p className="m-0 text-base text-surface-dark-text">Results, what to watch this weekend and one story worth your time.</p>
+          <SignupForm button="Sign up" hideLabel kind="newsletter" label="Email address" note="We email you once to confirm. You can stop it any time from a link in each message." onDark placeholder="Email address" />
+        </div>
+        <div className="flex flex-col items-start gap-3.5 rounded-lg bg-surface-2 p-8">
+          <h2 className="m-0 font-serif text-[1.625rem] font-bold text-ink">This coverage is listener supported</h2>
+          <p className="m-0 text-base text-ink-2">A full-time athletics reporter and a student sports desk exist because members fund them.</p>
+          <Button href="/support" size="lg" variant="action">Become a sustaining member</Button>
+        </div>
+      </section>
     </div>
   )
 }
