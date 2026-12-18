@@ -28,6 +28,10 @@
     {
       "path": "/api/sports/import",
       "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/sports/results",
+      "schedule": "12,42 * * * *"
     }
   ]
 }
