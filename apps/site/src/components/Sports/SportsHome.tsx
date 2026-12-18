@@ -9,7 +9,39 @@ import { recordText } from '@/lib/sports/load'
 import { dayLabel, pickFeature, placeOf, resultLine, stateOfGame, timeLabel, titleOf, type GameView } from '@/lib/sports/view'
 
 import { ScoreStrip, type StripItem } from './ScoreStrip'
-import { Badge, Chips, GameRow, Stories, SupportStrip, gameHref, teamHref } from './parts'
+import { Badge, Chips, GameRow, SupportStrip, gameHref, teamHref } from './parts'
+
+function LeadStory({ lead, briefing }: { lead: StoryView; briefing: StoryView[] }) {
+  return (
+    <section aria-labelledby="lead-h" className="flex flex-col gap-6">
+      <article className="flex flex-col gap-2">
+        <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">Latest from WUWF&apos;s newsroom</span>
+        <h2 className="m-0 font-serif text-3xl font-semibold leading-tight md:text-[2.25rem]" id="lead-h">
+          <Link className="text-ink hover:no-underline" href={lead.href}>{lead.title}</Link>
+        </h2>
+        {lead.dek && <p className="m-0 text-lg text-ink-2">{lead.dek}</p>}
+        <Button href={lead.href} size="md" variant="outline">Read the story</Button>
+      </article>
+      {briefing.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="m-0 font-serif text-[1.375rem] font-semibold text-ink"><span className="mark [--mk:var(--color-wuwf-blue-100)]">The Briefing</span></h3>
+          <ol className="m-0 list-none p-0">
+            {briefing.map((s, i) => (
+              <li className="flex gap-4 border-t border-rule py-4" key={s.id}>
+                <span aria-hidden="true" className="font-sans text-xl font-bold tabular-nums text-wuwf-blue-700">{i + 1}</span>
+                <Link className="flex flex-col gap-1 text-ink hover:no-underline" href={s.href}>
+                  <span className="font-serif text-lg font-semibold leading-snug">{s.title}</span>
+                  {s.dek && <span className="text-[0.9375rem] text-ink-2">{s.dek}</span>}
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <p className="m-0 text-[0.8125rem] text-ink-3">Reported by WUWF&apos;s newsroom, independent of UWF Athletics.</p>
+        </div>
+      )}
+    </section>
+  )
+}
 
 const wrap = 'container flex flex-col gap-10'
 
@@ -70,6 +102,9 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
   const byTeam = new Map<number, GameView[]>()
   for (const g of games) byTeam.set(g.teamId, [...(byTeam.get(g.teamId) ?? []), g])
   const nextOf = (id: number): GameView | undefined => upcoming.find((g) => g.teamId === id)
+  const teamOfGame = new Map(games.map((g) => [g.id, g.teamId]))
+  const latestStory = (teamId: number): StoryView | undefined => stories.find((s) => (s.teamId ?? (s.gameId ? teamOfGame.get(s.gameId) : undefined)) === teamId)
+  const [lead, ...briefing] = stories
 
   return (
     <div className="pb-16">
@@ -83,7 +118,7 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
 
       <main className={`${wrap} pt-10`}>
         <div className={`grid gap-x-12 gap-y-10 ${stories.length > 0 ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]' : ''}`}>
-          <Stories heading="Latest from the newsroom" stories={stories} />
+          {lead && <LeadStory briefing={briefing.slice(0, 4)} lead={lead} />}
           <section aria-labelledby="next-h" className="flex flex-col gap-3">
             <SectionHeading as="h2" id="next-h" mark="blue" size="md">
               {featured && stateOfGame(featured, now).kind === 'live' ? 'Also coming up' : 'Next up'}
@@ -106,12 +141,12 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
         )}
 
         {clips.length > 0 && (
-          <section aria-labelledby="watch-h" className="flex flex-col gap-3">
+          <section aria-labelledby="watch-h" className="-mx-4 flex flex-col gap-4 bg-surface-dark px-4 py-8 text-surface sm:mx-0 sm:rounded-lg sm:px-8 [--tone-muted:var(--color-surface-dark-text)]">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <SectionHeading as="h2" id="watch-h" mark="blue" size="md">Watch</SectionHeading>
-              <Link className="text-[0.9375rem] font-bold" href="/sports/watch">All sports video</Link>
+              <h2 className="m-0 font-serif text-[1.625rem] font-semibold" id="watch-h">Watch &amp; listen</h2>
+              <Link className="text-[0.9375rem] font-bold text-wuwf-lime" href="/sports/watch">All sports video and audio</Link>
             </div>
-            <ClipRail clips={clips.slice(0, 8)} label="Latest sports video" />
+            <ClipRail clips={clips.slice(0, 8)} label="Latest sports video" toned />
           </section>
         )}
 
@@ -119,6 +154,9 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
           <SectionHeading as="h2" id="programs-h" mark="blue" size="md">
             Every program
           </SectionHeading>
+          <p className="m-0 text-[0.9375rem] text-ink-2">
+            <Link className="font-bold" href="/account">Follow teams</Link> to keep them at the top of your scores. Game alerts are not available yet.
+          </p>
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(17.5rem,100%),1fr))]">
             {teams.map((t) => {
               const mine = byTeam.get(t.id) ?? []
@@ -130,6 +168,7 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
                     <span className="text-lg font-bold uppercase tracking-wide">{t.name}</span>
                     <span className="text-[0.8125rem] text-ink-3">{t.kind === 'contest' && rec.played > 0 ? rec.text : null}</span>
                   </span>
+                  {latestStory(t.id) && <span className="font-serif text-base font-semibold leading-snug">{latestStory(t.id)?.title}</span>}
                   <span className="text-[0.8125rem] text-ink-3">{n ? `Next: ${dayLabel(n.startsAt)} · ${titleOf(n).replace(`${t.name} `, '')}` : 'No games scheduled'}</span>
                 </Link>
               )

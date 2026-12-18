@@ -34,6 +34,8 @@ export interface StoryView {
   dek: string | null
   href: string
   publishedAt: string | null
+  teamId: number | null
+  gameId: number | null
 }
 
 const rel = <T extends object>(v: T | number | null | undefined): T | null => (v && typeof v === 'object' ? v : null)
@@ -80,9 +82,10 @@ export function toGameView(g: Game): GameView | null {
 }
 
 const sitePath = (v: unknown): string | null => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : null)
+const idOf = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null)
 function toStory(p: Post): StoryView | null {
   const href = sitePath((p as { path?: unknown }).path)
-  return href && p.title ? { id: p.id, title: p.title, dek: text((p as { dek?: unknown }).dek), href, publishedAt: iso((p as { publishedAt?: unknown }).publishedAt) } : null
+  return href && p.title ? { id: p.id, title: p.title, dek: text((p as { dek?: unknown }).dek), href, publishedAt: iso((p as { publishedAt?: unknown }).publishedAt), teamId: idOf(p.team), gameId: idOf(p.game) } : null
 }
 
 const readTeams = async (): Promise<TeamView[]> => {
