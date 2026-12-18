@@ -17,9 +17,9 @@ function LeadStory({ lead, briefing }: { lead: StoryView; briefing: StoryView[] 
       <article className="flex flex-col gap-2">
         <Link href={lead.href}><StoryPicture className="w-full md:max-w-[40rem]" image={lead.image} /></Link>
         <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">Latest from WUWF&apos;s newsroom</span>
-        <h2 className="m-0 font-serif text-3xl font-semibold leading-tight md:text-[2.25rem]" id="lead-h">
+        <h1 className="m-0 font-serif text-3xl font-semibold leading-tight md:text-[2.25rem]" id="lead-h">
           <Link className="text-ink hover:no-underline" href={lead.href}>{lead.title}</Link>
-        </h2>
+        </h1>
         {lead.dek && <p className="m-0 text-lg text-ink-2">{lead.dek}</p>}
         <Button href={lead.href} size="md" variant="outline">Read the story</Button>
       </article>
@@ -112,11 +112,7 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
 
   return (
     <div className="pb-16">
-      <header className="container flex flex-col gap-2 pb-6 pt-8">
-        <span className="text-xs font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">WUWF Sports</span>
-        <h1 className="m-0 font-serif text-4xl font-semibold leading-tight text-ink md:text-5xl">Argonaut athletics, reported independently</h1>
-        <p className="m-0 max-w-[44rem] text-lg text-ink-2">Scores, schedules and coverage of UWF&apos;s programs from WUWF&apos;s newsroom. Official broadcasts are carried by the university and the conference, and are labeled as theirs.</p>
-      </header>
+      {!lead && <h1 className="sr-only">WUWF Sports</h1>}
       <ScoreStrip followed={followed} items={stripItems(stripGames, now)} />
       {featured && <Band game={featured} now={now} />}
 
