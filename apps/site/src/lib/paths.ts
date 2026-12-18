@@ -65,6 +65,9 @@ export const RESERVED_PATHS: ReadonlySet<string> = new Set([
   '/sponsor/inquiry-token',
   // The people index (`app/(frontend)/people`); a person's own page under it is their record's (`lib/lists/route.ts`).
   '/people',
+  // WUWF Sports (`app/(frontend)/sports`): the landing page and the watch page. Stories under /sports/<date>/<slug> (Grove's section) are still the catch-all's, so the segment itself is not reserved.
+  '/sports',
+  '/sports/watch',
   // Two Grove stories that lived under /support/ and are redirected to the sponsorship pages (`lib/giving/legacy-addresses.ts`): nothing may be imported at them.
   '/support/2014-10-31/wuwf-corporate-sponsors',
   '/support/2017-02-08/wuwf-corporate-support',
@@ -73,7 +76,7 @@ export const RESERVED_PATHS: ReadonlySet<string> = new Set([
 export function isReservedPath(path: string): boolean {
   const first = path.split('/').filter(Boolean)[0] ?? ''
   // `/community-calendar/ics/<id>` is a route (an event's calendar file, `lib/events/ics.ts`); the rest of the calendar's segment is for events.
-  return RESERVED_FIRST_SEGMENTS.has(first) || /-sitemap\.xml$/.test(first) || RESERVED_PATHS.has(path) || path.startsWith('/community-calendar/ics/')
+  return RESERVED_FIRST_SEGMENTS.has(first) || /-sitemap\.xml$/.test(first) || RESERVED_PATHS.has(path) || path.startsWith('/community-calendar/ics/') || path.startsWith('/sports/games/')
 }
 
 /** The address of a live blog. It lives under `/live-updates`, a first segment that is otherwise reserved for the site's own routes. */

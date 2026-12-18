@@ -24,6 +24,9 @@ import type {
   LegacyHtmlBlock as LegacyHtmlBlockProps,
   MediaBlock as MediaBlockProps,
   PullQuoteBlock as PullQuoteBlockProps,
+  SportsBoxScoreBlock as SportsBoxScoreBlockProps,
+  SportsGameBandBlock as SportsGameBandBlockProps,
+  SportsStandingsBlock as SportsStandingsBlockProps,
   VideoPlayerBlock as VideoPlayerBlockProps,
   WidgetBlock as WidgetBlockProps,
 } from '@/payload-types'
@@ -37,6 +40,9 @@ import { LegacyHtmlBlock } from '@/blocks/LegacyHtml/Component'
 import { LinkLineBlock } from '@/blocks/LinkLine/Component'
 import { ListeningAskBlock } from '@/blocks/ListeningAsk/Component'
 import { PullQuoteBlock } from '@/blocks/PullQuote/Component'
+import { SportsBoxScoreBlock } from '@/blocks/SportsBoxScore/Component'
+import { SportsGameBandBlock } from '@/blocks/SportsGameBand/Component'
+import { SportsStandingsBlock } from '@/blocks/SportsStandings/Component'
 import { VideoPlayerBlock } from '@/blocks/VideoPlayer/Component'
 import { WidgetBlock } from '@/blocks/Widget/Component'
 import type { PlacementVariant } from '@/lib/listening/placement'
@@ -60,6 +66,9 @@ type NodeTypes =
       | AudioPlayerBlockProps
       | VideoPlayerBlockProps
       | WidgetBlockProps
+      | SportsGameBandBlockProps
+      | SportsBoxScoreBlockProps
+      | SportsStandingsBlockProps
       | LegacyHtmlBlockProps
     >
 
@@ -89,6 +98,9 @@ const convertersFor = (framing: PlacementVariant): JSXConvertersFunction<NodeTyp
     audioPlayer: ({ node }) => <AudioPlayerBlock {...node.fields} />,
     videoPlayer: ({ node }) => <VideoPlayerBlock {...node.fields} />,
     widget: ({ node }) => <WidgetBlock {...node.fields} />,
+    sportsGameBand: ({ node }) => <SportsGameBandBlock {...node.fields} />,
+    sportsBoxScore: ({ node }) => <SportsBoxScoreBlock {...node.fields} />,
+    sportsStandings: ({ node }) => <SportsStandingsBlock {...node.fields} />,
     legacyHtml: ({ node }) => <LegacyHtmlBlock {...node.fields} />,
   },
 })

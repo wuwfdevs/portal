@@ -76,6 +76,8 @@ export const Clips: CollectionConfig = {
       validate: (value: string | null | undefined) => validateVtt(value),
       admin: { description: 'Required. Paste the WebVTT file: it starts with the word WEBVTT, then timed lines. Shown by default.', rows: 10 },
     },
+    { name: 'game', type: 'relationship', relationTo: 'games', index: true, admin: { position: 'sidebar', description: 'WUWF Sports: the game this clip is from. It then shows on the game center and the sports watch page.' } },
+    { name: 'team', type: 'relationship', relationTo: 'teams', index: true, admin: { position: 'sidebar', description: 'WUWF Sports: the program this clip is about, when it is not from one game.' } },
     { name: 'series', type: 'relationship', relationTo: 'series', admin: { position: 'sidebar', description: 'The row it appears in, e.g. "After Isaias". Its funder line, if it has one, shows with the clip.' } },
     { name: 'story', type: 'relationship', relationTo: 'posts', admin: { position: 'sidebar', description: 'The story or episode this clip came from. Gives the clip its "Read the story" button.' } },
     { name: 'ctaLabel', type: 'text', admin: { position: 'sidebar', description: 'The button\'s words. Default: "Read the story". For an episode: "Hear the episode".' } },

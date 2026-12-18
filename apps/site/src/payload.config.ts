@@ -15,6 +15,11 @@ import { AudienceProfiles } from './collections/AudienceProfiles'
 import { Memberships } from './collections/Memberships'
 import { MemberFeeds } from './collections/MemberFeeds'
 import { Seasons } from './collections/Seasons'
+import { GameUpdates } from './collections/Sports/GameUpdates'
+import { Games } from './collections/Sports/Games'
+import { SportsSignups } from './collections/Sports/SportsSignups'
+import { Standings } from './collections/Sports/Standings'
+import { Teams } from './collections/Sports/Teams'
 import { Audio } from './collections/Audio'
 import { Datasets } from './collections/Data/Datasets'
 import { DatasetVersions } from './collections/Data/DatasetVersions'
@@ -151,6 +156,11 @@ export default buildConfig({
     Video,
     Clips,
     Seasons,
+    Teams,
+    Games,
+    GameUpdates,
+    SportsSignups,
+    Standings,
     ArchiveItems,
     Artists,
     Performances,

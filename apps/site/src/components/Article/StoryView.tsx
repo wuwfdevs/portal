@@ -9,6 +9,7 @@ import { PlayAudioButton } from '@/components/ListenLive/PlayAudioButton'
 import { storyTrackContent } from '@/lib/analytics/engagement'
 import { trackFromAudio } from '@/lib/player/track'
 import { Acknowledgment } from '@/components/Acknowledgment'
+import { StoryRail } from '@/components/Sports/StoryRail'
 import { Avatar, AuthorBox, Chip, MembershipAppeal, TopicLinks } from '@/components/Article/Parts'
 import { Card } from '@/components/Card'
 import { Eyebrow, SectionChip, SectionHeading } from '@/components/Kit'
@@ -59,6 +60,8 @@ export async function StoryView({ post, draft, url }: { post: Post; draft: boole
   const section = named(post.section)
   const sectionLabel = sectionOf({ section: post.section })
   const topics = (post.categories ?? []).map((c) => named(c)).filter((c): c is NonNullable<typeof c> => c !== null)
+  const idOf = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null)
+  const sportsRef = idOf(post.game) || idOf(post.team) ? { gameId: idOf(post.game), teamId: idOf(post.team) } : null
   const byline = (post.contributors ?? []).map((c) => named<Contributor>(c)).filter((c): c is Contributor => c !== null)
 
   // The story is read one level deep, which gives each author's name and bio but only the id of their photo. Their profile
@@ -182,7 +185,7 @@ export async function StoryView({ post, draft, url }: { post: Post; draft: boole
         </div>
       )}
 
-      <div className="container mt-8 flex flex-col gap-10">
+      <div className={sportsRef ? 'container mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,47.5rem)_minmax(0,19rem)] lg:justify-center' : 'container mt-8 flex flex-col gap-10'}>
         {locked ? (
           <div className="mx-auto w-full max-w-[47.5rem]">
             <MembersOnlyPanel isEpisode={post.format === 'audio'} level={level} memberHref={`/account/listen/${post.id}`} showHref={production?.path} showTitle={production?.title} supportHref="/support" />
@@ -203,7 +206,12 @@ export async function StoryView({ post, draft, url }: { post: Post; draft: boole
           </div>
         )}
 
-        <div className="mx-auto flex w-full max-w-[47.5rem] flex-col gap-8">
+        {sportsRef && (
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <StoryRail gameId={sportsRef.gameId} storyId={post.id} teamId={sportsRef.teamId} />
+          </div>
+        )}
+        <div className="mx-auto flex w-full max-w-[47.5rem] flex-col gap-8 lg:col-start-1">
           {/* Topics are navigation, so they sit where the reader finishes the story, not as a stack of pills above the headline. */}
           <TopicLinks topics={topics} />
           {fellowship && (

@@ -37,7 +37,12 @@ export interface ClipView {
   captionsHref: string
   /** The story it came from was published under The Voyager's identity: a Voyager page shows only these. */
   voyager: boolean
+  /** WUWF Sports: the game and the team the clip is tagged with (`clips.game`, `clips.team`), by id, or null. */
+  gameId?: number | null
+  teamId?: number | null
 }
+
+const idOfRel = (v: unknown): number | null => (typeof v === 'number' ? v : v && typeof v === 'object' && typeof (v as { id?: unknown }).id === 'number' ? (v as { id: number }).id : null)
 
 function toView(clip: Clip): ClipView | null {
   const file = named<Video>(clip.video)
@@ -65,6 +70,8 @@ function toView(clip: Clip): ClipView | null {
     sectionId: section == null ? null : typeof section === 'object' ? section.id : section,
     captionsHref: `/video/${clip.slug}/captions.vtt`,
     voyager: isVoyagerIdentity(story?.publishingIdentity),
+    gameId: idOfRel(clip.game),
+    teamId: idOfRel(clip.team),
   }
 }
 

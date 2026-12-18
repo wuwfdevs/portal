@@ -320,6 +320,17 @@ export const Posts: CollectionConfig<'posts'> = {
       ],
     },
     {
+      // WUWF Sports (2026-12-17). A recap or feature names the game it covers, so the game band, the box score and "More from this game" can follow it.
+      // Closed, and plainly labeled: most stories are not about a game.
+      type: 'collapsible',
+      label: 'Sports coverage',
+      admin: { position: 'sidebar', initCollapsed: true },
+      fields: [
+        { name: 'game', type: 'relationship', relationTo: 'games', index: true, admin: { description: 'The game, meet or match this story covers. Shows the game band and links the box score.' } },
+        { name: 'team', type: 'relationship', relationTo: 'teams', index: true, admin: { description: 'The program the story is about, when it is not about one game (a profile, a season review).' } },
+      ],
+    },
+    {
       // Every WUWF story has it (on by default for original reporting, `distributionDefaults`); what editors act on is NPR's checklist.
       type: 'collapsible',
       label: 'Share with public radio',

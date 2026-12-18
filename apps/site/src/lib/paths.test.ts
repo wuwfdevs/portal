@@ -57,6 +57,10 @@ describe('checkPath', () => {
     expect(isReservedPath('/search')).toBe(true)
     expect(isReservedPath('/search-and-rescue')).toBe(false)
     expect(isReservedPath('/community-calendar/ics/42')).toBe(true)
+    expect(isReservedPath('/sports')).toBe(true)
+    expect(isReservedPath('/sports/games/7')).toBe(true)
+    // A migrated Grove story under the sports section is not reserved.
+    expect(isReservedPath('/sports/2026-11-12/argonauts-open-the-season')).toBe(false)
     expect(isReservedPath('/community-calendar/event/jazz-2026-12-12')).toBe(false)
     expect(isReservedPath('/sponsor/on-air')).toBe(false) // the sponsorship pages are pages now (phase 3)
     expect(isReservedPath('/sponsor')).toBe(false)

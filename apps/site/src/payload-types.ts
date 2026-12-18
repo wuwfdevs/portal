@@ -125,6 +125,10 @@ export interface Config {
     'event-categories': EventCategory;
     performances: Performance;
     artists: Artist;
+    games: Game;
+    'game-updates': GameUpdate;
+    teams: Team;
+    standings: Standing;
     pages: Page;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -137,6 +141,7 @@ export interface Config {
     'underwriting-agreements': UnderwritingAgreement;
     memberships: Membership;
     'audience-profiles': AudienceProfile;
+    'sports-signups': SportsSignup;
     'member-feeds': MemberFeed;
     categories: Category;
     sections: Section;
@@ -193,6 +198,10 @@ export interface Config {
     'event-categories': EventCategoriesSelect<false> | EventCategoriesSelect<true>;
     performances: PerformancesSelect<false> | PerformancesSelect<true>;
     artists: ArtistsSelect<false> | ArtistsSelect<true>;
+    games: GamesSelect<false> | GamesSelect<true>;
+    'game-updates': GameUpdatesSelect<false> | GameUpdatesSelect<true>;
+    teams: TeamsSelect<false> | TeamsSelect<true>;
+    standings: StandingsSelect<false> | StandingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -205,6 +214,7 @@ export interface Config {
     'underwriting-agreements': UnderwritingAgreementsSelect<false> | UnderwritingAgreementsSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     'audience-profiles': AudienceProfilesSelect<false> | AudienceProfilesSelect<true>;
+    'sports-signups': SportsSignupsSelect<false> | SportsSignupsSelect<true>;
     'member-feeds': MemberFeedsSelect<false> | MemberFeedsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     sections: SectionsSelect<false> | SectionsSelect<true>;
@@ -832,6 +842,14 @@ export interface Post {
    * A run of stories on one subject, e.g. "After Isaias".
    */
   series?: (number | null) | Series;
+  /**
+   * The game, meet or match this story covers. Shows the game band and links the box score.
+   */
+  game?: (number | null) | Game;
+  /**
+   * The program the story is about, when it is not about one game (a profile, a season review).
+   */
+  team?: (number | null) | Team;
   /**
    * Other public radio stations and NPR find WUWF's stories through NPR's network. Nothing is sent until the station turns sharing on.
    */
@@ -1598,6 +1616,273 @@ export interface Series {
    * Underwriting agreements acknowledged on everything in this collection. Managed by the sponsorship team.
    */
   agreements?: (number | UnderwritingAgreement)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A game, meet or match. The schedule comes from the athletics site; the desk corrects it and adds what the site does not carry.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "games".
+ */
+export interface Game {
+  id: number;
+  team: number | Team;
+  /**
+   * In Central time. For an all-day event, tick "All day" and choose 12:00 a.m.
+   */
+  startsAt: string;
+  /**
+   * No start time (many meets and tournaments): readers see the date only.
+   */
+  allDay?: boolean | null;
+  /**
+   * Optional. For a meet or tournament that runs more than one day.
+   */
+  endsAt?: string | null;
+  /**
+   * As a reader says it: "Queens", "Florida Gulf Coast". Required for a head-to-head team.
+   */
+  opponent?: string | null;
+  /**
+   * The meet or the occasion: "Tiger Invitational", "Greek Night". Required for a meet team.
+   */
+  eventName?: string | null;
+  homeAway?: ('home' | 'away' | 'neutral') | null;
+  /**
+   * "PenAir Field House".
+   */
+  venue?: string | null;
+  /**
+   * "Pensacola, Fla."
+   */
+  location?: string | null;
+  /**
+   * A conference game (the athletics schedule stars these).
+   */
+  isConference?: boolean | null;
+  /**
+   * Live shows only while someone keeps it updated. After about 25 minutes of silence readers are sent to the game center instead.
+   */
+  status: 'scheduled' | 'live' | 'final' | 'postponed' | 'canceled' | 'suspended';
+  /**
+   * Set when the status or score last changed.
+   */
+  statusUpdatedAt?: string | null;
+  /**
+   * For a head-to-head game. A final game needs both scores; the outcome fills itself from them.
+   */
+  result?: {
+    /**
+     * West Florida.
+     */
+    uwfScore?: number | null;
+    /**
+     * The opponent.
+     */
+    opponentScore?: number | null;
+    /**
+     * Leave empty to follow the score. Set it for a forfeit.
+     */
+    outcome?: ('win' | 'loss' | 'tie') | null;
+    /**
+     * A short note: "OT", "2 OT", "Rain-shortened".
+     */
+    note?: string | null;
+    /**
+     * Halves, quarters, innings or sets, in order. The box score and the game header read it.
+     */
+    periods?:
+      | {
+          /**
+           * "1st", "OT", "7th".
+           */
+          label: string;
+          uwf: number;
+          opponent: number;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  /**
+   * For a meet team: a result is a place and a line, not a score.
+   */
+  meet?: {
+    /**
+     * The result in a line: "Women 4th of 12 · Men 7th of 11". Required once a meet is final.
+     */
+    summary?: string | null;
+    /**
+     * West Florida's place, where there is one. Optional.
+     */
+    placement?: number | null;
+    /**
+     * How many teams competed. Optional.
+     */
+    fieldSize?: number | null;
+  };
+  /**
+   * Which of the five situations this game is in. Readers see what is true for this game and nothing about the others.
+   */
+  media?: {
+    mode?: ('wuwf-video' | 'embed' | 'external' | 'audio' | 'none') | null;
+    /**
+     * Where the other broadcaster shows it. Prefer the game's own page over a search page.
+     */
+    externalUrl?: string | null;
+    /**
+     * Who: "ESPN+", "ASUN Network". Shown on the link.
+     */
+    externalLabel?: string | null;
+    /**
+     * Only for an authorized embed. Follows the site's embed rule: approved hosts, click to load.
+     */
+    embedUrl?: string | null;
+    /**
+     * The Listen live channel that carries the call, by its name in Listen live settings. Leave empty until the station has one.
+     */
+    audioChannel?: string | null;
+  };
+  /**
+   * What a fan needs on the day. Typed by the desk from the athletics site; leave a line empty and it is not shown.
+   */
+  gameDay?: {
+    /**
+     * When doors open: "6:00 p.m.".
+     */
+    doors?: string | null;
+    /**
+     * "Lots H and J, free after 5:00".
+     */
+    parking?: string | null;
+    /**
+     * "Free with ID".
+     */
+    students?: string | null;
+  };
+  /**
+   * Where to buy tickets. The athletics site sells them; WUWF only links.
+   */
+  ticketsUrl?: string | null;
+  /**
+   * The live blog that carries this game's updates. The game center shows its updates; nothing new is typed here.
+   */
+  liveBlog?: (number | null) | Post;
+  /**
+   * Tables as { title, columns, rows }. Filled by the import; edit only to correct.
+   */
+  boxScore?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Readers are told which. A desk box score is never labeled official.
+   */
+  boxScoreSource?: ('official' | 'desk') | null;
+  boxScoreUpdatedAt?: string | null;
+  source: 'feed' | 'desk';
+  /**
+   * The athletics site's own id for the game (the game_id in its calendar). The import matches on it.
+   */
+  athleticsGameId?: string | null;
+  /**
+   * "2026-27". Filled from the date when empty.
+   */
+  seasonLabel?: string | null;
+  /**
+   * Fields the desk has corrected. The import will not overwrite them; it flags the game for review instead.
+   */
+  lockedFields?: ('startsAt' | 'venue' | 'status' | 'result' | 'media')[] | null;
+  /**
+   * The feed changed something the desk had locked, or something looks wrong.
+   */
+  needsReview?: boolean | null;
+  /**
+   * What differs. Cleared with the flag.
+   */
+  reviewNote?: string | null;
+  /**
+   * The last values the feed gave, kept beside the desk's so a correction is never lost.
+   */
+  feedValues?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * When the import last saw this game.
+   */
+  feedSeenAt?: string | null;
+  label?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A UWF program WUWF covers. Its schedule and record come from its games.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "teams".
+ */
+export interface Team {
+  id: number;
+  /**
+   * As a reader says it: "Women's Basketball", "Football", "Swimming & Diving".
+   */
+  name: string;
+  /**
+   * The end of the team page's address. Fixed once readers have links to it.
+   */
+  slug: string;
+  /**
+   * The sport, without the gender: "Basketball", "Swimming & Diving". Teams of one sport are grouped under it.
+   */
+  sport: string;
+  gender: 'women' | 'men' | 'coed';
+  /**
+   * Cross country, swimming, golf and track compete in meets: a result is a place, not a score.
+   */
+  kind: 'contest' | 'meet';
+  /**
+   * ASUN, UAC… The conference this program plays in. Leave empty for an independent.
+   */
+  conference?: string | null;
+  /**
+   * Off for a program WUWF no longer covers. Its old games stay.
+   */
+  active?: boolean | null;
+  /**
+   * Where it sits in the "Every program" list. Smaller first.
+   */
+  sortOrder?: number | null;
+  /**
+   * One line under the team's name on its page. Optional.
+   */
+  summary?: string | null;
+  /**
+   * A lead picture for the team page. Optional.
+   */
+  image?: (number | null) | Media;
+  /**
+   * The sport_id in the athletics site's calendar feed. Only enter one you have seen in the feed.
+   */
+  athleticsSportId?: number | null;
+  /**
+   * The sport's address on the athletics site: "womens-basketball".
+   */
+  athleticsPath?: string | null;
+  /**
+   * Where the roster and bios are. WUWF links to it and does not copy it.
+   */
+  rosterUrl?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4622,6 +4907,14 @@ export interface Clip {
    */
   captionsVtt: string;
   /**
+   * WUWF Sports: the game this clip is from. It then shows on the game center and the sports watch page.
+   */
+  game?: (number | null) | Game;
+  /**
+   * WUWF Sports: the program this clip is about, when it is not from one game.
+   */
+  team?: (number | null) | Team;
+  /**
    * The row it appears in, e.g. "After Isaias". Its funder line, if it has one, shows with the clip.
    */
   series?: (number | null) | Series;
@@ -4990,6 +5283,95 @@ export interface Artist {
    * The artist's own site. A secure https:// address.
    */
   link?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A line of live coverage for a game, posted from press row. Shows newest first on the game center.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "game-updates".
+ */
+export interface GameUpdate {
+  id: number;
+  game: number | Game;
+  /**
+   * Where the game is: "2nd · 7:42", "Top 6th", "Heat 3". Optional.
+   */
+  clock?: string | null;
+  headline: string;
+  /**
+   * What happened, in a sentence or two. Optional.
+   */
+  text?: string | null;
+  /**
+   * Who posted it: "Dante Whitfield". Optional.
+   */
+  author?: string | null;
+  postedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * A conference table for one team and season. The columns are whatever the conference prints.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "standings".
+ */
+export interface Standing {
+  id: number;
+  team: number | Team;
+  /**
+   * "2026-27".
+   */
+  seasonLabel: string;
+  /**
+   * "ASUN", "UAC". As the table is titled.
+   */
+  conference: string;
+  /**
+   * The school name as the table prints it: this row is highlighted.
+   */
+  highlight?: string | null;
+  /**
+   * The header, in order. The first column is the school.
+   */
+  columns: {
+    label: string;
+    id?: string | null;
+  }[];
+  /**
+   * One row per school, in the order the conference prints them.
+   */
+  rows?:
+    | {
+        school: string;
+        /**
+         * One cell per column after the school, as printed ("5-7", ".417", "W2").
+         */
+        cells?:
+          | {
+              value?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  source: 'feed' | 'desk';
+  /**
+   * The conference page this table was read from. Shown to readers as the source.
+   */
+  sourceUrl?: string | null;
+  /**
+   * When the import last read it.
+   */
+  fetchedAt?: string | null;
+  /**
+   * A short note under the table: "Updated after Tuesday's games."
+   */
+  note?: string | null;
+  label?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5633,6 +6015,49 @@ export interface AudienceProfile {
   supabaseUserId: string;
   firstSignInAt?: string | null;
   lastSignInAt?: string | null;
+  /**
+   * WUWF Sports: the slugs of the teams this reader follows ("womens-basketball"). Set by the reader on a team page; it is a preference, not analytics, and is used only to show "My teams".
+   */
+  followedTeams?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Email signups from the Sports pages: the Friday digest, a game reminder, or a team's game-day alert. Each confirms by link before anything is sent, and each message carries a link that ends it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports-signups".
+ */
+export interface SportsSignup {
+  id: number;
+  email: string;
+  kind: 'newsletter' | 'reminder' | 'alerts';
+  /**
+   * For game-day alerts.
+   */
+  team?: (number | null) | Team;
+  /**
+   * For a game reminder.
+   */
+  game?: (number | null) | Game;
+  /**
+   * Confirms and ends the signup. Never shown to readers other than in their own emails.
+   */
+  token: string;
+  confirmedAt?: string | null;
+  unsubscribedAt?: string | null;
+  /**
+   * When the last message went out.
+   */
+  lastSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5914,6 +6339,22 @@ export interface PayloadLockedDocument {
         value: number | Artist;
       } | null)
     | ({
+        relationTo: 'games';
+        value: number | Game;
+      } | null)
+    | ({
+        relationTo: 'game-updates';
+        value: number | GameUpdate;
+      } | null)
+    | ({
+        relationTo: 'teams';
+        value: number | Team;
+      } | null)
+    | ({
+        relationTo: 'standings';
+        value: number | Standing;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -5960,6 +6401,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audience-profiles';
         value: number | AudienceProfile;
+      } | null)
+    | ({
+        relationTo: 'sports-signups';
+        value: number | SportsSignup;
       } | null)
     | ({
         relationTo: 'member-feeds';
@@ -6117,6 +6562,8 @@ export interface PostsSelect<T extends boolean = true> {
   episodeType?: T;
   fieldNoteKind?: T;
   series?: T;
+  game?: T;
+  team?: T;
   distribution?:
     | T
     | {
@@ -6268,6 +6715,8 @@ export interface ClipsSelect<T extends boolean = true> {
   description?: T;
   video?: T;
   captionsVtt?: T;
+  game?: T;
+  team?: T;
   series?: T;
   story?: T;
   ctaLabel?: T;
@@ -6759,6 +7208,149 @@ export interface ArtistsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "games_select".
+ */
+export interface GamesSelect<T extends boolean = true> {
+  team?: T;
+  startsAt?: T;
+  allDay?: T;
+  endsAt?: T;
+  opponent?: T;
+  eventName?: T;
+  homeAway?: T;
+  venue?: T;
+  location?: T;
+  isConference?: T;
+  status?: T;
+  statusUpdatedAt?: T;
+  result?:
+    | T
+    | {
+        uwfScore?: T;
+        opponentScore?: T;
+        outcome?: T;
+        note?: T;
+        periods?:
+          | T
+          | {
+              label?: T;
+              uwf?: T;
+              opponent?: T;
+              id?: T;
+            };
+      };
+  meet?:
+    | T
+    | {
+        summary?: T;
+        placement?: T;
+        fieldSize?: T;
+      };
+  media?:
+    | T
+    | {
+        mode?: T;
+        externalUrl?: T;
+        externalLabel?: T;
+        embedUrl?: T;
+        audioChannel?: T;
+      };
+  gameDay?:
+    | T
+    | {
+        doors?: T;
+        parking?: T;
+        students?: T;
+      };
+  ticketsUrl?: T;
+  liveBlog?: T;
+  boxScore?: T;
+  boxScoreSource?: T;
+  boxScoreUpdatedAt?: T;
+  source?: T;
+  athleticsGameId?: T;
+  seasonLabel?: T;
+  lockedFields?: T;
+  needsReview?: T;
+  reviewNote?: T;
+  feedValues?: T;
+  feedSeenAt?: T;
+  label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "game-updates_select".
+ */
+export interface GameUpdatesSelect<T extends boolean = true> {
+  game?: T;
+  clock?: T;
+  headline?: T;
+  text?: T;
+  author?: T;
+  postedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "teams_select".
+ */
+export interface TeamsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  sport?: T;
+  gender?: T;
+  kind?: T;
+  conference?: T;
+  active?: T;
+  sortOrder?: T;
+  summary?: T;
+  image?: T;
+  athleticsSportId?: T;
+  athleticsPath?: T;
+  rosterUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "standings_select".
+ */
+export interface StandingsSelect<T extends boolean = true> {
+  team?: T;
+  seasonLabel?: T;
+  conference?: T;
+  highlight?: T;
+  columns?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  rows?:
+    | T
+    | {
+        school?: T;
+        cells?:
+          | T
+          | {
+              value?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  source?: T;
+  sourceUrl?: T;
+  fetchedAt?: T;
+  note?: T;
+  label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
@@ -7166,6 +7758,23 @@ export interface AudienceProfilesSelect<T extends boolean = true> {
   supabaseUserId?: T;
   firstSignInAt?: T;
   lastSignInAt?: T;
+  followedTeams?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sports-signups_select".
+ */
+export interface SportsSignupsSelect<T extends boolean = true> {
+  email?: T;
+  kind?: T;
+  team?: T;
+  game?: T;
+  token?: T;
+  confirmedAt?: T;
+  unsubscribedAt?: T;
+  lastSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -8948,6 +9557,45 @@ export interface WidgetBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'widget';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SportsGameBandBlock".
+ */
+export interface SportsGameBandBlock {
+  /**
+   * The game, meet or match. The band shows its score and status as they stand.
+   */
+  game: number | Game;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sportsGameBand';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SportsBoxScoreBlock".
+ */
+export interface SportsBoxScoreBlock {
+  /**
+   * The game whose box score to show.
+   */
+  game: number | Game;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sportsBoxScore';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SportsStandingsBlock".
+ */
+export interface SportsStandingsBlock {
+  /**
+   * The program whose conference standings to show.
+   */
+  team: number | Team;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sportsStandings';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
