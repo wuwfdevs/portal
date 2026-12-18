@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import React from 'react'
 
-import { Button, SectionHeading } from '@/components/Kit'
+import { SectionHeading } from '@/components/Kit'
 import type { StandingsView, StoryView, TeamView } from '@/lib/sports/load'
 import { recordText } from '@/lib/sports/load'
 import { dayLabel, mediaChips, placeOf, resultLine, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
@@ -13,7 +13,7 @@ import { FollowButton } from './Follow'
 import { StandingsTable } from './Standings'
 import { ClipRail } from '@/components/Video/ClipRail'
 import type { ClipView } from '@/lib/video/load'
-import { Badge, Stories, SupportStrip, gameHref } from './parts'
+import { Badge, Stories, gameHref } from './parts'
 
 function ScheduleTable({ games, now, kind }: { games: GameView[]; now: Date; kind: 'contest' | 'meet' }) {
   return (
@@ -97,8 +97,6 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
           )}
           <div className="flex flex-wrap gap-3">
             <FollowButton following={follow.followed.includes(team.slug)} name={team.name} signedIn={follow.signedIn} slug={team.slug} />
-            <Button href={`/sports/${team.slug}/calendar.ics`} variant="outlineOnDark">Add the schedule to my calendar</Button>
-            {team.rosterUrl && <Button href={team.rosterUrl} variant="outlineOnDark">Roster on the athletics site</Button>}
           </div>
         </div>
       </header>
@@ -119,7 +117,10 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
         )}
         <div id="news" className="scroll-mt-24"><Stories heading={`${team.name} coverage`} stories={stories} /></div>
         <section aria-labelledby="sched-h" className="flex scroll-mt-24 flex-col gap-3" id="schedule">
-          <SectionHeading as="h2" id="sched-h" mark="blue" size="md">Schedule and results</SectionHeading>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <SectionHeading as="h2" id="sched-h" mark="blue" size="md">Schedule &amp; results</SectionHeading>
+            <Link className="text-[0.9375rem] font-bold" href={`/sports/${team.slug}/calendar.ics`}>Add to my calendar</Link>
+          </div>
           {shown.length === 0 ? <p className="m-0 text-ink-3">No games are scheduled yet.</p> : <ScheduleTable games={shown} kind={team.kind} now={now} />}
           {upcoming === 0 && shown.length > 0 && <p className="m-0 text-sm text-ink-3">The season is complete. The next schedule appears here when the athletics department posts it.</p>}
           <p className="m-0 text-[0.8125rem] text-ink-3">Schedules come from the official athletics calendar. Times are Central.</p>
@@ -131,7 +132,6 @@ export function TeamPage({ team, games, stories, standings, clips, now, follow }
           </section>
         )}
         {standings && <div className="scroll-mt-24" id="standings"><StandingsTable standings={standings} /></div>}
-        <SupportStrip />
       </main>
     </div>
   )

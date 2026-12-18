@@ -13,7 +13,7 @@ import { AutoRefresh } from './AutoRefresh'
 import { LiveUpdates } from './LiveUpdates'
 import { BoxScoreTables } from './BoxScore'
 import { FollowButton } from './Follow'
-import { Badge, Stories, SupportStrip, gameHref, teamHref } from './parts'
+import { Badge, Stories, gameHref, teamHref } from './parts'
 
 function Linescore({ game }: { game: GameView }) {
   if (game.periods.length === 0 || game.opponent === null) return null
@@ -147,10 +147,8 @@ export function GameCenter({ game, stories, updates, clips, now, teamGames = [],
             </section>
           )}
           {nextUp && <p className="m-0 text-[0.9375rem] text-ink-2">Next: <Link className="font-bold" href={gameHref(nextUp)}>{dayLabel(nextUp.startsAt)} {timeLabel(nextUp)} {versus(nextUp)}</Link></p>}
-          <Button href={teamHref(game.teamSlug)} variant="outline">{game.teamName} schedule</Button>
         </div>
       </main>
-      <div className="container pt-10"><SupportStrip /></div>
     </div>
   )
 }
