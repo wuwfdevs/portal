@@ -11,6 +11,8 @@ import type { FollowState } from '@/lib/sports/follow-store'
 
 import { FollowButton } from './Follow'
 import { StandingsTable } from './Standings'
+import { ClipRail } from '@/components/Video/ClipRail'
+import type { ClipView } from '@/lib/video/load'
 import { Badge, Stories, SupportStrip, gameHref } from './parts'
 
 function ScheduleTable({ games, now, kind }: { games: GameView[]; now: Date; kind: 'contest' | 'meet' }) {
@@ -52,7 +54,19 @@ function ScheduleTable({ games, now, kind }: { games: GameView[]; now: Date; kin
   )
 }
 
-export function TeamPage({ team, games, stories, standings, now, follow }: { team: TeamView; games: GameView[]; stories: StoryView[]; standings: StandingsView | null; now: Date; follow: FollowState }) {
+function GameCard({ label, game }: { label: string; game: GameView }) {
+  const result = resultLine(game)
+  return (
+    <Link className="flex flex-col gap-1.5 rounded-lg border border-rule-strong p-5 text-ink hover:bg-surface-2 hover:no-underline" href={gameHref(game)}>
+      <span className="text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-wuwf-blue-700">{label}</span>
+      <span className="font-serif text-xl font-semibold leading-snug">{versus(game)}</span>
+      <span className="text-[0.9375rem] text-ink-2">{result ?? [dayLabel(game.startsAt), timeLabel(game), placeOf(game)].filter(Boolean).join(' · ')}</span>
+      {!result && mediaChips(game).length > 0 && <span className="text-[0.8125rem] text-ink-3">{mediaChips(game).join(' · ')}</span>}
+    </Link>
+  )
+}
+
+export function TeamPage({ team, games, stories, standings, clips, now, follow }: { team: TeamView; games: GameView[]; stories: StoryView[]; standings: StandingsView | null; clips: ClipView[]; now: Date; follow: FollowState }) {
   const rec = recordText(games)
   const confGames = games.filter((g) => g.isConference && g.status === 'final' && g.outcome)
   const conf = recordText(confGames)
@@ -60,6 +74,14 @@ export function TeamPage({ team, games, stories, standings, now, follow }: { tea
   const thisSeason = games.filter((g) => g.startsAt && seasonOf(g.startsAt) === season)
   const shown = thisSeason.length > 0 ? thisSeason : games
   const upcoming = shown.filter((g) => !['final', 'canceled'].includes(stateOfGame(g, now).kind)).length
+  const nextGame = shown.find((g) => stateOfGame(g, now).kind === 'live') ?? shown.find((g) => stateOfGame(g, now).kind === 'upcoming')
+  const lastGame = [...shown].reverse().find((g) => stateOfGame(g, now).kind === 'final')
+  const tabs = [
+    { href: '#news', label: 'News', show: stories.length > 0 },
+    { href: '#schedule', label: 'Schedule & results', show: true },
+    { href: '#standings', label: 'Standings', show: Boolean(standings) },
+    { href: '#video', label: 'Video & audio', show: clips.length > 0 },
+  ].filter((t) => t.show)
   return (
     <div className="pb-16">
       <header className="bg-surface-dark text-surface">
@@ -80,15 +102,35 @@ export function TeamPage({ team, games, stories, standings, now, follow }: { tea
           </div>
         </div>
       </header>
+      <nav aria-label={`${team.name} sections`} className="border-b border-rule">
+        <ul className="container m-0 flex list-none gap-1 overflow-x-auto p-0">
+          {tabs.map((t) => (
+            <li key={t.href}><a className="inline-flex min-h-11 items-center whitespace-nowrap px-3 text-[0.9375rem] font-bold text-ink hover:text-wuwf-blue-700 hover:no-underline" href={t.href}>{t.label}</a></li>
+          ))}
+          {team.rosterUrl && <li><a className="inline-flex min-h-11 items-center whitespace-nowrap px-3 text-[0.9375rem] font-bold text-ink hover:no-underline" href={team.rosterUrl}>Roster (athletics site)</a></li>}
+        </ul>
+      </nav>
       <main className="container flex flex-col gap-10 pt-10">
-        <section aria-labelledby="sched-h" className="flex flex-col gap-3">
+        {(nextGame || lastGame) && (
+          <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))]">
+            {nextGame && <GameCard label={stateOfGame(nextGame, now).kind === 'live' ? 'Live now' : 'Next game'} game={nextGame} />}
+            {lastGame && <GameCard label="Last game" game={lastGame} />}
+          </div>
+        )}
+        <div id="news" className="scroll-mt-24"><Stories heading={`${team.name} coverage`} stories={stories} /></div>
+        <section aria-labelledby="sched-h" className="flex scroll-mt-24 flex-col gap-3" id="schedule">
           <SectionHeading as="h2" id="sched-h" mark="blue" size="md">Schedule and results</SectionHeading>
           {shown.length === 0 ? <p className="m-0 text-ink-3">No games are scheduled yet.</p> : <ScheduleTable games={shown} kind={team.kind} now={now} />}
           {upcoming === 0 && shown.length > 0 && <p className="m-0 text-sm text-ink-3">The season is complete. The next schedule appears here when the athletics department posts it.</p>}
           <p className="m-0 text-[0.8125rem] text-ink-3">Schedules come from the official athletics calendar. Times are Central.</p>
         </section>
-        {standings && <StandingsTable standings={standings} />}
-        <Stories heading={`${team.name} coverage`} stories={stories} />
+        {clips.length > 0 && (
+          <section aria-labelledby="video-h" className="flex scroll-mt-24 flex-col gap-3" id="video">
+            <SectionHeading as="h2" id="video-h" mark="blue" size="md">Video &amp; audio</SectionHeading>
+            <ClipRail clips={clips} label={`${team.name} video`} />
+          </section>
+        )}
+        {standings && <div className="scroll-mt-24" id="standings"><StandingsTable standings={standings} /></div>}
         <SupportStrip />
       </main>
     </div>

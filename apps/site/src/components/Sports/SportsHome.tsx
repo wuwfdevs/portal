@@ -150,7 +150,7 @@ export function SportsHome({ teams, games, stories, clips, now, followed }: { te
           </section>
         )}
 
-        <section aria-labelledby="programs-h" className="flex flex-col gap-3">
+        <section aria-labelledby="programs-h" className="flex scroll-mt-24 flex-col gap-3" id="programs">
           <SectionHeading as="h2" id="programs-h" mark="blue" size="md">
             Every program
           </SectionHeading>

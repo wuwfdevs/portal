@@ -4,13 +4,16 @@ import React from 'react'
 import { Button, SectionHeading } from '@/components/Kit'
 import { ClipRail } from '@/components/Video/ClipRail'
 import type { UpdateView, StoryView } from '@/lib/sports/load'
+import { recordText } from '@/lib/sports/load'
+import type { FollowState } from '@/lib/sports/follow-store'
 import type { ClipView } from '@/lib/video/load'
-import { longDayLabel, mediaChips, placeOf, resultLine, siteOf, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
+import { dayLabel, longDayLabel, mediaChips, placeOf, resultLine, siteOf, stateOfGame, timeLabel, versus, type GameView } from '@/lib/sports/view'
 
 import { AutoRefresh } from './AutoRefresh'
 import { LiveUpdates } from './LiveUpdates'
 import { BoxScoreTables } from './BoxScore'
-import { Badge, Stories, SupportStrip, teamHref } from './parts'
+import { FollowButton } from './Follow'
+import { Badge, Stories, SupportStrip, gameHref, teamHref } from './parts'
 
 function Linescore({ game }: { game: GameView }) {
   if (game.periods.length === 0 || game.opponent === null) return null
@@ -71,12 +74,20 @@ function WatchListen({ game, state }: { game: GameView; state: ReturnType<typeof
   )
 }
 
-export function GameCenter({ game, stories, updates, clips, now }: { game: GameView; stories: StoryView[]; updates: UpdateView[]; clips: ClipView[]; now: Date }) {
+export function GameCenter({ game, stories, updates, clips, now, teamGames = [], follow }: { game: GameView; stories: StoryView[]; updates: UpdateView[]; clips: ClipView[]; now: Date; teamGames?: GameView[]; follow?: FollowState }) {
   const state = stateOfGame(game, now)
   const result = resultLine(game)
   const showScore = (state.kind === 'live' || state.kind === 'final') && game.kind === 'contest' && game.uwfScore !== null && game.opponentScore !== null
   const needsScoreNote = state.kind === 'check-back'
   const tables = game.boxScore
+  const rec = recordText(teamGames.filter((g) => g.id !== game.id || state.kind === 'final'))
+  const nextUp = teamGames.find((g) => g.id !== game.id && g.startsAt > game.startsAt && stateOfGame(g, now).kind === 'upcoming')
+  const tabs = [
+    { href: '#updates', label: 'Live updates', show: updates.length > 0 || state.kind === 'live' },
+    { href: '#box', label: 'Box score', show: tables.length > 0 },
+    { href: '#media', label: 'Video & audio', show: true },
+    { href: '#coverage', label: 'Coverage', show: stories.length > 0 },
+  ].filter((t) => t.show)
   return (
     <div className="pb-16">
       <header className="bg-surface-dark text-surface">
@@ -97,14 +108,21 @@ export function GameCenter({ game, stories, updates, clips, now }: { game: GameV
           {game.kind === 'meet' && result && <p className="m-0 text-2xl font-bold">{result}</p>}
           {needsScoreNote && <p className="m-0 text-base text-surface-dark-text">This game was marked live, but the score has not been updated recently. Check the athletics site for the latest.</p>}
           {game.note && <p className="m-0 text-base text-surface-dark-text">{game.note}</p>}
-          <p className="m-0 text-[0.9375rem] text-surface-dark-text">{[placeOf(game), siteOf(game), game.isConference ? 'Conference game' : null].filter(Boolean).join(' · ')}</p>
+          <p className="m-0 text-[0.9375rem] text-surface-dark-text">{[game.kind === 'contest' && rec.played > 0 ? `${game.teamName} ${rec.text}` : null, placeOf(game), siteOf(game), game.isConference ? 'Conference game' : null].filter(Boolean).join(' · ')}</p>
           {game.ticketsUrl && state.kind === 'upcoming' && <div><Button href={game.ticketsUrl} variant="onDark">Tickets on the athletics site</Button></div>}
         </div>
       </header>
+      <nav aria-label="Game sections" className="border-b border-rule">
+        <ul className="container m-0 flex list-none gap-1 overflow-x-auto p-0">
+          {tabs.map((t) => (
+            <li key={t.href}><a className="inline-flex min-h-11 items-center whitespace-nowrap px-3 text-[0.9375rem] font-bold text-ink hover:text-wuwf-blue-700 hover:no-underline" href={t.href}>{t.label}</a></li>
+          ))}
+        </ul>
+      </nav>
       <main className="container grid gap-x-12 gap-y-10 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
         <div className="flex min-w-0 flex-col gap-10">
           {(state.kind === 'live' || state.kind === 'check-back') && <AutoRefresh />}
-          <LiveUpdates live={state.kind === 'live'} updates={updates} />
+          <div className="scroll-mt-24" id="updates"><LiveUpdates live={state.kind === 'live'} updates={updates} /></div>
           {state.kind === 'final' && <Linescore game={game} />}
           {clips.length > 0 && (
             <section aria-labelledby="clips-h" className="flex flex-col gap-3">
@@ -118,10 +136,17 @@ export function GameCenter({ game, stories, updates, clips, now }: { game: GameV
               <BoxScoreTables game={game} />
             </section>
           )}
-          <Stories heading="Coverage of this game" stories={stories} />
+          <div className="scroll-mt-24" id="coverage"><Stories heading="Coverage of this game" stories={stories} /></div>
         </div>
         <div className="flex flex-col gap-6">
           <WatchListen game={game} state={state} />
+          {follow && (
+            <section aria-label={`Follow ${game.teamName}`} className="flex flex-col gap-2 rounded-lg bg-surface-dark p-5 text-surface">
+              <h2 className="m-0 font-serif text-xl font-semibold">Follow {game.teamName}</h2>
+              <FollowButton following={follow.followed.includes(game.teamSlug)} name={game.teamName} signedIn={follow.signedIn} slug={game.teamSlug} />
+            </section>
+          )}
+          {nextUp && <p className="m-0 text-[0.9375rem] text-ink-2">Next: <Link className="font-bold" href={gameHref(nextUp)}>{dayLabel(nextUp.startsAt)} {timeLabel(nextUp)} {versus(nextUp)}</Link></p>}
           <Button href={teamHref(game.teamSlug)} variant="outline">{game.teamName} schedule</Button>
         </div>
       </main>
