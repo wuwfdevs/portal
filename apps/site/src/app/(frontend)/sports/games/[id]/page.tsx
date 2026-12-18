@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { SportsBand, SportsTop } from '@/components/Sports/Sponsors'
 import { GameCenter } from '@/components/Sports/GameCenter'
 import { PageSeen } from '@/components/Analytics/PageSeen'
 import { listPageRef } from '@/lib/analytics/pages'
 import { loadGame, loadSportsClips, loadStories, loadUpdates } from '@/lib/sports/load'
+import { loadSportsSponsors } from '@/lib/sports/sponsors'
 import { titleOf } from '@/lib/sports/view'
 
 export const dynamic = 'force-dynamic'
@@ -17,11 +19,13 @@ export default async function SportsGamePage({ params }: Args) {
   const id = idOf((await params).id)
   const game = id === null ? null : await loadGame(id)
   if (!game) notFound()
-  const [stories, updates, clips] = await Promise.all([loadStories({ game: game.id, limit: 8 }), loadUpdates(game.id), loadSportsClips({ game: game.id, limit: 12 })])
+  const [stories, updates, clips, sponsors] = await Promise.all([loadStories({ game: game.id, limit: 8 }), loadUpdates(game.id), loadSportsClips({ game: game.id, limit: 12 }), loadSportsSponsors()])
   return (
     <>
       <PageSeen page={listPageRef('sports')} />
+      <SportsTop sponsors={sponsors} />
       <GameCenter clips={clips} game={game} now={new Date()} stories={stories} updates={updates} />
+      <SportsBand sponsors={sponsors} />
     </>
   )
 }
